@@ -68,8 +68,8 @@
 		const router = new Navigo("/")
 		router
 			.on("/", (match) => { 
-				let main_element = document.querySelector('page-container > main')
-				main_element.innerHTML = "/";
+				loadPage("atelier");
+				window.scrollTo(0,0);
 			})
 			.on("/blog", (match) => {
 				loadPosts(match.params?.page)
@@ -91,12 +91,14 @@
 
 		let loadPage = function (path){
 
-			fetch("<?php echo $host ?>api/pages?path="+path)
-			.then((response) => response.text())
-			.then((json) => {
-				// console.log(json)
-				let page = JSON.parse(json)
-
+			fetch("<?php echo $host ?>api/pages?path="+encodeURIComponent(path.replace(/^\/+|\/+$/g, "")))
+			.then((response) => {
+				if (!response.ok) {
+					throw new Error("Page introuvable (" + response.status + ")");
+				}
+				return response.json();
+			})
+			.then((page) => {
 				let main_element = document.querySelector('body > main')
 				let title_element = document.querySelector('title')
 
@@ -108,18 +110,11 @@
 
 				router.updatePageLinks()
 				// scroll._handleResize();
-
-
-				// 
-
-				if(path=="contact"){
-					// console.log('CONTACT!')
-					// let form = document.querySelector('form');
-					// [...form.attributes].forEach(attr => form.removeAttribute(attr.name));
-				}
 			})
 			.catch((error) => {
 				console.warn(error)
+				let main_element = document.querySelector('body > main')
+				main_element.innerHTML = "<h1>Page introuvable</h1><p>La page demandée n'existe pas ou n'a pas pu être chargée.</p>";
 			});
 		}
 
@@ -239,6 +234,94 @@
 
 			return ul;
 		}
+
+		document.addEventListener("submit", function (event) {
+			let form = event.target.closest("form.wpcf7-form");
+			if (!form) {
+				return;
+			}
+
+			event.preventDefault();
+
+			let status = form.querySelector(".wpcf7-response-output");
+			let submit = form.querySelector('[type="submit"]');
+
+			let setStatus = function (message, type) {
+				if (!status) {
+					return;
+				}
+				status.textContent = message;
+				status.hidden = false;
+				status.setAttribute("aria-hidden", "false");
+				status.className = "wpcf7-response-output wpcf7-display-" + type;
+			};
+
+			let required_fields = ["your-name", "your-firstname", "your-email", "your-phone", "your-subject", "your-message"];
+			let first_invalid = null;
+
+			required_fields.forEach(function (field_name) {
+				let field = form.elements[field_name];
+				if (!field) {
+					return;
+				}
+				let value = (field.value || "").trim();
+				let invalid = value === "";
+				if (field_name === "your-email" && value !== "") {
+					invalid = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+				}
+				field.classList.toggle("wpcf7-not-valid", invalid);
+				field.setAttribute("aria-invalid", invalid ? "true" : "false");
+				if (invalid && !first_invalid) {
+					first_invalid = field;
+				}
+			});
+
+			if (first_invalid) {
+				setStatus("Merci de remplir correctement tous les champs obligatoires.", "error");
+				first_invalid.focus();
+				return;
+			}
+
+			setStatus("Envoi en cours…", "progress");
+			if (submit) {
+				submit.disabled = true;
+			}
+
+			fetch("<?php echo $host ?>assets/lib/mail.php", {
+				method: "POST",
+				headers: {
+					"Accept": "application/json",
+					"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+				},
+				body: new URLSearchParams(new FormData(form)).toString()
+			})
+			.then(function (response) {
+				return response.json().catch(function () { return null; }).then(function (data) {
+					return { ok: response.ok, data: data };
+				});
+			})
+			.then(function (result) {
+				if (result.ok && result.data && result.data.status === "success") {
+					form.reset();
+					form.querySelectorAll(".wpcf7-not-valid").forEach(function (field) {
+						field.classList.remove("wpcf7-not-valid");
+						field.setAttribute("aria-invalid", "false");
+					});
+					setStatus(result.data.message || "Votre message a bien été envoyé. Nous vous répondrons dans les plus brefs délais.", "sent");
+				} else {
+					setStatus((result.data && result.data.message) || "Une erreur est survenue lors de l'envoi du message. Merci de réessayer ou de nous appeler au 06 52 24 15 73.", "error");
+				}
+			})
+			.catch(function (error) {
+				console.warn(error);
+				setStatus("Une erreur est survenue lors de l'envoi du message. Merci de réessayer ou de nous appeler au 06 52 24 15 73.", "error");
+			})
+			.finally(function () {
+				if (submit) {
+					submit.disabled = false;
+				}
+			});
+		});
 
 </script>
 

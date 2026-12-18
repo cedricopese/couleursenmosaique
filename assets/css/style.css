@@ -220,6 +220,28 @@ h1 {
 	justify-self: right;
 }
 
+.wpcf7-response-output {
+	margin-top: 15px;
+	font-weight: 500;
+}
+
+.wpcf7-response-output.wpcf7-display-sent {
+	color: #1b7a3d;
+}
+
+.wpcf7-response-output.wpcf7-display-error {
+	color: #b32d2e;
+}
+
+.wpcf7-form-control.wpcf7-not-valid {
+	border: 1px solid #b32d2e;
+}
+
+.wpcf7-submit:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+
 
 
 button, input[type="button"], input[type="reset"], input[type="submit"],

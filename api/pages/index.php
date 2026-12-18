@@ -1,29 +1,34 @@
-<?php 
+<?php
 include_once('../../assets/lib/simple_html_dom.php');
 
-$path = isset($_GET['path']) ? $_GET['path'] : 1;
+$path = isset($_GET['path']) ? trim((string) $_GET['path'], '/') : 'atelier';
+$encoded_path = rawurlencode($path);
 
-$arrContextOptions=array(
-    "ssl"=>array(
-        "verify_peer"=>false,
-        "verify_peer_name"=>false,
-    ),  
-); 
+$arrContextOptions = array(
+    "ssl" => array(
+        "verify_peer" => false,
+        "verify_peer_name" => false,
+    ),
+);
 
+header('Content-Type: application/json; charset=utf-8');
 
+$json = @file_get_contents('https://wp.couleursenmosaique.fr/wp-json/wp/v2/pages?slug=' . $encoded_path . '&_embed', false, stream_context_create($arrContextOptions));
+$obj = $json !== false ? json_decode($json) : null;
 
-$json = file_get_contents('https://wp.couleursenmosaique.fr/wp-json/wp/v2/pages?slug='.$path.'&_embed', false, stream_context_create($arrContextOptions));
-$obj = json_decode($json);
+if (!is_array($obj) || empty($obj[0]) || !isset($obj[0]->id)) {
+    http_response_code(404);
+    echo json_encode(['error' => 'Page introuvable']);
+    exit;
+}
 
 $data = $obj[0];
 
 $thumbnail_source_url = "";
 
-if(isset($data->_embedded->{'wp:featuredmedia'}[0]->source_url)){
+if (isset($data->_embedded->{'wp:featuredmedia'}[0]->source_url)) {
     $thumbnail_source_url = $data->_embedded->{'wp:featuredmedia'}[0]->source_url;
 }
-
-
 
 $page = array(
     'id' => $data->id,
@@ -34,57 +39,17 @@ $page = array(
     'slug' => $data->slug,
 );
 
-if($path=='contact'){
-    // $page['title'] = 'CoNtAcT';
-
-
-// echo "<pre>".htmlentities(print_r($page['content'], true))."</pre>";
-
-
-// get DOM from URL or file
-$html = str_get_html($page['content']);
-
-
-$form = $html->find('form')[0];
-// // remove all image
-$action = $form->getAttribute('action');
-// $action_link = 'https://wp.couleursenmosaique.fr'.$action;
-$action_link = '/assets/lib/mail.php';
-
-$script = '<script>
-
-               $(document).ready(function() {
-                console.log("SUBMITING");
-                   $("form").on("submit", function(){
-                    console.log("SUBMITING");
-
-                       var form = $(this);
-                            $.ajax({
-                                url: "'.$action_link.'",
-                                method: form.attr("method"),
-                                data: form.serialize(),
-                                success: function(result){
-                                    console.log(result);
-                                    if (result == "success"){
-
-                                    } else {
-                                    }
-                                }
-                            });
-
-                        // Prevents default
-                        return false;   
-                      });
-                });
-            </script>';
-
-$form->removeAttribute('action');
-$form->setAttribute('action','');
-// dump contents
-// echo "<pre>".htmlentities(print_r($html->__toString().$script, true))."</pre>";
-// echo "<pre>".htmlentities(print_r($page['content'], true))."</pre>";
-// echo $html;
-$page['content'] = $html->__toString().$script;
+if ($path === 'contact' && !empty($page['content'])) {
+    // Le formulaire est géré par le JavaScript du site (inc/footer.php).
+    $html = str_get_html($page['content']);
+    if ($html) {
+        $form = $html->find('form', 0);
+        if ($form) {
+            $form->removeAttribute('action');
+            $form->setAttribute('action', '');
+        }
+        $page['content'] = $html->__toString();
+    }
 }
+
 echo json_encode($page);
-?>
