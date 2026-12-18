@@ -72,12 +72,23 @@ Toutes les collections sont verrouillées (règles superuser) ; le site passe pa
    - les textes (titre, titres de section, paragraphes, FAQ, listes, navigation, pied de page…) deviennent éditables en cliquant dessus ;
    - les images ont un bouton **« Remplacer l'image »** ouvrant la médiathèque (téléversement possible) ;
    - les boutons permettent d'ajouter/supprimer des paragraphes, questions, éléments, images, sous-sections et blocs entiers, ou de réordonner les blocs ;
-   - **« Réglages »** ouvre un panneau : identité, navigation, thème (couleurs, arrondis) et vitesses de parallaxe des objets de mosaïque ;
+   - **« Réglages »** ouvre un panneau complet :
+     - **Identité** : logo, accroche, auteure, adresse, téléphone, e-mail, pied de page ;
+     - **Navigation** : libellés, liens, ordre, ajout/suppression de liens et création de la page correspondante ;
+     - **Pages** : création d’une nouvelle page (titre + slug, ajout automatique au menu) et ouverture de n’importe quelle page pour l’éditer ;
+     - **Thème & mise en page** : largeur du site (pleine largeur ou largeur fixe), largeur de l’en-tête, largeur/espacement/taille/alignement du menu, marges intérieures et espacements, couleurs (texte, titres, paragraphes, liens, en-tête, menu, pied de page, boutons, champs, formulaires), typographie (tailles, graisses, interlignes, casse), boutons, arrondis, images, opacité/échelle des objets, vitesses de parallaxe et réglages Rolly (douceur, sensibilité souris/tactile, barre de défilement) ;
+     - **Réservation** : textes et capacité maximale par atelier.
    - **« Enregistrer »** sauvegarde un brouillon dans PocketBase (les visiteurs ne le voient pas) ;
    - **« Publier »** copie le brouillon dans la version publiée ;
    - **« Quitter »** revient à la version publiée.
 
 Les brouillons sont conservés par page et par clé de réglage ; le site public lit toujours la version publiée.
+
+### Créer une page
+
+- Onglet **Pages** : saisir un titre (le slug est proposé automatiquement), cocher « Ajouter automatiquement un lien dans le menu » puis cliquer sur **« Créer la page et l’ouvrir »**. La page est créée dans PocketBase avec son titre (affiché en H1), ajoutée au menu et ouverte directement en mode édition pour ajouter des blocs.
+- Ou flux **Navigation** : ajouter un lien interne (ex. `/nouvelle-page`), puis cliquer sur **« Créer la page »** à côté de ce lien. La page est créée avec le libellé du lien comme titre et s’ouvre en édition.
+- N’oubliez pas de cliquer sur **« Publier »** pour rendre la page et le lien de menu visibles publiquement.
 
 ## Rendez-vous de cours et formulaire de contact
 

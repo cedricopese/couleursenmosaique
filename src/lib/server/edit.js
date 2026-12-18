@@ -13,12 +13,117 @@ function cleanUrl(value, fallback = '') {
 }
 
 function cleanColor(value, fallback = '#000000') {
-	const str = cleanString(value, 60).trim();
-	if (!str) return fallback;
+	const str = cleanString(value, 80).trim();
+	if (!str) return '';
 	if (/^#[0-9a-f]{3,8}$/i.test(str)) return str;
 	if (/^(rgb|hsl)a?\([\d\s.,%/+-]+\)$/i.test(str)) return str;
 	if (/^[a-z]{3,20}$/i.test(str)) return str;
 	return fallback;
+}
+
+const THEME_COLOR_KEYS = [
+	'text_color',
+	'background_color',
+	'heading_color',
+	'paragraph_color',
+	'link_color',
+	'link_hover_color',
+	'link_underline',
+	'footer_bg',
+	'footer_color',
+	'form_bg',
+	'header_bg',
+	'header_text_color',
+	'logo_hover_color',
+	'menu_color',
+	'menu_hover_color',
+	'menu_hover_bg',
+	'menu_item_bg',
+	'button_bg',
+	'button_color',
+	'button_hover_bg',
+	'button_hover_color',
+	'input_bg',
+	'input_border_color',
+	'input_text_color',
+	'scrollbar_color'
+];
+
+const THEME_NUMBER_KEYS = {
+	site_fixed_width: [320, 2400],
+	header_fixed_width: [180, 900],
+	site_padding_x: [0, 400],
+	site_padding_x_mobile: [0, 300],
+	site_padding_top: [0, 400],
+	site_padding_bottom: [0, 400],
+	main_gap: [0, 600],
+	header_padding_x: [0, 400],
+	header_padding_y: [0, 400],
+	logo_font_size: [0, 200],
+	logo_weight: [100, 900],
+	menu_width: [0, 700],
+	menu_gap: [0, 200],
+	menu_font_size: [0, 120],
+	menu_font_weight: [100, 900],
+	menu_letter_spacing: [-10, 30],
+	menu_item_padding_x: [0, 100],
+	menu_item_padding_y: [0, 100],
+	menu_item_radius: [0, 100],
+	body_font_size: [0, 60],
+	body_line_height: [0, 3],
+	body_font_weight: [100, 900],
+	heading_weight: [0, 900],
+	heading_letter_spacing: [-20, 40],
+	h1_font_size: [0, 300],
+	h2_font_size: [0, 200],
+	h3_font_size: [0, 150],
+	paragraph_font_size: [0, 80],
+	paragraph_line_height: [0, 3],
+	paragraph_weight: [100, 900],
+	footer_font_size: [0, 60],
+	button_font_size: [0, 80],
+	button_padding_x: [0, 120],
+	button_padding_y: [0, 120],
+	image_radius: [0, 300],
+	objects_opacity: [0, 1],
+	objects_scale: [0.1, 3],
+	parallax_speed_1: [0, 0.95],
+	parallax_speed_2: [0, 0.95],
+	parallax_speed_3: [0, 0.95],
+	parallax_speed_4: [0, 0.95],
+	rolly_ease: [0.02, 0.6],
+	rolly_mouse_multiplier: [0.2, 4],
+	rolly_touch_multiplier: [0.2, 4],
+	scrollbar_width: [4, 40]
+};
+
+const THEME_ENUM_KEYS = {
+	site_width_mode: ['full', 'fixed'],
+	header_width_mode: ['auto', 'fixed'],
+	menu_align: ['left', 'center', 'right'],
+	menu_align_mobile: ['left', 'center', 'right'],
+	heading_transform: ['none', 'uppercase', 'lowercase', 'capitalize']
+};
+
+function sanitizeTheme(input) {
+	const theme = {};
+	for (const key of THEME_COLOR_KEYS) {
+		if (key in input) theme[key] = cleanColor(input[key], '');
+	}
+	for (const [key, [min, max]] of Object.entries(THEME_NUMBER_KEYS)) {
+		if (!(key in input)) continue;
+		const num = Number(input[key]);
+		if (!Number.isFinite(num)) continue;
+		theme[key] = Math.max(min, Math.min(max, num));
+	}
+	for (const [key, allowed] of Object.entries(THEME_ENUM_KEYS)) {
+		if (allowed.includes(input[key])) theme[key] = input[key];
+	}
+	if ('radius' in input) {
+		const radius = cleanString(input.radius, 40).trim();
+		if (radius && (/^\d+(\.\d+)?(px|rem|em|%)$/i.test(radius) || radius === '0')) theme.radius = radius;
+	}
+	return theme;
 }
 
 function cleanImage(image) {
@@ -139,17 +244,7 @@ export function sanitizeSite(site) {
 	}
 
 	if (site.theme && typeof site.theme === 'object') {
-		const theme = {};
-		for (const [key, value] of Object.entries(site.theme)) {
-			if (!/^[a-z0-9_]+$/i.test(key)) continue;
-			if (key.startsWith('parallax_speed_')) {
-				const num = Number(value);
-				theme[key] = Number.isFinite(num) ? Math.max(0, Math.min(0.95, num)) : 0.2;
-			} else {
-				theme[key] = cleanColor(value, '#000000');
-			}
-		}
-		out.theme = theme;
+		out.theme = sanitizeTheme(site.theme);
 	}
 
 	if (Array.isArray(site.navigation)) {

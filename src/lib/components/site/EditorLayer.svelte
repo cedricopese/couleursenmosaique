@@ -12,6 +12,7 @@
 		applyThemeVars,
 		openMedia
 	} from '$lib/edit/editor.svelte.js';
+	import { updateRollySettings } from '$lib/scroll/rolly-store.js';
 	import SettingsPanel from './SettingsPanel.svelte';
 	import MediaPicker from './MediaPicker.svelte';
 
@@ -32,6 +33,25 @@
 		if (!browser) return;
 		if (editor.active && editor.site?.theme) {
 			applyThemeVars(editor.site.theme);
+			updateRollySettings({
+				ease: Number(editor.site.theme.rolly_ease) > 0 ? Number(editor.site.theme.rolly_ease) : 0.12,
+				mouseMultiplier:
+					Number(editor.site.theme.rolly_mouse_multiplier) > 0
+						? Number(editor.site.theme.rolly_mouse_multiplier)
+						: 1,
+				touchMultiplier:
+					Number(editor.site.theme.rolly_touch_multiplier) > 0
+						? Number(editor.site.theme.rolly_touch_multiplier)
+						: 1.7
+			});
+		} else if (site?.theme) {
+			updateRollySettings({
+				ease: Number(site.theme.rolly_ease) > 0 ? Number(site.theme.rolly_ease) : 0.12,
+				mouseMultiplier:
+					Number(site.theme.rolly_mouse_multiplier) > 0 ? Number(site.theme.rolly_mouse_multiplier) : 1,
+				touchMultiplier:
+					Number(site.theme.rolly_touch_multiplier) > 0 ? Number(site.theme.rolly_touch_multiplier) : 1.7
+			});
 		}
 	});
 
@@ -114,7 +134,7 @@
 	{/if}
 
 	{#if editor.settingsOpen}
-		<SettingsPanel />
+		<SettingsPanel {site} />
 	{/if}
 	{#if editor.mediaOpen}
 		<MediaPicker />

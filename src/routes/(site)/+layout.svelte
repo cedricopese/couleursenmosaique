@@ -1,24 +1,40 @@
 <script>
 	import { afterNavigate } from '$app/navigation';
+	import { browser } from '$app/environment';
 	import Header from '$lib/components/site/Header.svelte';
 	import Footer from '$lib/components/site/Footer.svelte';
 	import BackgroundObjects from '$lib/components/site/BackgroundObjects.svelte';
 	import EditorLayer from '$lib/components/site/EditorLayer.svelte';
 	import { rollyScene } from '$lib/actions/rolly.js';
-	import { refreshRolly, resetRollyScroll } from '$lib/scroll/rolly-store.js';
+	import { refreshRolly, resetRollyScroll, updateRollySettings } from '$lib/scroll/rolly-store.js';
 	import { refreshMotion } from '$lib/scroll/motion.js';
 	import { themeStyleText } from '$lib/edit/editor.svelte.js';
 
 	let { data, children } = $props();
 
 	const themeCss = $derived(themeStyleText(data.site?.theme || {}));
-	const rollyParams = {
-		ease: 0.12,
+	const rollyParams = $derived({
+		ease: Number(data.site?.theme?.rolly_ease) > 0 ? Number(data.site.theme.rolly_ease) : 0.12,
 		virtualScroll: {
-			mouseMultiplier: 1,
-			touchMultiplier: 1.7
+			mouseMultiplier:
+				Number(data.site?.theme?.rolly_mouse_multiplier) > 0
+					? Number(data.site.theme.rolly_mouse_multiplier)
+					: 1,
+			touchMultiplier:
+				Number(data.site?.theme?.rolly_touch_multiplier) > 0
+					? Number(data.site.theme.rolly_touch_multiplier)
+					: 1.7
 		}
-	};
+	});
+
+	$effect(() => {
+		if (!browser) return;
+		updateRollySettings({
+			ease: rollyParams.ease,
+			mouseMultiplier: rollyParams.virtualScroll.mouseMultiplier,
+			touchMultiplier: rollyParams.virtualScroll.touchMultiplier
+		});
+	});
 
 	afterNavigate(() => {
 		resetRollyScroll();

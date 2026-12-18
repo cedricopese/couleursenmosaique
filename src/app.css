@@ -872,3 +872,379 @@ html.rolly-active::-webkit-scrollbar {
 .cem-toast.error {
 	background: #991b1b;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Paramètres avancés du thème (mise en page, menu, typographie, boutons…)    */
+/* -------------------------------------------------------------------------- */
+:root {
+	--cem-button-hover-color: #ffffff;
+	--cem-input-bg: #ffffff;
+	--cem-input-border-color: #eeeeee;
+	--cem-input-text-color: #777777;
+	--cem-scrollbar-color: #32373c;
+}
+
+.rolly-scroll-bar.y-scroll {
+	width: var(--cem-scrollbar-width, 12px);
+}
+.rolly-scroll-bar-thumb {
+	background: var(--cem-scrollbar-color, #32373c);
+}
+
+.cem-site {
+	font-size: var(--cem-body-font-size, 14px);
+	line-height: var(--cem-body-line-height, 1.8);
+	font-weight: var(--cem-body-font-weight, 400);
+}
+
+.cem-site button,
+.cem-site input,
+.cem-site select,
+.cem-site textarea,
+.cem-site .wp-block-button,
+.cem-site .wp-element-button {
+	font-size: inherit;
+	line-height: inherit;
+}
+
+.cem-site > header,
+.cem-site > main,
+.cem-site > footer {
+	padding-top: var(--cem-site-padding-top, clamp(35px, 7vw, 150px));
+	padding-bottom: var(--cem-site-padding-bottom, clamp(35px, 7vw, 150px));
+	padding-left: var(--cem-site-padding-x, clamp(35px, 7vw, 150px));
+	padding-right: var(--cem-site-padding-x, clamp(35px, 7vw, 150px));
+}
+
+.cem-site > main {
+	width: min(100%, var(--cem-site-max-width, 100%));
+	max-width: var(--cem-site-max-width, 100%);
+	margin-left: auto;
+	margin-right: auto;
+	gap: var(--cem-main-gap, 10vh);
+}
+
+.cem-site > header {
+	background-color: var(--cem-header-bg, transparent);
+	color: var(--cem-header-text-color, var(--cem-text));
+}
+
+.cem-site > header a {
+	color: var(--cem-header-text-color, var(--cem-link-color, var(--cem-text)));
+}
+
+.cem-site > footer {
+	background-color: var(--cem-footer-bg, transparent);
+	color: var(--cem-footer-color, var(--cem-text));
+}
+
+.cem-site a {
+	color: var(--cem-link-color, var(--cem-text));
+}
+
+.cem-site a:hover,
+.cem-site a:focus {
+	color: var(--cem-link-hover-color, var(--cem-link-color, var(--cem-text)));
+}
+
+.cem-site .site-logo {
+	font-size: var(--cem-logo-font-size, 2.15rem);
+	font-weight: var(--cem-logo-weight, 800);
+}
+
+.cem-site .site-logo:hover {
+	color: var(--cem-logo-hover);
+}
+
+.cem-site h1,
+.cem-site h2,
+.cem-site h3,
+.cem-site h4,
+.cem-site h5,
+.cem-site h6 {
+	color: var(--cem-heading-color, var(--cem-text));
+	text-transform: var(--cem-heading-transform, none);
+}
+
+.cem-site h1 {
+	font-size: var(--cem-h1-font-size, 44px);
+	font-weight: var(--cem-heading-weight, 700);
+	letter-spacing: var(--cem-heading-letter-spacing, -0.12rem);
+}
+
+.cem-site h2 {
+	font-size: var(--cem-h2-font-size, 24px);
+	font-weight: var(--cem-heading-weight, 600);
+	letter-spacing: var(--cem-heading-letter-spacing, -1px);
+}
+
+.cem-site h3 {
+	font-size: var(--cem-h3-font-size, 16px);
+	font-weight: var(--cem-heading-weight, 600);
+	letter-spacing: var(--cem-heading-letter-spacing, normal);
+}
+
+.cem-site p {
+	color: var(--cem-paragraph-color, var(--cem-text));
+	font-size: var(--cem-paragraph-font-size, inherit);
+	line-height: var(--cem-paragraph-line-height, inherit);
+	font-weight: var(--cem-paragraph-weight, inherit);
+}
+
+.cem-site > footer p {
+	font-size: var(--cem-footer-font-size, 10px);
+	color: var(--cem-footer-color, var(--cem-paragraph-color, var(--cem-text)));
+}
+
+/* Menu */
+.cem-site > header > ul {
+	width: var(--cem-menu-width, auto);
+	max-width: 100%;
+	gap: var(--cem-menu-gap, 1.75rem);
+	font-size: var(--cem-menu-font-size, 1.75rem);
+	font-weight: var(--cem-menu-font-weight, 400);
+	letter-spacing: var(--cem-menu-letter-spacing, normal);
+	align-items: var(--cem-menu-align-mobile, center);
+	text-align: var(--cem-menu-text-align-mobile, center);
+}
+
+.cem-site .site-menu a {
+	display: inline-block;
+	color: var(--cem-menu-color, var(--cem-link-color, var(--cem-text)));
+	background-color: var(--cem-menu-item-bg, transparent);
+	padding: var(--cem-menu-item-padding-y, 0px) var(--cem-menu-item-padding-x, 0px);
+	border-radius: var(--cem-menu-item-radius, 0px);
+	transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.cem-site .site-menu a:hover,
+.cem-site .site-menu a:focus {
+	color: var(--cem-menu-hover-color, var(--cem-link-color, var(--cem-text)));
+	background-color: var(--cem-menu-hover-bg, transparent);
+}
+
+@media only screen and (max-width: 600px) {
+	.cem-site > header,
+	.cem-site > main,
+	.cem-site > footer {
+		padding-left: var(--cem-site-padding-x-mobile, var(--cem-site-padding-x, 22px));
+		padding-right: var(--cem-site-padding-x-mobile, var(--cem-site-padding-x, 22px));
+	}
+	.cem-site > header > ul {
+		font-size: var(--cem-menu-font-size, 1.35rem);
+		gap: var(--cem-menu-gap, 1rem);
+	}
+}
+
+@media only screen and (min-width: 768px) {
+	.cem-site > header > ul {
+		font-size: var(--cem-menu-font-size, 2.25rem);
+	}
+}
+
+@media only screen and (min-height: 768px) {
+	.cem-site > header > ul {
+		font-size: var(--cem-menu-font-size, 2.25rem);
+	}
+}
+
+@media only screen and (min-width: 800px) and (min-height: 600px) {
+	.cem-site .site-logo {
+		font-size: var(--cem-logo-font-size, 2.45rem);
+	}
+}
+
+@media only screen and (min-width: 1024px) and (min-height: 768px) {
+	.cem-site {
+		grid-template-columns: var(--cem-header-col-width, clamp(200px, 25%, 700px)) auto
+			var(--cem-header-col-width, clamp(200px, 25%, 700px));
+		font-size: var(--cem-body-font-size, 12px);
+	}
+	.cem-site > header {
+		width: var(--cem-header-width, clamp(200px, 25%, 500px));
+		padding-left: var(--cem-header-padding-x, var(--cem-site-padding-x, clamp(40px, 4vw, 150px)));
+		padding-right: var(--cem-header-padding-x, var(--cem-site-padding-x, clamp(40px, 4vw, 150px)));
+		padding-top: var(--cem-header-padding-y, var(--cem-site-padding-top, 8vh));
+		padding-bottom: var(--cem-header-padding-y, var(--cem-site-padding-bottom, 8vh));
+	}
+	.cem-site > main,
+	.cem-site > footer {
+		padding-left: var(--cem-site-padding-x, clamp(40px, 4vw, 150px));
+		padding-right: var(--cem-site-padding-x, clamp(40px, 4vw, 150px));
+	}
+	.cem-site > main {
+		padding-top: var(--cem-site-padding-top, 8vh);
+		padding-bottom: var(--cem-site-padding-bottom, 8vh);
+	}
+	.cem-site > footer {
+		padding-top: var(--cem-site-padding-top, 8vh);
+		padding-bottom: var(--cem-site-padding-bottom, 8vh);
+	}
+	.cem-site > header > ul {
+		gap: var(--cem-menu-gap, 1.5rem);
+		font-size: var(--cem-menu-font-size, 1.35rem);
+		align-items: var(--cem-menu-align, flex-start);
+		text-align: var(--cem-menu-text-align, left);
+		justify-content: flex-start;
+	}
+	.cem-site > header .site-logo {
+		font-size: var(--cem-logo-font-size, clamp(1rem, 2.45cqw, 2rem));
+	}
+	.cem-site h1 {
+		font-size: var(--cem-h1-font-size, clamp(3.5em, 3.7vw, 6em));
+	}
+	.cem-site h2 {
+		font-size: var(--cem-h2-font-size, clamp(2em, 2.5vw, 2.5em));
+	}
+	.cem-site h3 {
+		font-size: var(--cem-h3-font-size, clamp(1.2em, 1.3vw, 1.6em));
+	}
+}
+
+@media only screen and (min-width: 1180px) and (min-height: 820px) {
+	.cem-site > header > ul {
+		font-size: var(--cem-menu-font-size, 1.55rem);
+		gap: var(--cem-menu-gap, 1.55rem);
+	}
+}
+
+@media only screen and (min-width: 1300px) and (min-height: 1024px) {
+	.cem-site > header > ul {
+		font-size: var(--cem-menu-font-size, 1.85rem);
+	}
+}
+
+@media only screen and (min-width: 1400px) and (min-height: 900px) {
+	.cem-site {
+		font-size: var(--cem-body-font-size, 14px);
+		line-height: var(--cem-body-line-height, 1.7);
+	}
+	.cem-site > footer p {
+		font-size: var(--cem-footer-font-size, 11px);
+	}
+}
+
+@media only screen and (min-width: 1920px) and (min-height: 1080px) {
+	.cem-site {
+		font-size: var(--cem-body-font-size, 16px);
+		line-height: var(--cem-body-line-height, 1.8);
+	}
+	.cem-site > footer p {
+		font-size: var(--cem-footer-font-size, 12px);
+	}
+	.cem-site > header > ul {
+		font-size: var(--cem-menu-font-size, clamp(2.3rem, 1.92vw, 2.4rem));
+		gap: var(--cem-menu-gap, 1.92vw);
+	}
+}
+
+/* Boutons, images, formulaires, objets */
+.cem-site button,
+.cem-site input[type='submit'] {
+	background-color: var(--cem-button-bg, #32373c);
+	color: var(--cem-button-color, #ffffff);
+	padding: var(--cem-button-padding-y, 15px) var(--cem-button-padding-x, 20px);
+	font-size: var(--cem-button-font-size, inherit);
+}
+
+.cem-site .wp-block-button__link {
+	background-color: var(--cem-button-bg, #32373c);
+	color: var(--cem-button-color, #ffffff);
+	padding: var(--cem-button-padding-y, 15px) var(--cem-button-padding-x, 20px);
+	font-size: var(--cem-button-font-size, 12px);
+	border-radius: var(--cem-radius, 12px) !important;
+}
+
+.cem-site button:hover,
+.cem-site input[type='submit']:hover,
+.cem-site .wp-block-button__link:hover {
+	background-color: var(--cem-button-hover-bg, orange);
+	color: var(--cem-button-hover-color, #ffffff);
+}
+
+.cem-site .wpcf7-submit,
+.cem-site input[type='submit'] {
+	border-radius: var(--cem-radius, 12px) !important;
+}
+
+.cem-site .wp-block-image img {
+	border-radius: var(--cem-image-radius, clamp(10px, 2vw, 20px));
+}
+
+.cem-site input[type='text'],
+.cem-site input[type='email'],
+.cem-site input[type='tel'],
+.cem-site input[type='date'],
+.cem-site input[type='number'],
+.cem-site textarea,
+.cem-site select {
+	background: var(--cem-input-bg, #fff);
+	border-color: var(--cem-input-border-color, #eee);
+	color: var(--cem-input-text-color, #777);
+}
+
+.cem-site .wpcf7,
+.cem-site .reservation-form {
+	background: var(--cem-form-bg, transparent);
+}
+
+.background-objects {
+	opacity: var(--cem-objects-opacity, 1);
+	transform: scale(var(--cem-objects-scale, 1));
+	transform-origin: center center;
+}
+
+/* Boutons d'édition : fonds pastel clairs (jamais le fond sombre des boutons du site) */
+.cem-site .cem-mini-btn {
+	border: 1px solid #fecaca !important;
+	background: #fee2e2 !important;
+	color: #b91c1c !important;
+	border-radius: 999px;
+	padding: 4px 9px;
+	font-family: Poppins, sans-serif;
+	font-size: 11px;
+	line-height: 1.2;
+	cursor: pointer;
+	flex: 0 0 auto;
+}
+.cem-site .cem-mini-btn:hover {
+	background: #fecaca !important;
+}
+
+.cem-site .cem-edit-controls button,
+.cem-site .cem-block-tools button {
+	border: 1px solid #bfdbfe !important;
+	background: #eff6ff !important;
+	color: #1d4ed8 !important;
+	border-radius: 999px;
+	padding: 5px 11px;
+	font-family: Poppins, sans-serif;
+	font-size: 11px;
+	line-height: 1.2;
+	cursor: pointer;
+}
+.cem-site .cem-edit-controls button:hover,
+.cem-site .cem-block-tools button:hover {
+	background: #dbeafe !important;
+}
+
+.cem-site .cem-edit-controls button.danger,
+.cem-site .cem-block-tools button.danger,
+.cem-site .cem-edit-controls button.danger:hover,
+.cem-site .cem-block-tools button.danger:hover {
+	border-color: #fecaca !important;
+	background: #fee2e2 !important;
+	color: #b91c1c !important;
+}
+.cem-site .cem-edit-controls button.danger:hover,
+.cem-site .cem-block-tools button.danger:hover {
+	background: #fecaca !important;
+}
+
+.cem-site .cem-image-replace {
+	background: rgba(17, 24, 39, 0.86) !important;
+	color: #ffffff !important;
+}
+.cem-site .cem-image-replace:hover {
+	background: #2563eb !important;
+}

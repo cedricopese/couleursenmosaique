@@ -1323,7 +1323,7 @@ button a {
 	input[type="submit"],
 	textarea,
 	select {
-		border-radius: clamp(5px, 1.3vh, 12px) !important;
+		border-radius: var(--cem-radius, clamp(5px, 1.3vh, 12px)) !important;
 		padding: 15px 20px;
 	}
 

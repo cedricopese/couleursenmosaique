@@ -18,41 +18,192 @@ export const editor = $state({
 
 let mediaCallback = null;
 
-const THEME_VAR_MAP = {
+const COLOR_VARS = {
 	text_color: '--cem-text',
 	background_color: '--cem-bg',
+	heading_color: '--cem-heading-color',
+	paragraph_color: '--cem-paragraph-color',
+	link_color: '--cem-link-color',
+	link_hover_color: '--cem-link-hover-color',
+	link_underline: '--cem-link-underline',
+	header_bg: '--cem-header-bg',
+	header_text_color: '--cem-header-text-color',
+	menu_color: '--cem-menu-color',
+	menu_hover_color: '--cem-menu-hover-color',
+	menu_hover_bg: '--cem-menu-hover-bg',
+	menu_item_bg: '--cem-menu-item-bg',
+	footer_bg: '--cem-footer-bg',
+	footer_color: '--cem-footer-color',
 	button_bg: '--cem-button-bg',
 	button_color: '--cem-button-color',
 	button_hover_bg: '--cem-button-hover-bg',
+	button_hover_color: '--cem-button-hover-color',
 	logo_hover_color: '--cem-logo-hover',
-	link_underline: '--cem-link-underline',
-	radius: '--cem-radius'
+	input_bg: '--cem-input-bg',
+	input_border_color: '--cem-input-border-color',
+	input_text_color: '--cem-input-text-color',
+	form_bg: '--cem-form-bg',
+	scrollbar_color: '--cem-scrollbar-color'
 };
+
+const AUTO_PX_VARS = {
+	site_padding_x: '--cem-site-padding-x',
+	site_padding_x_mobile: '--cem-site-padding-x-mobile',
+	site_padding_top: '--cem-site-padding-top',
+	site_padding_bottom: '--cem-site-padding-bottom',
+	main_gap: '--cem-main-gap',
+	header_padding_x: '--cem-header-padding-x',
+	header_padding_y: '--cem-header-padding-y',
+	logo_font_size: '--cem-logo-font-size',
+	menu_width: '--cem-menu-width',
+	menu_gap: '--cem-menu-gap',
+	menu_font_size: '--cem-menu-font-size',
+	menu_item_padding_x: '--cem-menu-item-padding-x',
+	menu_item_padding_y: '--cem-menu-item-padding-y',
+	menu_item_radius: '--cem-menu-item-radius',
+	body_font_size: '--cem-body-font-size',
+	paragraph_font_size: '--cem-paragraph-font-size',
+	h1_font_size: '--cem-h1-font-size',
+	h2_font_size: '--cem-h2-font-size',
+	h3_font_size: '--cem-h3-font-size',
+	footer_font_size: '--cem-footer-font-size',
+	button_font_size: '--cem-button-font-size',
+	button_padding_x: '--cem-button-padding-x',
+	button_padding_y: '--cem-button-padding-y',
+	image_radius: '--cem-image-radius',
+	scrollbar_width: '--cem-scrollbar-width'
+};
+
+const ALL_THEME_VARS = [
+	...Object.values(COLOR_VARS),
+	...Object.values(AUTO_PX_VARS),
+	'--cem-radius',
+	'--cem-site-max-width',
+	'--cem-header-col-width',
+	'--cem-header-width',
+	'--cem-body-line-height',
+	'--cem-body-font-weight',
+	'--cem-heading-weight',
+	'--cem-heading-letter-spacing',
+	'--cem-heading-transform',
+	'--cem-paragraph-line-height',
+	'--cem-paragraph-weight',
+	'--cem-menu-font-weight',
+	'--cem-menu-letter-spacing',
+	'--cem-menu-align',
+	'--cem-menu-text-align',
+	'--cem-menu-align-mobile',
+	'--cem-menu-text-align-mobile',
+	'--cem-logo-weight',
+	'--cem-objects-opacity',
+	'--cem-objects-scale'
+];
+
+function alignValue(value, fallback = 'flex-start') {
+	if (value === 'center') return 'center';
+	if (value === 'right') return 'flex-end';
+	if (value === 'left') return 'flex-start';
+	if (value === 'flex-end') return 'flex-end';
+	if (value === 'flex-start') return 'flex-start';
+	return fallback;
+}
+
+function textAlignValue(value, fallback = 'left') {
+	if (value === 'center' || value === 'right' || value === 'left') return value;
+	return fallback;
+}
+
+export function buildThemeVars(theme = {}) {
+	const vars = {};
+	const set = (name, value) => {
+		if (value !== undefined && value !== null && value !== '') vars[name] = String(value);
+	};
+
+	for (const [key, cssVar] of Object.entries(COLOR_VARS)) {
+		const value = String(theme[key] ?? '').trim();
+		if (value) set(cssVar, value);
+	}
+
+	for (const [key, cssVar] of Object.entries(AUTO_PX_VARS)) {
+		const value = Number(theme[key]);
+		if (Number.isFinite(value) && value > 0) set(cssVar, `${value}px`);
+	}
+
+	const radius = String(theme.radius ?? '').trim();
+	if (radius) set('--cem-radius', radius);
+
+	// Largeur du contenu du site
+	const siteWidthMode = theme.site_width_mode === 'fixed' ? 'fixed' : 'full';
+	const siteFixedWidth = Math.max(320, Math.min(2400, Number(theme.site_fixed_width) || 800));
+	set('--cem-site-max-width', siteWidthMode === 'fixed' ? `${siteFixedWidth}px` : '100%');
+
+	// Largeur de l'en-tête / colonne de gauche
+	if (theme.header_width_mode === 'fixed') {
+		const headerWidth = Math.max(180, Math.min(900, Number(theme.header_fixed_width) || 360));
+		set('--cem-header-col-width', `${headerWidth}px`);
+		set('--cem-header-width', `${headerWidth}px`);
+	}
+
+	const lineHeight = Number(theme.body_line_height);
+	if (Number.isFinite(lineHeight) && lineHeight > 0) set('--cem-body-line-height', lineHeight);
+	const paragraphLineHeight = Number(theme.paragraph_line_height);
+	if (Number.isFinite(paragraphLineHeight) && paragraphLineHeight > 0) {
+		set('--cem-paragraph-line-height', paragraphLineHeight);
+	}
+
+	const bodyWeight = Number(theme.body_font_weight);
+	if (Number.isFinite(bodyWeight) && bodyWeight > 0) set('--cem-body-font-weight', bodyWeight);
+	const headingWeight = Number(theme.heading_weight);
+	if (Number.isFinite(headingWeight) && headingWeight > 0) set('--cem-heading-weight', headingWeight);
+	const paragraphWeight = Number(theme.paragraph_weight);
+	if (Number.isFinite(paragraphWeight) && paragraphWeight > 0) set('--cem-paragraph-weight', paragraphWeight);
+	const menuWeight = Number(theme.menu_font_weight);
+	if (Number.isFinite(menuWeight) && menuWeight > 0) set('--cem-menu-font-weight', menuWeight);
+	const logoWeight = Number(theme.logo_weight);
+	if (Number.isFinite(logoWeight) && logoWeight > 0) set('--cem-logo-weight', logoWeight);
+
+	const headingLetterSpacing = Number(theme.heading_letter_spacing);
+	if (Number.isFinite(headingLetterSpacing) && headingLetterSpacing !== 0) {
+		set('--cem-heading-letter-spacing', `${headingLetterSpacing}px`);
+	}
+	set('--cem-heading-transform', theme.heading_transform || 'none');
+
+	const menuLetterSpacing = Number(theme.menu_letter_spacing);
+	if (Number.isFinite(menuLetterSpacing) && menuLetterSpacing !== 0) {
+		set('--cem-menu-letter-spacing', `${menuLetterSpacing}px`);
+	}
+
+	set('--cem-menu-align', alignValue(theme.menu_align, 'flex-start'));
+	set('--cem-menu-text-align', textAlignValue(theme.menu_align, 'left'));
+	set('--cem-menu-align-mobile', alignValue(theme.menu_align_mobile, 'center'));
+	set('--cem-menu-text-align-mobile', textAlignValue(theme.menu_align_mobile, 'center'));
+
+	const opacity = Number(theme.objects_opacity);
+	if (Number.isFinite(opacity)) set('--cem-objects-opacity', Math.max(0, Math.min(1, opacity)));
+	const scale = Number(theme.objects_scale);
+	if (Number.isFinite(scale) && scale > 0) set('--cem-objects-scale', Math.max(0.1, Math.min(3, scale)));
+	const scrollbarWidth = Number(theme.scrollbar_width);
+	if (Number.isFinite(scrollbarWidth) && scrollbarWidth > 0) set('--cem-scrollbar-width', `${scrollbarWidth}px`);
+
+	return vars;
+}
 
 export function applyThemeVars(theme, root = null) {
 	if (typeof document === 'undefined' && !root) return;
 	const target = root || document.documentElement;
 	if (!theme) return;
-	for (const [key, cssVar] of Object.entries(THEME_VAR_MAP)) {
-		if (theme[key] !== undefined && theme[key] !== null && theme[key] !== '') {
-			target.style.setProperty(cssVar, String(theme[key]));
-		}
+	const next = buildThemeVars(theme);
+	for (const cssVar of ALL_THEME_VARS) {
+		if (next[cssVar] !== undefined) target.style.setProperty(cssVar, next[cssVar]);
+		else target.style.removeProperty(cssVar);
 	}
-}
-
-function themeVarsText(theme) {
-	if (!theme) return '';
-	const lines = [];
-	for (const [key, cssVar] of Object.entries(THEME_VAR_MAP)) {
-		if (theme[key] !== undefined && theme[key] !== null && theme[key] !== '') {
-			lines.push(`${cssVar}:${theme[key]};`);
-		}
-	}
-	return `:root{${lines.join('')}}`;
 }
 
 export function themeStyleText(theme) {
-	return themeVarsText(theme);
+	const vars = buildThemeVars(theme || {});
+	const lines = Object.entries(vars).map(([name, value]) => `${name}:${value};`);
+	// Spécificité supérieure à :root pour primer sur les valeurs par défaut de app.css.
+	return `html:root{${lines.join('')}}`;
 }
 
 function mergeSite(published, drafts) {
