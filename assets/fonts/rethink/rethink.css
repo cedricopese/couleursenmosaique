@@ -1,0 +1,147 @@
+@font-face {
+    font-family: 'Rethink Sans';
+    src: url('RethinkSans-Regular.eot');
+    src: local('Rethink Sans Regular'), local('RethinkSans-Regular'),
+        url('RethinkSans-Regular.eot?#iefix') format('embedded-opentype'),
+        url('RethinkSans-Regular.woff2') format('woff2'),
+        url('RethinkSans-Regular.woff') format('woff'),
+        url('RethinkSans-Regular.ttf') format('truetype'),
+        url('RethinkSans-Regular.svg#RethinkSans-Regular') format('svg');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+
+@font-face {
+    font-family: 'Rethink Sans';
+    src: url('RethinkSans-Medium.eot');
+    src: local('Rethink Sans Medium'), local('RethinkSans-Medium'),
+        url('RethinkSans-Medium.eot?#iefix') format('embedded-opentype'),
+        url('RethinkSans-Medium.woff2') format('woff2'),
+        url('RethinkSans-Medium.woff') format('woff'),
+        url('RethinkSans-Medium.ttf') format('truetype'),
+        url('RethinkSans-Medium.svg#RethinkSans-Medium') format('svg');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Rethink Sans';
+    src: url('RethinkSans-SemiBold.eot');
+    src: local('Rethink Sans SemiBold'), local('RethinkSans-SemiBold'),
+        url('RethinkSans-SemiBold.eot?#iefix') format('embedded-opentype'),
+        url('RethinkSans-SemiBold.woff2') format('woff2'),
+        url('RethinkSans-SemiBold.woff') format('woff'),
+        url('RethinkSans-SemiBold.ttf') format('truetype'),
+        url('RethinkSans-SemiBold.svg#RethinkSans-SemiBold') format('svg');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Rethink Sans';
+    src: url('RethinkSans-Bold.eot');
+    src: local('Rethink Sans Bold'), local('RethinkSans-Bold'),
+        url('RethinkSans-Bold.eot?#iefix') format('embedded-opentype'),
+        url('RethinkSans-Bold.woff2') format('woff2'),
+        url('RethinkSans-Bold.woff') format('woff'),
+        url('RethinkSans-Bold.ttf') format('truetype'),
+        url('RethinkSans-Bold.svg#RethinkSans-Bold') format('svg');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+
+@font-face {
+    font-family: 'Rethink Sans';
+    src: url('RethinkSans-ExtraBold.eot');
+    src: local('Rethink Sans ExtraBold'), local('RethinkSans-ExtraBold'),
+        url('RethinkSans-ExtraBold.eot?#iefix') format('embedded-opentype'),
+        url('RethinkSans-ExtraBold.woff2') format('woff2'),
+        url('RethinkSans-ExtraBold.woff') format('woff'),
+        url('RethinkSans-ExtraBold.ttf') format('truetype'),
+        url('RethinkSans-ExtraBold.svg#RethinkSans-ExtraBold') format('svg');
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+
+
+@font-face {
+    font-family: 'Rethink Sans';
+    src: url('RethinkSans-Italic.eot');
+    src: local('Rethink Sans Italic'), local('RethinkSans-Italic'),
+        url('RethinkSans-Italic.eot?#iefix') format('embedded-opentype'),
+        url('RethinkSans-Italic.woff2') format('woff2'),
+        url('RethinkSans-Italic.woff') format('woff'),
+        url('RethinkSans-Italic.ttf') format('truetype'),
+        url('RethinkSans-Italic.svg#RethinkSans-Italic') format('svg');
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+
+
+@font-face {
+    font-family: 'Rethink Sans';
+    src: url('RethinkSans-MediumItalic.eot');
+    src: local('Rethink Sans Medium Italic'), local('RethinkSans-MediumItalic'),
+        url('RethinkSans-MediumItalic.eot?#iefix') format('embedded-opentype'),
+        url('RethinkSans-MediumItalic.woff2') format('woff2'),
+        url('RethinkSans-MediumItalic.woff') format('woff'),
+        url('RethinkSans-MediumItalic.ttf') format('truetype'),
+        url('RethinkSans-MediumItalic.svg#RethinkSans-MediumItalic') format('svg');
+    font-weight: 500;
+    font-style: italic;
+    font-display: swap;
+}
+
+
+@font-face {
+    font-family: 'Rethink Sans';
+    src: url('RethinkSans-SemiBoldItalic.eot');
+    src: local('Rethink Sans SemiBold Italic'), local('RethinkSans-SemiBoldItalic'),
+        url('RethinkSans-SemiBoldItalic.eot?#iefix') format('embedded-opentype'),
+        url('RethinkSans-SemiBoldItalic.woff2') format('woff2'),
+        url('RethinkSans-SemiBoldItalic.woff') format('woff'),
+        url('RethinkSans-SemiBoldItalic.ttf') format('truetype'),
+        url('RethinkSans-SemiBoldItalic.svg#RethinkSans-SemiBoldItalic') format('svg');
+    font-weight: 600;
+    font-style: italic;
+    font-display: swap;
+}
+
+
+@font-face {
+    font-family: 'Rethink Sans';
+    src: url('RethinkSans-BoldItalic.eot');
+    src: local('Rethink Sans Bold Italic'), local('RethinkSans-BoldItalic'),
+        url('RethinkSans-BoldItalic.eot?#iefix') format('embedded-opentype'),
+        url('RethinkSans-BoldItalic.woff2') format('woff2'),
+        url('RethinkSans-BoldItalic.woff') format('woff'),
+        url('RethinkSans-BoldItalic.ttf') format('truetype'),
+        url('RethinkSans-BoldItalic.svg#RethinkSans-BoldItalic') format('svg');
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+}
+
+
+@font-face {
+    font-family: 'Rethink Sans';
+    src: url('RethinkSans-ExtraBoldItalic.eot');
+    src: local('Rethink Sans ExtraBold Italic'), local('RethinkSans-ExtraBoldItalic'),
+        url('RethinkSans-ExtraBoldItalic.eot?#iefix') format('embedded-opentype'),
+        url('RethinkSans-ExtraBoldItalic.woff2') format('woff2'),
+        url('RethinkSans-ExtraBoldItalic.woff') format('woff'),
+        url('RethinkSans-ExtraBoldItalic.ttf') format('truetype'),
+        url('RethinkSans-ExtraBoldItalic.svg#RethinkSans-ExtraBoldItalic') format('svg');
+    font-weight: 800;
+    font-style: italic;
+    font-display: swap;
+}

@@ -1,0 +1,8 @@
+@keyframes switch-left {
+  0% {
+    left: 0;
+  }
+  100% {
+    left: -50vw;
+  }
+}

@@ -1,0 +1,41 @@
+<?php return array(
+    'root' => array(
+        'name' => '__root__',
+        'pretty_version' => '1.0.0+no-version-set',
+        'version' => '1.0.0.0',
+        'reference' => null,
+        'type' => 'library',
+        'install_path' => __DIR__ . '/../../',
+        'aliases' => array(),
+        'dev' => true,
+    ),
+    'versions' => array(
+        '__root__' => array(
+            'pretty_version' => '1.0.0+no-version-set',
+            'version' => '1.0.0.0',
+            'reference' => null,
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../../',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+        'madesimple/php-arrays' => array(
+            'pretty_version' => 'v2.1.0',
+            'version' => '2.1.0.0',
+            'reference' => 'e0b921ab295a965dbc125c33bdde864721c59f08',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../madesimple/php-arrays',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+        'madesimple/php-form-validator' => array(
+            'pretty_version' => 'v2.9.0',
+            'version' => '2.9.0.0',
+            'reference' => 'd41665ab5cf7f028ab1eae204ab9f2f72dfeab5a',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../madesimple/php-form-validator',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+    ),
+);
