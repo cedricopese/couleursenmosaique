@@ -1,0 +1,32 @@
+{
+  "name": "couleurs-en-mosaique",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./jsconfig.json",
+    "pb:schema": "node scripts/pb-schema.mjs",
+    "pb:seed": "node scripts/pb-seed.mjs"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^5.5.8",
+    "@sveltejs/kit": "^2.70.4",
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "svelte": "^5.61.0",
+    "svelte-check": "^4.3.4",
+    "tailwindcss": "^4.3.5",
+    "vite": "^7.3.8"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "gsap": "^3.15.1",
+    "nodemailer": "^7.0.0",
+    "pocketbase": "^0.29.0",
+    "rolly.js": "^0.4.0",
+    "sanitize-html": "^2.18.2"
+  }
+}

@@ -1,0 +1,16 @@
+# Couleurs En Mosaïque - site SvelteKit derrière Passenger (o2switch)
+PassengerEnabled On
+PassengerAppRoot "/home/hrgp5158/couleursenmosaique-app"
+PassengerBaseURI "/"
+PassengerNodejs "/opt/alt/alt-nodejs22/root/usr/bin/node"
+PassengerAppType node
+PassengerStartupFile "server.cjs"
+PassengerFriendlyErrorPages off
+
+RewriteEngine On
+
+# Forcer HTTPS
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+Options -Indexes

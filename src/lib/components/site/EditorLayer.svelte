@@ -1,0 +1,122 @@
+<script>
+	import { onDestroy } from 'svelte';
+	import { browser } from '$app/environment';
+	import { invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
+	import {
+		editor,
+		startEditing,
+		stopEditing,
+		saveDraft,
+		publishAll,
+		applyThemeVars,
+		openMedia
+	} from '$lib/edit/editor.svelte.js';
+	import SettingsPanel from './SettingsPanel.svelte';
+	import MediaPicker from './MediaPicker.svelte';
+
+	let { user = null, site } = $props();
+
+	const slug = $derived.by(() => {
+		const clean = page.url.pathname.replace(/^\/+|\/+$/g, '');
+		if (!clean || clean === 'atelier') return 'atelier';
+		return clean.split('/')[0];
+	});
+
+	$effect(() => {
+		if (!browser) return;
+		document.documentElement.classList.toggle('cem-editing', editor.active);
+	});
+
+	$effect(() => {
+		if (!browser) return;
+		if (editor.active && editor.site?.theme) {
+			applyThemeVars(editor.site.theme);
+		}
+	});
+
+	async function toggleEditing() {
+		if (editor.loading) return;
+		if (editor.active) {
+			if (editor.dirty && !confirm('Des modifications ne sont pas enregistrées. Quitter le mode édition ?')) {
+				return;
+			}
+			stopEditing();
+			if (browser) document.documentElement.removeAttribute('style');
+			await invalidateAll();
+		} else {
+			await startEditing(slug, site);
+			if (!editor.active && browser) document.documentElement.removeAttribute('style');
+			if (browser) {
+				const { tick } = await import('svelte');
+				await tick();
+				const { refreshRolly } = await import('$lib/scroll/rolly-store.js');
+				const { refreshMotion } = await import('$lib/scroll/motion.js');
+				refreshRolly();
+				refreshMotion();
+			}
+		}
+	}
+
+	async function save() {
+		await saveDraft();
+	}
+
+	async function publish() {
+		const ok = await publishAll();
+		if (ok) {
+			if (browser) await invalidateAll();
+		}
+	}
+
+	onDestroy(() => {
+		if (browser) document.documentElement.classList.remove('cem-editing');
+	});
+</script>
+
+{#if user}
+	{#if !editor.active}
+		<div
+			class="fixed bottom-3 left-3 z-[9998] flex flex-wrap gap-2 font-[Poppins,sans-serif] text-xs"
+			data-mosa-chrome
+		>
+			<button
+				type="button"
+				class="rounded-full border-0 bg-gray-900 px-3.5 py-2 text-xs font-medium text-white shadow-lg transition hover:bg-blue-600 disabled:opacity-60"
+				onclick={toggleEditing}
+				disabled={editor.loading}
+			>
+				{editor.loading ? 'Chargement…' : 'Éditer le site'}
+			</button>
+			<a
+				href="/admin"
+				class="rounded-full bg-white px-3.5 py-2 text-xs font-medium text-gray-900 no-underline shadow-lg ring-1 ring-black/10 transition hover:bg-gray-100"
+			>
+				Admin — rendez-vous
+			</a>
+		</div>
+	{:else}
+		<div class="cem-editor-toolbar" role="toolbar" aria-label="Outils d’édition du site" data-mosa-chrome>
+			<span class="status">
+				{editor.status || 'Mode édition'}
+				{#if editor.dirty} • non enregistré{/if}
+			</span>
+			<button type="button" onclick={() => (editor.settingsOpen = true)}>Réglages</button>
+			<button type="button" onclick={() => openMedia(null)}>Médiathèque</button>
+			<button type="button" onclick={save} disabled={editor.saving || editor.publishing}>
+				{editor.saving ? 'Enregistrement…' : 'Enregistrer'}
+			</button>
+			<button type="button" class="primary" onclick={publish} disabled={editor.saving || editor.publishing}>
+				{editor.publishing ? 'Publication…' : 'Publier'}
+			</button>
+			<button type="button" onclick={toggleEditing}>Quitter</button>
+		</div>
+	{/if}
+
+	{#if editor.settingsOpen}
+		<SettingsPanel />
+	{/if}
+	{#if editor.mediaOpen}
+		<MediaPicker />
+	{/if}
+{/if}

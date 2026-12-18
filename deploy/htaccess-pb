@@ -1,0 +1,26 @@
+# Couleurs En Mosaïque - PocketBase isolé, monté sur /pb
+PassengerEnabled On
+PassengerAppRoot "/home/hrgp5158/couleursenmosaique-pb"
+PassengerBaseURI "/pb"
+PassengerNodejs "/home/hrgp5158/.bun/bin/bun"
+PassengerAppType node
+PassengerStartupFile "app.js"
+PassengerFriendlyErrorPages off
+
+RewriteEngine On
+
+# Forcer HTTPS
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# L'interface admin PocketBase et l'authentification superuser ne sont
+# accessibles qu'au serveur lui-même.
+RewriteCond %{REMOTE_ADDR} !^127\.0\.0\.1$
+RewriteCond %{REMOTE_ADDR} !^109\.234\.165\.101$
+RewriteRule ^_/ - [F]
+RewriteCond %{REMOTE_ADDR} !^127\.0\.0\.1$
+RewriteCond %{REMOTE_ADDR} !^109\.234\.165\.101$
+RewriteRule ^api/collections/_superusers - [F]
+
+ErrorDocument 403 "Acces refuse"
+Options -Indexes

@@ -1,0 +1,874 @@
+@import 'tailwindcss';
+@import './legacy.css' layer(base);
+
+@theme {
+	--color-black-50: #fafafa;
+	--color-black-100: #f5f5f5;
+	--color-black-200: #e6e6e6;
+	--color-black-300: #d6d6d6;
+	--color-black-400: #a5a5a5;
+	--color-black-500: #767676;
+	--color-black-600: #575757;
+	--color-black-700: #434343;
+	--color-black-800: #292929;
+	--color-black-900: #1a1a1a;
+	--color-black-950: #000000;
+	--color-paper: #fbf9f5;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Polices                                                                    */
+/* -------------------------------------------------------------------------- */
+@font-face {
+	font-family: 'Poppins';
+	src: url('/fonts/poppins/Poppins-Regular.woff2') format('woff2');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Poppins';
+	src: url('/fonts/poppins/Poppins-Medium.woff2') format('woff2');
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Poppins';
+	src: url('/fonts/poppins/Poppins-SemiBold.woff2') format('woff2');
+	font-weight: 600;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Poppins';
+	src: url('/fonts/poppins/Poppins-Bold.woff2') format('woff2');
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Poppins';
+	src: url('/fonts/poppins/Poppins-ExtraBold.woff2') format('woff2');
+	font-weight: 800;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'PlusJakartaSans-ExtraBold';
+	src: url('/fonts/plusjakarta/PlusJakartaSans-ExtraBold.woff2') format('woff2');
+	font-weight: 800;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Mosaique';
+	src: url('/fonts/mosaique/Mosaique.ttf') format('truetype');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Variables de thème éditables                                               */
+/* -------------------------------------------------------------------------- */
+:root {
+	--cem-text: #000000;
+	--cem-bg: #ffffff;
+	--cem-button-bg: #32373c;
+	--cem-button-color: #ffffff;
+	--cem-button-hover-bg: orange;
+	--cem-logo-hover: rgba(150, 240, 33, 1);
+	--cem-link-underline: #000000;
+	--cem-radius: 12px;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+}
+
+body {
+	background: var(--cem-bg);
+	color: var(--cem-text);
+	font-family: Poppins, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu,
+		Cantarell, 'Helvetica Neue', sans-serif;
+	font-size: 14px;
+	line-height: 1.8;
+	overflow-x: hidden;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Rolly                                                                      */
+/* -------------------------------------------------------------------------- */
+.is-virtual-scroll {
+	overflow: hidden;
+}
+
+.rolly-view {
+	position: fixed;
+	top: 0;
+	right: 0;
+	left: 0;
+	width: 100%;
+	height: auto;
+	margin: auto;
+}
+
+.rolly-scroll-bar {
+	display: block;
+	position: fixed;
+	z-index: 9997;
+	background: transparent;
+}
+.rolly-scroll-bar.y-scroll {
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: 12px;
+	height: 100%;
+}
+.rolly-scroll-bar.is-hidden {
+	display: none;
+}
+.rolly-scroll-bar-thumb {
+	width: 100%;
+	height: auto;
+	background: #32373c;
+	border-radius: 999px;
+	opacity: 0.55;
+}
+.rolly-scroll-bar:hover .rolly-scroll-bar-thumb {
+	opacity: 0.85;
+}
+.rolly-scroll-view {
+	position: absolute;
+	top: 0;
+	width: 1px;
+}
+html.rolly-active {
+	overflow: hidden;
+}
+html.rolly-active::-webkit-scrollbar {
+	display: none;
+}
+
+.site-shell {
+	position: relative;
+	z-index: 1;
+	width: 100%;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Rendu du site (mêmes classes que l'ancien thème pour un rendu identique)   */
+/* -------------------------------------------------------------------------- */
+.cem-site {
+	color: var(--cem-text);
+	min-height: 100vh;
+	background: transparent;
+}
+
+.cem-site a {
+	color: var(--cem-text);
+}
+
+.cem-site p {
+	color: var(--cem-text);
+}
+
+.cem-site .site-logo:hover {
+	color: var(--cem-logo-hover);
+}
+
+.cem-site .site-author a {
+	border-bottom-color: var(--cem-link-underline);
+}
+
+.cem-site button,
+.cem-site input[type='submit'],
+.cem-site .wp-block-button__link {
+	background-color: var(--cem-button-bg);
+	color: var(--cem-button-color);
+}
+
+.cem-site button:hover,
+.cem-site input[type='submit']:hover,
+.cem-site .wp-block-button__link:hover {
+	background-color: var(--cem-button-hover-bg);
+	color: var(--cem-button-color);
+}
+
+.cem-site .wp-block-button__link {
+	border-radius: var(--cem-radius) !important;
+	padding: 15px 20px;
+	font-size: 12px;
+	line-height: 1;
+	display: inline-block;
+}
+
+.cem-site .wpcf7-submit {
+	border-radius: var(--cem-radius) !important;
+	padding: 15px 20px;
+}
+
+.cem-site .wp-block-group {
+	box-sizing: border-box;
+}
+
+.cem-site .wp-block-group__inner-container {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.cem-site .wp-block-group.images-x2 {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 20px;
+}
+
+.cem-site .wp-block-group.images-x2 figure {
+	width: calc(50% - 10px);
+	margin: 0;
+}
+
+.cem-site .wp-block-image {
+	margin: 1em 0;
+}
+
+.cem-site .wp-block-image img {
+	display: block;
+	height: auto;
+	width: 100%;
+	border-radius: clamp(10px, 2vw, 20px);
+	object-fit: cover;
+}
+
+.cem-site .images-x2 .wp-block-image img {
+	aspect-ratio: 1;
+	object-fit: cover;
+}
+
+.cem-site .wp-block-gallery {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	gap: 15px;
+	margin: 1em 0;
+	width: 100%;
+}
+
+.cem-site .wp-block-gallery .wp-block-image {
+	flex: 1 1 0;
+	min-width: 0;
+	margin: 0;
+}
+
+.cem-site .wp-block-gallery .wp-block-image img {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 4;
+	object-fit: cover;
+}
+
+.cem-site .wp-block-heading {
+	display: inline-block;
+}
+
+.cem-site .wp-block-list {
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.cem-site .wp-block-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	margin-top: 10px;
+}
+
+.cem-site .wp-block-button {
+	display: inline-flex;
+}
+
+.cem-site .wp-block-button.has-custom-font-size.has-small-font-size a {
+	color: #fff;
+	line-height: 1;
+}
+
+.cem-site .wp-block-button__link {
+	color: #fff;
+}
+
+/* Formulaire de contact / réservation */
+.cem-site .contact-form-group {
+	display: grid;
+	grid-gap: 15px;
+	grid-template-areas:
+		'nom'
+		'prenom'
+		'email'
+		'telephone'
+		'objet'
+		'message'
+		'envoyer';
+}
+
+.cem-site .contact-booking-fields {
+	display: grid;
+	grid-gap: 15px;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	grid-area: booking;
+}
+
+.cem-site .contact-form-group.has-booking {
+	grid-template-areas:
+		'nom'
+		'prenom'
+		'email'
+		'telephone'
+		'objet'
+		'booking'
+		'message'
+		'envoyer';
+}
+
+.cem-site .contact-form-group p {
+	margin: 0;
+}
+
+.cem-site .wpcf7-form-control-wrap {
+	display: block;
+}
+
+.cem-site input[type='text'],
+.cem-site input[type='email'],
+.cem-site input[type='tel'],
+.cem-site input[type='date'],
+.cem-site input[type='number'],
+.cem-site textarea,
+.cem-site select {
+	color: #777;
+	background: #fff;
+	border: 1px solid #eee;
+	border-radius: clamp(5px, 1.3vh, 12px);
+	padding: 8px 15px;
+	width: 100%;
+	font-family: inherit;
+	font-size: inherit;
+	line-height: 1.5;
+}
+
+.cem-site input:focus,
+.cem-site textarea:focus,
+.cem-site select:focus {
+	color: #111;
+	outline: 2px solid rgba(50, 55, 60, 0.2);
+}
+
+.cem-site .wpcf7-form-control.wpcf7-not-valid {
+	border-color: #b32d2e;
+}
+
+.cem-site .wpcf7-response-output,
+.cem-site .contact-feedback {
+	margin-top: 15px;
+	font-weight: 500;
+	grid-area: status;
+}
+.cem-site .wpcf7-response-output.wpcf7-display-sent,
+.cem-site .contact-feedback.success {
+	color: #1b7a3d;
+}
+.cem-site .wpcf7-response-output.wpcf7-display-error,
+.cem-site .contact-feedback.error {
+	color: #b32d2e;
+}
+.cem-site .wpcf7-submit:disabled,
+.cem-site button:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+
+.cem-site .reservation-form {
+	display: flex;
+	flex-direction: column;
+	gap: 15px;
+}
+
+.cem-site .reservation-form .form-row {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 15px;
+}
+
+.cem-site .form-help {
+	font-size: 12px;
+	line-height: 1.5;
+	color: #575757;
+	margin-top: 4px;
+}
+
+@media only screen and (min-width: 1024px) and (min-height: 768px) {
+	.cem-site .contact-form-group {
+		grid-template-areas:
+			'nom prenom'
+			'email telephone'
+			'objet objet'
+			'message message'
+			'envoyer envoyer';
+	}
+	.cem-site .contact-form-group.has-booking {
+		grid-template-areas:
+			'nom prenom'
+			'email telephone'
+			'objet objet'
+			'booking booking'
+			'message message'
+			'envoyer envoyer';
+	}
+	.cem-site .contact-booking-fields {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	.cem-site .reservation-form .form-row.two {
+		grid-template-columns: 1fr 1fr;
+	}
+	.cem-site .reservation-form .form-row.three {
+		grid-template-columns: repeat(3, 1fr);
+	}
+}
+
+/* Objets décoratifs en fond — parallaxe GSAP/Rolly */
+.background-objects {
+	display: none;
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100vh;
+	overflow: hidden;
+	pointer-events: none;
+	z-index: 0;
+}
+
+.background-objects .objects {
+	position: absolute;
+	background-repeat: no-repeat;
+	background-size: contain;
+	will-change: transform;
+}
+
+.background-objects #object-1 {
+	background-image: url('/images/couleurs_mosaique_objets_1.png');
+	height: 300px;
+	aspect-ratio: 7.53 / 6.68;
+	top: 1000px;
+	left: 150px;
+	rotate: -25deg;
+}
+.background-objects #object-2 {
+	background-image: url('/images/couleurs_mosaique_objets_2_croix_1.png');
+	height: 500px;
+	aspect-ratio: 7.53 / 6.68;
+	top: 350px;
+	right: -200px;
+	rotate: 15deg;
+}
+.background-objects #object-3 {
+	background-image: url('/images/couleurs_mosaique_objets_3_lezard.png');
+	height: 500px;
+	aspect-ratio: 13.55 / 11.22;
+	top: 2500px;
+	left: -200px;
+	rotate: -60deg;
+}
+.background-objects #object-4 {
+	background-image: url('/images/couleurs_mosaique_objets_4_marie.png');
+	height: 600px;
+	aspect-ratio: 9.99 / 12.53;
+	top: 2000px;
+	right: -150px;
+	rotate: -25deg;
+}
+
+@media only screen and (min-width: 1400px) and (min-height: 900px) {
+	.background-objects {
+		display: block;
+	}
+	.background-objects #object-1 {
+		height: 250px;
+		top: 1000px;
+		left: 100px;
+	}
+	.background-objects #object-2 {
+		height: 400px;
+		top: 150px;
+		right: -100px;
+	}
+	.background-objects #object-3 {
+		height: 500px;
+		top: 2600px;
+	}
+	.background-objects #object-4 {
+		height: 450px;
+		top: 1200px;
+		right: -100px;
+	}
+}
+
+@media only screen and (min-width: 1920px) and (min-height: 1080px) {
+	.background-objects #object-1 {
+		height: 400px;
+		top: 1000px;
+		left: 150px;
+	}
+	.background-objects #object-2 {
+		height: 500px;
+		top: 150px;
+		right: -100px;
+	}
+	.background-objects #object-3 {
+		height: 500px;
+		top: 2600px;
+	}
+	.background-objects #object-4 {
+		height: 600px;
+		top: 2000px;
+	}
+}
+
+/* En-tête mobile : menu cliquable, z-index au-dessus du contenu */
+.cem-site > header {
+	position: relative;
+	z-index: 5;
+}
+.cem-site > main {
+	position: relative;
+	z-index: 2;
+	width: 100%;
+}
+.cem-site > footer {
+	position: relative;
+	z-index: 2;
+}
+
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	.cem-site > header {
+		min-height: 100vh;
+		height: auto;
+	}
+	.cem-site > header > ul {
+		gap: 1.25rem;
+	}
+	.cem-site > main {
+		padding-top: 35px;
+	}
+}
+
+@media only screen and (min-width: 1024px) and (min-height: 768px) {
+	.cem-site > header > ul {
+		position: relative;
+		z-index: 3;
+	}
+}
+
+/* Petits écrans : galerie et images côte à côte lisibles */
+@media only screen and (max-width: 600px) {
+	.cem-site .wp-block-gallery {
+		gap: 8px;
+	}
+	.cem-site .wp-block-group.images-x2 {
+		gap: 10px;
+	}
+	.cem-site .wp-block-group.images-x2 figure {
+		width: calc(50% - 5px);
+	}
+	.cem-site > header > ul {
+		font-size: 1.35rem;
+		gap: 1rem;
+	}
+	.cem-site > header,
+	.cem-site > main,
+	.cem-site > footer {
+		padding-left: 22px;
+		padding-right: 22px;
+	}
+}
+
+/* -------------------------------------------------------------------------- */
+/* Édition en place (même principe que Mosamaritano)                          */
+/* -------------------------------------------------------------------------- */
+[data-cem-editable] {
+	transition: outline-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cem-editing [data-cem-editable] {
+	outline: 1px dashed rgba(37, 99, 235, 0.45);
+	outline-offset: 4px;
+	border-radius: 4px;
+	cursor: text;
+}
+
+.cem-editing [data-cem-editable]:hover {
+	outline: 2px dashed rgba(37, 99, 235, 0.85);
+	background-color: rgba(37, 99, 235, 0.04);
+}
+
+.cem-editing [data-cem-editable]:focus {
+	outline: 2px solid #2563eb;
+	background-color: rgba(37, 99, 235, 0.06);
+}
+
+.cem-editing [data-cem-editable]:empty::before {
+	content: attr(data-placeholder);
+	color: #9ca3af;
+}
+
+.cem-editor-toolbar {
+	position: fixed;
+	z-index: 9998;
+	left: 50%;
+	bottom: 18px;
+	transform: translateX(-50%);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	max-width: calc(100vw - 24px);
+	padding: 10px 14px;
+	border-radius: 18px;
+	background: rgba(17, 24, 39, 0.94);
+	color: #fff;
+	box-shadow: 0 22px 50px -18px rgba(0, 0, 0, 0.55);
+	font-family: Poppins, sans-serif;
+	font-size: 12px;
+	line-height: 1.2;
+	backdrop-filter: blur(8px);
+}
+
+.cem-editor-toolbar button {
+	border: 0;
+	border-radius: 999px;
+	padding: 8px 13px;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1;
+	background: rgba(255, 255, 255, 0.12);
+	color: #fff;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.cem-editor-toolbar button:hover {
+	background: rgba(255, 255, 255, 0.22);
+}
+.cem-editor-toolbar button.primary {
+	background: #f97316;
+	color: #fff;
+}
+.cem-editor-toolbar button.primary:hover {
+	background: #ea580c;
+}
+.cem-editor-toolbar button:disabled {
+	opacity: 0.55;
+	cursor: wait;
+}
+.cem-editor-toolbar .status {
+	opacity: 0.75;
+	font-size: 11px;
+	padding: 0 4px;
+}
+
+.cem-image-edit {
+	position: relative;
+	display: block;
+}
+
+.cem-image-replace {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	z-index: 4;
+	border: 0;
+	border-radius: 999px;
+	padding: 9px 16px;
+	background: rgba(17, 24, 39, 0.86);
+	color: #fff !important;
+	font-family: Poppins, sans-serif;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1;
+	cursor: pointer;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.cem-image-replace:hover {
+	background: #2563eb;
+}
+
+.cem-paragraph-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	width: 100%;
+}
+.cem-paragraph-row > :first-child {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.cem-list-line {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+.cem-list-line > :first-child {
+	flex: 1 1 auto;
+}
+.cem-mini-btn {
+	border: 1px dashed rgba(220, 38, 38, 0.5);
+	background: rgba(254, 242, 242, 0.92);
+	color: #b91c1c !important;
+	border-radius: 999px;
+	padding: 4px 9px;
+	font-family: Poppins, sans-serif;
+	font-size: 11px;
+	line-height: 1.2;
+	cursor: pointer;
+	flex: 0 0 auto;
+}
+.cem-mini-btn:hover {
+	background: #fee2e2;
+}
+.cem-inline-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-family: Poppins, sans-serif;
+	font-size: 11px;
+	color: #1d4ed8;
+}
+.cem-inline-input {
+	border: 1px solid #bfdbfe !important;
+	border-radius: 6px !important;
+	padding: 3px 8px !important;
+	font-size: 11px !important;
+	width: 190px !important;
+	color: #111 !important;
+	background: #fff !important;
+}
+.form-label {
+	display: block;
+	font-size: 12px;
+	line-height: 1.4;
+	color: #575757;
+	margin-bottom: 4px;
+}
+.cem-site .reservation-form p {
+	margin: 0;
+}
+
+.cem-edit-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 4px 0 8px;
+}
+
+.cem-edit-controls button {
+	border: 1px dashed rgba(37, 99, 235, 0.55);
+	background: rgba(239, 246, 255, 0.9);
+	color: #1d4ed8 !important;
+	border-radius: 999px;
+	padding: 4px 10px;
+	font-family: Poppins, sans-serif;
+	font-size: 11px;
+	line-height: 1.2;
+	cursor: pointer;
+}
+.cem-edit-controls button:hover {
+	background: #dbeafe;
+}
+
+.cem-edit-controls button.danger {
+	border-color: rgba(220, 38, 38, 0.5);
+	color: #b91c1c !important;
+	background: rgba(254, 242, 242, 0.92);
+}
+
+.cem-block-tools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.cem-block-tools button {
+	border: 1px dashed rgba(37, 99, 235, 0.55);
+	background: rgba(239, 246, 255, 0.9);
+	color: #1d4ed8 !important;
+	border-radius: 999px;
+	padding: 5px 11px;
+	font-family: Poppins, sans-serif;
+	font-size: 11px;
+	line-height: 1.2;
+	cursor: pointer;
+}
+
+.cem-admin-link {
+	position: fixed;
+	left: 14px;
+	bottom: 14px;
+	z-index: 9998;
+	border-radius: 999px;
+	background: rgba(17, 24, 39, 0.85);
+	color: #fff !important;
+	padding: 9px 14px;
+	font-family: Poppins, sans-serif;
+	font-size: 12px;
+	line-height: 1;
+	text-decoration: none;
+	box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.5);
+}
+.cem-admin-link:hover {
+	background: #2563eb;
+}
+
+.cem-admin-ui body {
+	font-family: Poppins, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Le contenu HTML des blocs ne doit pas hériter des styles WP inutiles */
+.cem-site main h1 {
+	margin: 0;
+}
+
+/* Messages toast */
+.cem-toast-host {
+	position: fixed;
+	z-index: 10010;
+	top: 16px;
+	right: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-width: min(360px, calc(100vw - 32px));
+	font-family: Poppins, sans-serif;
+	font-size: 13px;
+	line-height: 1.4;
+}
+.cem-toast {
+	border-radius: 12px;
+	padding: 11px 14px;
+	background: #111827;
+	color: #fff;
+	box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.5);
+}
+.cem-toast.success {
+	background: #166534;
+}
+.cem-toast.error {
+	background: #991b1b;
+}

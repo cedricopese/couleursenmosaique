@@ -1,9 +1,15 @@
-# Secrets / configuration locale
-sftp-config.json
-
-# Fichiers système / temporaires
+node_modules
+.svelte-kit
+build
+.env
+.env.*
+!.env.example
 .DS_Store
-Thumbs.db
-desktop.ini
 *.log
-node_modules/
+
+# PocketBase local (binaire, base de données, migrations générées)
+.pb/
+
+# Sauvegardes complètes du site
+sauvegarde_*.zip
+sauvegarde_*.tar.gz
