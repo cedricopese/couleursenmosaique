@@ -31,6 +31,16 @@ export function rollyScene(node, params = {}) {
 	let resizeTimer = 0;
 	let lastHeight = 0;
 
+	// Largeur de la barre de défilement native avant que Rolly ne prenne la main.
+	// On réserve exactement cette largeur sur la scène virtuelle (à droite) pour
+	// que le contenu ne bouge pas d'un pixel quand la barre native disparaît, et
+	// pour que la barre Rolly reste cliquable au bord de la fenêtre.
+	const nativeGutter = Math.max(
+		0,
+		window.innerWidth - document.documentElement.clientWidth,
+		window.innerWidth - document.documentElement.offsetWidth
+	);
+
 	const refresh = () => {
 		if (!instance) return;
 		const scene = node.querySelector('[data-rolly-scene]');
@@ -165,6 +175,7 @@ export function rollyScene(node, params = {}) {
 				changeStart: (state) => setRollyState(state),
 				changeEnd: (state) => setRollyState(state),
 				ready: (state) => {
+					document.body?.style.setProperty('--cem-native-gutter', `${nativeGutter}px`);
 					document.documentElement.dataset.rolly = 'ready';
 					document.documentElement.classList.add('rolly-active');
 					registerRolly(instance);
@@ -196,6 +207,7 @@ export function rollyScene(node, params = {}) {
 			clearTimeout(resizeTimer);
 			resizeObserver?.disconnect();
 			window.removeEventListener('load', refresh);
+			document.body?.style.removeProperty('--cem-native-gutter');
 			window.removeEventListener('keydown', onKeydown);
 			document.removeEventListener('focusin', onFocusIn);
 			document.removeEventListener('click', onClick);

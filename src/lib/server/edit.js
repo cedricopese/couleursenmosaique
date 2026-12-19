@@ -12,14 +12,64 @@ function cleanUrl(value, fallback = '') {
 	return fallback;
 }
 
+function cleanBaseUrl(value, fallback = '') {
+	const str = cleanString(value, 900).trim();
+	if (!str) return fallback;
+	if (/^https?:\/\//i.test(str)) return str.replace(/\/+$/, '');
+	if (/^[a-z0-9.-]+\.[a-z]{2,}(?:\/.*)?$/i.test(str)) {
+		return `https://${str}`.replace(/\/+$/, '');
+	}
+	return fallback;
+}
+
 function cleanColor(value, fallback = '#000000') {
 	const str = cleanString(value, 80).trim();
 	if (!str) return '';
+	if (/^palette:[a-z0-9_-]+$/i.test(str)) return str.toLowerCase();
 	if (/^#[0-9a-f]{3,8}$/i.test(str)) return str;
 	if (/^(rgb|hsl)a?\([\d\s.,%/+-]+\)$/i.test(str)) return str;
 	if (/^[a-z]{3,20}$/i.test(str)) return str;
 	return fallback;
 }
+
+function cleanBool(value, fallback = false) {
+	if (typeof value === 'boolean') return value;
+	if (value === 'true' || value === 1 || value === '1' || value === 'yes') return true;
+	if (value === 'false' || value === 0 || value === '0' || value === 'no') return false;
+	return fallback;
+}
+
+function cleanNumber(value, min, max, fallback = 0) {
+	const num = Number(value);
+	if (!Number.isFinite(num)) return fallback;
+	return Math.max(min, Math.min(max, num));
+}
+
+const BLEND_MODES = [
+	'normal',
+	'multiply',
+	'screen',
+	'overlay',
+	'darken',
+	'lighten',
+	'color-dodge',
+	'color-burn',
+	'hard-light',
+	'soft-light',
+	'difference',
+	'exclusion',
+	'hue',
+	'saturation',
+	'color',
+	'luminosity'
+];
+
+const DYNAMIC_EASINGS = ['fluid', 'soft', 'natural', 'linear', 'stop6', 'stop12'];
+const HARMONY_MODES = ['analogous', 'complementary', 'split', 'triadic', 'tetradic', 'square'];
+const HALO_PRESETS = ['chrome', 'prism', 'gold', 'opal', 'glacier', 'shatter'];
+const HALO_SPECTRUMS = ['full', 'warm', 'cool', 'pearl'];
+const HALO_FILTERS = ['none', 'ascii', 'dither'];
+const ELEMENT_TYPES = ['menu', 'heading', 'paragraph', 'link'];
 
 const THEME_COLOR_KEYS = [
 	'text_color',
@@ -119,10 +169,157 @@ const THEME_ENUM_KEYS = {
 
 const THEME_FONT_KEYS = ['font_display', 'font_body', 'font_accent'];
 
+function sanitizeState(state, isNormal = false, dynamicIds = []) {
+	const out = {};
+	if (isNormal) {
+		out.animation_enabled = cleanBool(state.animation_enabled, true);
+		const dynamic = cleanString(state.dynamic, 80).trim();
+		out.dynamic = dynamic || dynamicIds[0] || 'fluid';
+	}
+	out.color = 'color' in state ? cleanColor(state.color, '') : '';
+	out.background = 'background' in state ? cleanColor(state.background, '') : '';
+	out.translate_x = cleanNumber(state.translate_x, -500, 500, 0);
+	out.translate_y = cleanNumber(state.translate_y, -500, 500, 0);
+	out.scale = cleanNumber(state.scale, 0.1, 5, 1);
+	out.rotate = cleanNumber(state.rotate, -360, 360, 0);
+	out.opacity = cleanNumber(state.opacity, 0, 1, 1);
+	out.letter_spacing = cleanNumber(state.letter_spacing, -20, 100, 0);
+	return out;
+}
+
 function sanitizeTheme(input) {
 	const theme = {};
 	for (const key of THEME_COLOR_KEYS) {
 		if (key in input) theme[key] = cleanColor(input[key], '');
+	}
+
+	if (Array.isArray(input.theme_colors)) {
+		const seen = new Set();
+		const colors = [];
+		for (let index = 0; index < input.theme_colors.length && colors.length < 40; index += 1) {
+			const item = input.theme_colors[index];
+			if (!item || typeof item !== 'object') continue;
+			let id = cleanString(item.id, 60)
+				.toLowerCase()
+				.replace(/[^a-z0-9_-]+/g, '-')
+				.replace(/^-+|-+$/g, '');
+			if (!id) id = `perso-${index + 1}`;
+			while (seen.has(id)) id = `${id}-${index + 1}`;
+			seen.add(id);
+			colors.push({
+				id,
+				name: cleanString(item.name, 80) || id,
+				value: cleanColor(item.value, '#000000') || '#000000'
+			});
+		}
+		if (colors.length) theme.theme_colors = colors;
+	}
+
+	const dynamics = [];
+	if (Array.isArray(input.motion_dynamics)) {
+		for (let index = 0; index < input.motion_dynamics.length && dynamics.length < 30; index += 1) {
+			const item = input.motion_dynamics[index];
+			if (!item || typeof item !== 'object') continue;
+			const id = cleanString(item.id, 60) || `dyn-${index + 1}`;
+			dynamics.push({
+				id,
+				name: cleanString(item.name, 80) || `Dynamique ${index + 1}`,
+				duration: Math.round(cleanNumber(item.duration, 40, 6000, 500)),
+				delay: Math.round(cleanNumber(item.delay, 0, 3000, 0)),
+				stagger: Math.round(cleanNumber(item.stagger, 0, 2000, 80)),
+				easing: DYNAMIC_EASINGS.includes(item.easing) ? item.easing : 'fluid'
+			});
+		}
+		if (dynamics.length) theme.motion_dynamics = dynamics;
+	}
+	const dynamicIds = dynamics.map((item) => item.id);
+
+	if (input.element_states && typeof input.element_states === 'object') {
+		const states = {};
+		for (const type of ELEMENT_TYPES) {
+			const source = input.element_states[type];
+			if (!source || typeof source !== 'object') continue;
+			const normal = sanitizeState(source.normal && typeof source.normal === 'object' ? source.normal : {}, true, dynamicIds);
+			if (!dynamicIds.includes(normal.dynamic) && !normal.dynamic) normal.dynamic = 'fluid';
+			states[type] = {
+				normal,
+				hover: sanitizeState(source.hover && typeof source.hover === 'object' ? source.hover : {}, false)
+			};
+		}
+		if (Object.keys(states).length) theme.element_states = states;
+	}
+
+	if (input.page_animation && typeof input.page_animation === 'object') {
+		const pa = input.page_animation;
+		theme.page_animation = {
+			enabled: cleanBool(pa.enabled, true),
+			dynamic: cleanString(pa.dynamic, 60) || 'fluid',
+			header_duration: Math.round(cleanNumber(pa.header_duration, 100, 4000, 900)),
+			header_stagger: Math.round(cleanNumber(pa.header_stagger, 0, 1000, 140)),
+			background_delay: Math.round(cleanNumber(pa.background_delay, 0, 2000, 180)),
+			background_stagger: Math.round(cleanNumber(pa.background_stagger, 0, 1000, 90))
+		};
+	}
+
+	if (input.logo_animation && typeof input.logo_animation === 'object') {
+		const la = input.logo_animation;
+		theme.logo_animation = {
+			hover_enabled: cleanBool(la.hover_enabled, true),
+			dynamic: cleanString(la.dynamic, 60) || 'fluid',
+			colors_per_letter: Math.round(cleanNumber(la.colors_per_letter, 2, 12, 4)),
+			harmony: HARMONY_MODES.includes(la.harmony) ? la.harmony : 'analogous',
+			rotation_amplitude: cleanNumber(la.rotation_amplitude, 0, 360, 24),
+			vertical_amplitude: cleanNumber(la.vertical_amplitude, 0, 200, 10),
+			base_color: cleanColor(la.base_color, 'palette:logo-hover') || 'palette:logo-hover',
+			auto_enabled: cleanBool(la.auto_enabled, false),
+			auto_mode: la.auto_mode === 'irregular' ? 'irregular' : 'regular',
+			auto_interval: cleanNumber(la.auto_interval, 1, 300, 6),
+			auto_interval_min: cleanNumber(la.auto_interval_min, 1, 300, 3),
+			auto_interval_max: cleanNumber(la.auto_interval_max, 1, 300, 10)
+		};
+	}
+
+	if (input.image_halo && typeof input.image_halo === 'object') {
+		const h = input.image_halo;
+		theme.image_halo = {
+			enabled: cleanBool(h.enabled, true),
+			blend_mode: BLEND_MODES.includes(h.blend_mode) ? h.blend_mode : 'overlay',
+			preset: HALO_PRESETS.includes(h.preset) ? h.preset : 'chrome',
+			color: cleanColor(h.color, 'palette:halo-base') || 'palette:halo-base',
+			metal_color: cleanColor(h.metal_color, 'palette:halo-metal') || 'palette:halo-metal',
+			spectrum: HALO_SPECTRUMS.includes(h.spectrum) ? h.spectrum : 'full',
+			tile_size: cleanNumber(h.tile_size, 0.2, 6, 1),
+			gap: cleanNumber(h.gap, 0, 0.6, 0.08),
+			roundness: cleanNumber(h.roundness, 0, 1, 0.15),
+			bevel: cleanNumber(h.bevel, 0, 1, 0.35),
+			rotation: cleanNumber(h.rotation, -180, 180, 0),
+			scatter: cleanNumber(h.scatter, 0, 1, 0.3),
+			tilt: cleanNumber(h.tilt, 0, 2, 0.35),
+			swirl: cleanNumber(h.swirl, 0, 5, 1),
+			ripple: cleanNumber(h.ripple, 0, 3, 0.6),
+			bands: cleanNumber(h.bands, 0.3, 3, 1.3),
+			softness: cleanNumber(h.softness, 0, 1, 0.5),
+			intensity: cleanNumber(h.intensity, 0, 4, 1.25),
+			saturation: cleanNumber(h.saturation, 0, 1.5, 0.1),
+			glitter: cleanNumber(h.glitter, 0, 1, 0.85),
+			sheen: cleanNumber(h.sheen, 0, 2, 0.8),
+			grain: cleanNumber(h.grain, 0, 1, 0.08),
+			speed: cleanNumber(h.speed, 0, 5, 0.5),
+			variation: cleanNumber(h.variation, 0, 1000, 0),
+			filter: HALO_FILTERS.includes(h.filter) ? h.filter : 'none',
+			filter_size: cleanNumber(h.filter_size, 0.5, 4, 1),
+			fade: cleanNumber(h.fade, 0, 1, 0),
+			opacity: cleanNumber(h.opacity, 0, 1, 0.9),
+			intro: cleanBool(h.intro, true),
+			mouse_interaction: cleanBool(h.mouse_interaction, true),
+			mouse_strength: cleanNumber(h.mouse_strength, 0, 3, 1),
+			mouse_radius: cleanNumber(h.mouse_radius, 0.05, 1, 0.25),
+			flip_on_click: cleanBool(h.flip_on_click, true),
+			light_mode: cleanBool(h.light_mode, false),
+			paused: cleanBool(h.paused, false),
+			dpr: cleanNumber(h.dpr, 0.5, 2, 1.5),
+			fade_duration: Math.round(cleanNumber(h.fade_duration, 0, 3000, 350))
+		};
 	}
 	for (const [key, [min, max]] of Object.entries(THEME_NUMBER_KEYS)) {
 		if (!(key in input)) continue;
@@ -242,10 +439,19 @@ function cleanBlock(block) {
 
 export function sanitizeDoc(doc) {
 	if (!doc || typeof doc !== 'object') throw new Error('Document invalide.');
-	return {
+	const out = {
 		title: cleanString(doc.title, 300),
 		blocks: (Array.isArray(doc.blocks) ? doc.blocks : []).slice(0, 80).map(cleanBlock).filter(Boolean)
 	};
+	if (doc.seo && typeof doc.seo === 'object') {
+		out.seo = {
+			title: cleanString(doc.seo.title, 200),
+			description: cleanString(doc.seo.description, 500),
+			og_image: cleanUrl(doc.seo.og_image, ''),
+			robots: doc.seo.robots === 'noindex' ? 'noindex' : 'index'
+		};
+	}
+	return out;
 }
 
 export function sanitizeSite(site) {
@@ -281,6 +487,36 @@ export function sanitizeSite(site) {
 				1,
 				Math.min(20, Math.floor(Number(site.reservation.max_participants) || 5))
 			)
+		};
+	}
+
+	if (site.seo && typeof site.seo === 'object') {
+		const s = site.seo;
+		out.seo = {
+			site_name: cleanString(s.site_name, 160),
+			title_template: cleanString(s.title_template, 200),
+			default_title: cleanString(s.default_title, 200),
+			description: cleanString(s.description, 1000),
+			keywords: cleanString(s.keywords, 1000),
+			canonical_base: cleanBaseUrl(s.canonical_base, ''),
+			og_image: cleanUrl(s.og_image, ''),
+			twitter_handle: cleanString(s.twitter_handle, 80),
+			robots_index: cleanBool(s.robots_index, true),
+			google_verification: cleanString(s.google_verification, 200),
+			bing_verification: cleanString(s.bing_verification, 200),
+			gtm_id: cleanString(s.gtm_id, 60),
+			theme_color: cleanColor(s.theme_color, 'palette:background') || 'palette:background',
+			business_type: cleanString(s.business_type, 80),
+			price_range: cleanString(s.price_range, 60),
+			street_address: cleanString(s.street_address, 200),
+			postal_code: cleanString(s.postal_code, 30),
+			city: cleanString(s.city, 120),
+			region: cleanString(s.region, 120),
+			country: cleanString(s.country, 10),
+			opening_hours: cleanString(s.opening_hours, 300),
+			same_as: cleanString(s.same_as, 1000),
+			locale: cleanString(s.locale, 20),
+			author: cleanString(s.author, 120)
 		};
 	}
 

@@ -109,9 +109,9 @@ body {
 .rolly-view {
 	position: fixed;
 	top: 0;
-	right: 0;
+	right: var(--cem-native-gutter, 0px);
 	left: 0;
-	width: 100%;
+	width: auto;
 	height: auto;
 	margin: auto;
 }
@@ -170,8 +170,11 @@ body {
 html.rolly-active {
 	overflow: hidden;
 }
-html.rolly-active::-webkit-scrollbar {
-	display: none;
+/* La scène virtuelle et les objets de fond réservent la largeur de l'ancienne
+   barre native : aucun décalage du contenu, barre Rolly cliquable au bord. */
+html.rolly-active .background-objects {
+	right: var(--cem-native-gutter, 0px);
+	width: auto;
 }
 
 .site-shell {
@@ -1478,9 +1481,9 @@ html.rolly-active::-webkit-scrollbar {
 .cem-settings-subtab {
 	border: 0;
 	border-radius: 8px;
-	padding: 7px 9px;
+	padding: 6px 7px;
 	font-family: inherit;
-	font-size: 10.5px;
+	font-size: 10px;
 	font-weight: 500;
 	line-height: 1.1;
 	background: transparent;
@@ -1650,12 +1653,14 @@ html.rolly-active::-webkit-scrollbar {
 	border: 0;
 	border-radius: 0;
 	background: transparent;
-	padding: 0;
+	padding: 0 1px;
 	font-family: inherit;
 	font-size: 9.5px;
-	line-height: 1.25;
+	line-height: 1.2;
 	color: #9ca3af;
 	text-align: center;
+	overflow-wrap: anywhere;
+	hyphens: auto;
 	cursor: pointer;
 	transition: color 0.15s ease;
 }
@@ -1727,7 +1732,7 @@ html.rolly-active::-webkit-scrollbar {
 .cem-color-popover {
 	position: fixed;
 	z-index: 10080;
-	width: 236px;
+	width: 248px;
 	padding: 12px;
 	background: #ffffff;
 	border: 1px solid #e5e7eb;
@@ -1813,6 +1818,183 @@ html.rolly-active::-webkit-scrollbar {
 	font-weight: 600;
 	letter-spacing: 0.08em;
 	color: #9ca3af;
+}
+.cem-palette-picker {
+	margin-top: 2px;
+}
+.cem-palette-choice-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px;
+	max-height: 190px;
+	margin-top: 8px;
+	padding-right: 2px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+.cem-palette-choice {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	padding: 5px 6px;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #ffffff;
+	color: #374151;
+	font-family: inherit;
+	font-size: 9.5px;
+	line-height: 1.25;
+	text-align: left;
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.cem-palette-choice:hover {
+	border-color: #9ca3af;
+	background: #f9fafb;
+}
+.cem-palette-choice.active {
+	border-color: #111827;
+	background: #f3f4f6;
+	font-weight: 600;
+}
+.cem-palette-dot {
+	display: block;
+	width: 12px;
+	height: 12px;
+	flex: 0 0 auto;
+	border: 1px solid rgb(0 0 0 / 0.12);
+	border-radius: 4px;
+}
+.cem-palette-choice-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Palette du thème, dynamiques et nouveaux réglages */
+.cem-btn-small {
+	padding: 6px 8px;
+	font-size: 10.5px;
+}
+.cem-panel-title-spaced {
+	margin-top: 18px;
+}
+.cem-palette-editor {
+	margin-bottom: 14px;
+	padding-bottom: 18px;
+	border-bottom: 1px solid #e5e7eb;
+}
+.cem-palette-editor-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+.cem-palette-editor-head .cem-panel-title {
+	margin-bottom: 4px;
+}
+.cem-palette-editor-head .cem-settings-note {
+	margin: 0;
+}
+.cem-palette-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.cem-palette-row {
+	padding: 9px 10px;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #fafafa;
+}
+.cem-palette-row-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+.cem-palette-id {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 9.5px;
+	line-height: 1.2;
+	color: #6b7280;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.cem-palette-row-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 8px;
+}
+.cem-palette-name {
+	padding: 6px 8px;
+	font-size: 11px;
+}
+.cem-palette-row .cem-color-param {
+	padding: 0;
+	border: 0;
+}
+.cem-palette-row .cem-color-param .cem-param-label {
+	display: none;
+}
+.cem-select-param {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+.cem-select-param .cem-param-label {
+	display: block;
+}
+.cem-select {
+	padding: 7px 9px;
+	font-size: 11.5px;
+	cursor: pointer;
+}
+.cem-state-hint {
+	margin: 4px 0 0;
+}
+.cem-dynamic-list {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.cem-dynamic-card {
+	padding: 2px 12px 10px;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #fafafa;
+}
+.cem-dynamic-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 0 2px;
+}
+.cem-dynamic-head .cem-palette-id {
+	flex: 0 0 auto;
+	max-width: 110px;
+}
+.cem-dynamic-name {
+	flex: 1 1 0;
+	width: 0;
+	min-width: 0;
+	padding: 6px 8px;
+	font-size: 11px;
+}
+.cem-dynamic-add {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 12px;
+}
+.cem-section-stack > .cem-form-field .cem-input,
+.cem-section-stack > .cem-form-field .cem-textarea {
+	margin-top: 0;
 }
 
 /* Typographies */
@@ -2140,3 +2322,261 @@ html.rolly-active::-webkit-scrollbar {
 		grid-template-columns: 1fr;
 	}
 }
+
+/* -------------------------------------------------------------------------- */
+/* Masque anti-flash : masque les cibles de l'animation d'entrée tant que GSAP
+   n'a pas appliqué ses états initiaux (retiré par PageView au montage). */
+html.cem-intro-pending:not(.cem-editing) .cem-site header .site-logo,
+html.cem-intro-pending:not(.cem-editing) .cem-site header .site-description,
+html.cem-intro-pending:not(.cem-editing) .cem-site header .site-address,
+html.cem-intro-pending:not(.cem-editing) .cem-site header .site-phone,
+html.cem-intro-pending:not(.cem-editing) .cem-site header .site-menu > li,
+html.cem-intro-pending:not(.cem-editing) .cem-site main h1,
+html.cem-intro-pending:not(.cem-editing) .cem-site main h2,
+html.cem-intro-pending:not(.cem-editing) .cem-site main h3,
+html.cem-intro-pending:not(.cem-editing) .cem-site main h4,
+html.cem-intro-pending:not(.cem-editing) .cem-site main p,
+html.cem-intro-pending:not(.cem-editing) .cem-site main figure.wp-block-image,
+html.cem-intro-pending:not(.cem-editing) .cem-site main .wp-block-gallery,
+html.cem-intro-pending:not(.cem-editing) .cem-site main .wp-block-list,
+html.cem-intro-pending:not(.cem-editing) .cem-site main .wp-block-buttons,
+html.cem-intro-pending:not(.cem-editing) .cem-site main .wp-block-contact-form-7-contact-form-selector,
+html.cem-intro-pending:not(.cem-editing) .background-objects .objects {
+	opacity: 0 !important;
+}
+
+/* Pendant l'animation d'entrée GSAP, neutralise les transitions CSS de survol
+   (sinon opacity/transform de GSAP sont interpolés par le navigateur). */
+html.cem-intro-running .cem-site header .site-logo,
+html.cem-intro-running .cem-site header .site-description,
+html.cem-intro-running .cem-site header .site-address,
+html.cem-intro-running .cem-site header .site-phone,
+html.cem-intro-running .cem-site header .site-menu li,
+html.cem-intro-running .cem-site header .site-menu a,
+html.cem-intro-running .cem-site main *,
+html.cem-intro-running .background-objects .objects {
+	transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cem-site .site-menu li,
+	.cem-site .site-menu a,
+	.cem-site main h1,
+	.cem-site main h2,
+	.cem-site main h3,
+	.cem-site main h4,
+	.cem-site main h5,
+	.cem-site main h6,
+	.cem-site main p,
+	.cem-site main a:not(.wp-block-button__link),
+	.cem-site button,
+	.cem-site input[type='submit'],
+	.cem-site .wp-block-button__link {
+		transition-duration: 0.01ms !important;
+		transition-delay: 0ms !important;
+	}
+}
+
+/* -------------------------------------------------------------------------- */
+/* Logo lettres animées                                                       */
+/* -------------------------------------------------------------------------- */
+.cem-logo-text {
+	display: inline-block;
+}
+.cem-logo-word {
+	display: inline-block;
+	white-space: nowrap;
+}
+.cem-logo-letter {
+	display: inline-block;
+	transform-origin: 50% 50%;
+	will-change: transform, color;
+}
+.cem-logo-letter.is-space {
+	pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Halo Mosaic (HoloMosaic svelte-bits) sur les images                        */
+/* -------------------------------------------------------------------------- */
+.cem-holo-image {
+	position: relative;
+	display: block;
+	width: 100%;
+	isolation: isolate;
+}
+.cem-holo-image > img {
+	display: block;
+}
+.cem-holo-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: block;
+	overflow: hidden;
+	border-radius: var(--cem-image-radius, clamp(10px, 2vw, 20px));
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--cem-holo-fade, 350ms) ease;
+}
+.cem-holo-overlay.is-visible {
+	opacity: 1;
+}
+.cem-holo-overlay canvas {
+	border-radius: inherit;
+}
+.cem-image-edit {
+	display: block;
+	position: relative;
+}
+.cem-image-edit .cem-image-replace {
+	z-index: 4;
+}
+
+/* -------------------------------------------------------------------------- */
+/* États normal / survol des éléments avec dynamiques d'animation             */
+/* -------------------------------------------------------------------------- */
+.cem-site .site-menu li {
+	transform: translate(var(--cem-state-menu-normal-tx, 0px), var(--cem-state-menu-normal-ty, 0px))
+		scale(var(--cem-state-menu-normal-scale, 1)) rotate(var(--cem-state-menu-normal-rotate, 0deg));
+	opacity: var(--cem-state-menu-normal-opacity, 1);
+	transition:
+		transform var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease)
+			var(--cem-anim-menu-delay, 0ms),
+		opacity var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease)
+			var(--cem-anim-menu-delay, 0ms);
+	transition-delay: calc(
+		var(--cem-menu-item-index, 0) * var(--cem-anim-menu-stagger, 0ms) + var(--cem-anim-menu-delay, 0ms)
+	);
+}
+.cem-site .site-menu li:hover {
+	transform: translate(var(--cem-state-menu-hover-tx, 0px), var(--cem-state-menu-hover-ty, 0px))
+		scale(var(--cem-state-menu-hover-scale, 1)) rotate(var(--cem-state-menu-hover-rotate, 0deg));
+	opacity: var(--cem-state-menu-hover-opacity, 1);
+}
+.cem-site .site-menu a {
+	color: var(--cem-state-menu-normal-color, var(--cem-menu-color, var(--cem-link-color, var(--cem-text))));
+	background-color: var(--cem-state-menu-normal-bg, var(--cem-menu-item-bg, transparent));
+	letter-spacing: var(--cem-state-menu-normal-ls, revert-layer);
+	transition:
+		color var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease),
+		background-color var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease),
+		letter-spacing var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease);
+	transition-delay: calc(
+		var(--cem-menu-item-index, 0) * var(--cem-anim-menu-stagger, 0ms) + var(--cem-anim-menu-delay, 0ms)
+	);
+}
+.cem-site .site-menu a:hover,
+.cem-site .site-menu a:focus {
+	color: var(
+		--cem-state-menu-hover-color,
+		var(--cem-menu-hover-color, var(--cem-link-color, var(--cem-text)))
+	);
+	background-color: var(--cem-state-menu-hover-bg, var(--cem-menu-hover-bg, transparent));
+	letter-spacing: var(--cem-state-menu-hover-ls, revert-layer);
+}
+
+/* Titres */
+.cem-site main h1,
+.cem-site main h2,
+.cem-site main h3,
+.cem-site main h4,
+.cem-site main h5,
+.cem-site main h6 {
+	transform: translate(var(--cem-state-heading-normal-tx, 0px), var(--cem-state-heading-normal-ty, 0px))
+		scale(var(--cem-state-heading-normal-scale, 1)) rotate(var(--cem-state-heading-normal-rotate, 0deg));
+	opacity: var(--cem-state-heading-normal-opacity, 1);
+	color: var(--cem-state-heading-normal-color, var(--cem-heading-color, var(--cem-text)));
+	background-color: var(--cem-state-heading-normal-bg, transparent);
+	letter-spacing: var(--cem-state-heading-normal-ls, revert-layer);
+	transition:
+		transform var(--cem-anim-heading-duration, 250ms) var(--cem-anim-heading-easing, ease)
+			var(--cem-anim-heading-delay, 0ms),
+		opacity var(--cem-anim-heading-duration, 250ms) var(--cem-anim-heading-easing, ease)
+			var(--cem-anim-heading-delay, 0ms),
+		color var(--cem-anim-heading-duration, 250ms) var(--cem-anim-heading-easing, ease)
+			var(--cem-anim-heading-delay, 0ms),
+		background-color var(--cem-anim-heading-duration, 250ms) var(--cem-anim-heading-easing, ease)
+			var(--cem-anim-heading-delay, 0ms),
+		letter-spacing var(--cem-anim-heading-duration, 250ms) var(--cem-anim-heading-easing, ease)
+			var(--cem-anim-heading-delay, 0ms);
+}
+.cem-site main h1:hover,
+.cem-site main h2:hover,
+.cem-site main h3:hover,
+.cem-site main h4:hover,
+.cem-site main h5:hover,
+.cem-site main h6:hover {
+	transform: translate(var(--cem-state-heading-hover-tx, 0px), var(--cem-state-heading-hover-ty, 0px))
+		scale(var(--cem-state-heading-hover-scale, 1)) rotate(var(--cem-state-heading-hover-rotate, 0deg));
+	opacity: var(--cem-state-heading-hover-opacity, 1);
+	color: var(--cem-state-heading-hover-color, var(--cem-heading-color, var(--cem-text)));
+	background-color: var(--cem-state-heading-hover-bg, transparent);
+	letter-spacing: var(--cem-state-heading-hover-ls, revert-layer);
+}
+
+/* Paragraphes */
+.cem-site main p {
+	transform: translate(var(--cem-state-paragraph-normal-tx, 0px), var(--cem-state-paragraph-normal-ty, 0px))
+		scale(var(--cem-state-paragraph-normal-scale, 1))
+		rotate(var(--cem-state-paragraph-normal-rotate, 0deg));
+	opacity: var(--cem-state-paragraph-normal-opacity, 1);
+	color: var(--cem-state-paragraph-normal-color, var(--cem-paragraph-color, var(--cem-text)));
+	background-color: var(--cem-state-paragraph-normal-bg, transparent);
+	letter-spacing: var(--cem-state-paragraph-normal-ls, revert-layer);
+	transition:
+		transform var(--cem-anim-paragraph-duration, 250ms) var(--cem-anim-paragraph-easing, ease)
+			var(--cem-anim-paragraph-delay, 0ms),
+		opacity var(--cem-anim-paragraph-duration, 250ms) var(--cem-anim-paragraph-easing, ease)
+			var(--cem-anim-paragraph-delay, 0ms),
+		color var(--cem-anim-paragraph-duration, 250ms) var(--cem-anim-paragraph-easing, ease)
+			var(--cem-anim-paragraph-delay, 0ms),
+		background-color var(--cem-anim-paragraph-duration, 250ms) var(--cem-anim-paragraph-easing, ease)
+			var(--cem-anim-paragraph-delay, 0ms),
+		letter-spacing var(--cem-anim-paragraph-duration, 250ms) var(--cem-anim-paragraph-easing, ease)
+			var(--cem-anim-paragraph-delay, 0ms);
+}
+.cem-site main p:hover {
+	transform: translate(var(--cem-state-paragraph-hover-tx, 0px), var(--cem-state-paragraph-hover-ty, 0px))
+		scale(var(--cem-state-paragraph-hover-scale, 1))
+		rotate(var(--cem-state-paragraph-hover-rotate, 0deg));
+	opacity: var(--cem-state-paragraph-hover-opacity, 1);
+	color: var(--cem-state-paragraph-hover-color, var(--cem-paragraph-color, var(--cem-text)));
+	background-color: var(--cem-state-paragraph-hover-bg, transparent);
+	letter-spacing: var(--cem-state-paragraph-hover-ls, revert-layer);
+}
+
+/* Liens du contenu */
+.cem-site main a:not(.wp-block-button__link) {
+	transform: translate(var(--cem-state-link-normal-tx, 0px), var(--cem-state-link-normal-ty, 0px))
+		scale(var(--cem-state-link-normal-scale, 1)) rotate(var(--cem-state-link-normal-rotate, 0deg));
+	opacity: var(--cem-state-link-normal-opacity, 1);
+	color: var(--cem-state-link-normal-color, var(--cem-link-color, var(--cem-text)));
+	background-color: var(--cem-state-link-normal-bg, transparent);
+	letter-spacing: var(--cem-state-link-normal-ls, revert-layer);
+	transition:
+		transform var(--cem-anim-link-duration, 250ms) var(--cem-anim-link-easing, ease)
+			var(--cem-anim-link-delay, 0ms),
+		opacity var(--cem-anim-link-duration, 250ms) var(--cem-anim-link-easing, ease)
+			var(--cem-anim-link-delay, 0ms),
+		color var(--cem-anim-link-duration, 250ms) var(--cem-anim-link-easing, ease)
+			var(--cem-anim-link-delay, 0ms),
+		background-color var(--cem-anim-link-duration, 250ms) var(--cem-anim-link-easing, ease)
+			var(--cem-anim-link-delay, 0ms),
+		letter-spacing var(--cem-anim-link-duration, 250ms) var(--cem-anim-link-easing, ease)
+			var(--cem-anim-link-delay, 0ms);
+}
+.cem-site main a:not(.wp-block-button__link):hover {
+	transform: translate(var(--cem-state-link-hover-tx, 0px), var(--cem-state-link-hover-ty, 0px))
+		scale(var(--cem-state-link-hover-scale, 1)) rotate(var(--cem-state-link-hover-rotate, 0deg));
+	opacity: var(--cem-state-link-hover-opacity, 1);
+	color: var(
+		--cem-state-link-hover-color,
+		var(--cem-link-hover-color, var(--cem-link-color, var(--cem-text)))
+	);
+	background-color: var(--cem-state-link-hover-bg, transparent);
+	letter-spacing: var(--cem-state-link-hover-ls, revert-layer);
+}
+
+/* Les boutons conservent leurs réglages dédiés (onglet Thème > Boutons) :
+   couleurs normal / survol, bordure, arrondi et transition. */

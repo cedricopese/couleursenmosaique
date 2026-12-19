@@ -7,7 +7,8 @@
 		saveDraft,
 		stopEditing,
 		startEditing,
-		ensureThemeFonts
+		ensureThemeFonts,
+		resolveColorValue
 	} from '$lib/edit/editor.svelte.js';
 	import { DEFAULT_SETTINGS } from '$lib/settings-defaults.js';
 	import { toast } from '$lib/ui/toast.svelte.js';
@@ -22,6 +23,26 @@
 	let tab = $state('themes');
 	let themeSection = $state('layout');
 	let buttonState = $state('normal');
+	let animSection = $state('elements');
+	let elementType = $state('menu');
+	let stateName = $state('normal');
+	let newDynamicName = $state('');
+
+	const currentTheme = $derived(editor.site?.theme || {});
+	const palette = $derived(Array.isArray(currentTheme.theme_colors) ? currentTheme.theme_colors : []);
+	const dynamics = $derived(Array.isArray(currentTheme.motion_dynamics) ? currentTheme.motion_dynamics : []);
+	const dynamicOptions = $derived(
+		(dynamics.length ? dynamics : [{ id: 'fluid', name: 'Fluide', duration: 650, delay: 0, stagger: 110, easing: 'fluid' }]).map(
+			(item) => [item.id, `${item.name || item.id} (${Math.round(Number(item.duration) || 0)} ms)`]
+		)
+	);
+	const pageAnim = $derived(currentTheme.page_animation || {});
+	const logoAnim = $derived(currentTheme.logo_animation || {});
+	const imageHalo = $derived(currentTheme.image_halo || {});
+	const siteSeo = $derived(editor.site?.seo || {});
+	const currentElementState = $derived(
+		currentTheme.element_states?.[elementType]?.[stateName] || {}
+	);
 
 	let themes = $state([]);
 	let themesLoading = $state(false);
@@ -145,10 +166,25 @@
 	}
 
 	async function applySavedTheme(theme, name) {
-		editor.site.theme = {
-			...structuredClone(DEFAULT_SETTINGS.theme),
-			...structuredClone(theme || {})
-		};
+		const defaults = structuredClone(DEFAULT_SETTINGS.theme);
+		const saved = structuredClone(theme || {});
+		const merged = { ...defaults, ...saved };
+		for (const key of ['page_animation', 'logo_animation', 'image_halo']) {
+			if (saved[key] && typeof saved[key] === 'object') {
+				merged[key] = { ...defaults[key], ...saved[key] };
+			}
+		}
+		if (saved.element_states && typeof saved.element_states === 'object') {
+			const states = { ...defaults.element_states };
+			for (const type of Object.keys(states)) {
+				states[type] = {
+					normal: { ...states[type].normal, ...(saved.element_states[type]?.normal || {}) },
+					hover: { ...states[type].hover, ...(saved.element_states[type]?.hover || {}) }
+				};
+			}
+			merged.element_states = states;
+		}
+		editor.site.theme = merged;
 		touch(`Thème « ${name} » appliqué`);
 		try {
 			await ensureThemeFonts(editor.site.theme);
@@ -481,6 +517,301 @@
 		{ key: 'scrollbar_color', label: 'Couleur de la poignée de scroll', kind: 'color', fallback: '#32373c' }
 	];
 
+	const CORE_PALETTE_IDS = new Set([
+		'text',
+		'background',
+		'heading',
+		'link',
+		'button',
+		'button-text',
+		'hover',
+		'logo-hover',
+		'input-bg',
+		'input-border',
+		'input-text',
+		'scrollbar',
+		'halo-base',
+		'halo-metal'
+	]);
+
+	const ANIM_ELEMENT_OPTIONS = [
+		['menu', 'Menu'],
+		['heading', 'Titres'],
+		['paragraph', 'Paragraphes'],
+		['link', 'Liens']
+	];
+	const ANIM_STATE_OPTIONS = [
+		['normal', 'Normal'],
+		['hover', 'Survol']
+	];
+	const ANIM_EASING_OPTIONS = [
+		['fluid', 'Fluide'],
+		['soft', 'Doux'],
+		['natural', 'Naturel'],
+		['linear', 'Linéaire'],
+		['stop6', 'Stop motion 6'],
+		['stop12', 'Stop motion 12']
+	];
+	const HARMONY_OPTIONS = [
+		['analogous', 'Analogues'],
+		['complementary', 'Complémentaires'],
+		['split', 'Complémentaires divisées'],
+		['triadic', 'Triadiques'],
+		['tetradic', 'Tétradiques'],
+		['square', 'Carrées']
+	];
+	const BLEND_MODE_OPTIONS = [
+		['normal', 'Normal'],
+		['multiply', 'Produit (multiply)'],
+		['screen', 'Écran (screen)'],
+		['overlay', 'Incrustation (overlay)'],
+		['darken', 'Obscurcir (darken)'],
+		['lighten', 'Éclaircir (lighten)'],
+		['color-dodge', 'Densité couleur + (color-dodge)'],
+		['color-burn', 'Densité couleur - (color-burn)'],
+		['hard-light', 'Lumière crue (hard-light)'],
+		['soft-light', 'Lumière douce (soft-light)'],
+		['difference', 'Différence'],
+		['exclusion', 'Exclusion'],
+		['hue', 'Teinte'],
+		['saturation', 'Saturation'],
+		['color', 'Couleur'],
+		['luminosity', 'Luminosité']
+	];
+	const HALO_PRESET_DEFAULTS = {
+		chrome: {},
+		prism: { metal_color: '#c8cdd8', scatter: 0.12, tilt: 0.12, bands: 1, intensity: 1, saturation: 1, glitter: 0.4, sheen: 0.5 },
+		gold: { metal_color: '#f0c674', spectrum: 'warm', tile_size: 1.25, roundness: 0.22, ripple: 0.45, swirl: 0.8, sheen: 0.9, glitter: 0.55, scatter: 0.12, tilt: 0.12, bands: 1, intensity: 1, saturation: 1 },
+		opal: { metal_color: '#f2e9e2', spectrum: 'pearl', saturation: 0.85, tile_size: 1.7, gap: 0.05, roundness: 0.35, bevel: 0.6, swirl: 0.65, bands: 0.8, ripple: 0.35, glitter: 0.25, speed: 0.35 },
+		glacier: { metal_color: '#cfe3ff', spectrum: 'cool', tile_size: 0.75, rotation: 45, tilt: 0.2, ripple: 0.9, bands: 1.2, glitter: 0.5, scatter: 0.12, intensity: 1, saturation: 1, sheen: 0.5 },
+		shatter: { metal_color: '#c8cdd8', tile_size: 0.6, gap: 0.12, roundness: 0.25, scatter: 1, tilt: 0.3, ripple: 0, glitter: 0.6, speed: 0.7, bands: 1, intensity: 1, saturation: 1, sheen: 0.5 }
+	};
+	const HALO_PRESET_OPTIONS = [
+		['chrome', 'Chrome'],
+		['prism', 'Prism'],
+		['gold', 'Gold'],
+		['opal', 'Opal'],
+		['glacier', 'Glacier'],
+		['shatter', 'Shatter']
+	];
+
+	const statePropertyFields = [
+		{ key: 'color', label: 'Couleur', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'background', label: 'Fond', kind: 'color', allowAuto: true, fallback: 'transparent' },
+		{ key: 'translate_x', label: 'Déplacement horizontal', kind: 'number', min: -200, max: 200, step: 1, unit: 'px' },
+		{ key: 'translate_y', label: 'Déplacement vertical', kind: 'number', min: -200, max: 200, step: 1, unit: 'px' },
+		{ key: 'scale', label: 'Échelle', kind: 'number', min: 0.5, max: 2, step: 0.02 },
+		{ key: 'rotate', label: 'Rotation', kind: 'number', min: -180, max: 180, step: 1, unit: '°' },
+		{ key: 'opacity', label: 'Opacité', kind: 'number', min: 0, max: 1, step: 0.05 },
+		{ key: 'letter_spacing', label: 'Interlettrage', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', help: '0 = normal' }
+	];
+
+	const pageAnimationFields = [
+		{ key: 'enabled', label: 'Animation d’entrée activée', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'dynamic', label: 'Dynamique', kind: 'dynamic' },
+		{ key: 'header_duration', label: 'Durée d’apparition du header', kind: 'number', min: 100, max: 3000, step: 10, unit: 'ms' },
+		{ key: 'header_stagger', label: 'Décalage entre éléments du header', kind: 'number', min: 0, max: 800, step: 10, unit: 'ms' },
+		{ key: 'background_delay', label: 'Délai des images de fond après le contenu', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms' },
+		{ key: 'background_stagger', label: 'Décalage entre images de fond', kind: 'number', min: 0, max: 800, step: 10, unit: 'ms' }
+	];
+
+	const logoAnimationFields = [
+		{ key: 'hover_enabled', label: 'Animation au survol activée', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'dynamic', label: 'Dynamique (durée, délai, stagger, easing)', kind: 'dynamic' },
+		{ key: 'colors_per_letter', label: 'Nombre de couleurs par lettre', kind: 'number', min: 2, max: 12, step: 1 },
+		{ key: 'harmony', label: 'Mode harmonique', kind: 'choice', options: HARMONY_OPTIONS },
+		{ key: 'rotation_amplitude', label: 'Amplitude de rotation aléatoire', kind: 'number', min: 0, max: 180, step: 1, unit: '°' },
+		{ key: 'vertical_amplitude', label: 'Amplitude de déplacement vertical aléatoire', kind: 'number', min: 0, max: 80, step: 1, unit: 'px' },
+		{ key: 'base_color', label: 'Couleur de base de l’harmonie', kind: 'color', fallback: '#96f021' },
+		{ key: 'auto_enabled', label: 'Lancement automatique', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'auto_mode', label: 'Mode de lancement automatique', kind: 'choice', options: [['regular', 'Régulier'], ['irregular', 'Irrégulier']], showIf: (t) => Boolean(t.auto_enabled) },
+		{ key: 'auto_interval', label: 'Intervalle régulier', kind: 'number', min: 1, max: 300, step: 1, unit: 's', showIf: (t) => Boolean(t.auto_enabled) && t.auto_mode !== 'irregular' },
+		{ key: 'auto_interval_min', label: 'Intervalle minimum (irrégulier)', kind: 'number', min: 1, max: 300, step: 1, unit: 's', showIf: (t) => Boolean(t.auto_enabled) && t.auto_mode === 'irregular' },
+		{ key: 'auto_interval_max', label: 'Intervalle maximum (irrégulier)', kind: 'number', min: 1, max: 300, step: 1, unit: 's', showIf: (t) => Boolean(t.auto_enabled) && t.auto_mode === 'irregular' }
+	];
+
+	const haloFields = [
+		{ key: 'enabled', label: 'Effet Halo Mosaic au survol des images', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'blend_mode', label: 'Mode de fusion avec l’image', kind: 'select', options: BLEND_MODE_OPTIONS },
+		{ key: 'color', label: 'Couleur des tuiles', kind: 'color', fallback: '#14110e' },
+		{ key: 'metal_color', label: 'Couleur du métal / reflets', kind: 'color', fallback: '#e8ebf1' },
+		{ key: 'spectrum', label: 'Spectre lumineux', kind: 'choice', options: [['full', 'Complet'], ['warm', 'Chaud'], ['cool', 'Froid'], ['pearl', 'Perle']] },
+		{ key: 'filter', label: 'Filtre', kind: 'choice', options: [['none', 'Aucun'], ['ascii', 'ASCII'], ['dither', 'Dither']] },
+		{ key: 'filter_size', label: 'Taille du filtre', kind: 'number', min: 0.5, max: 4, step: 0.05 },
+		{ key: 'tile_size', label: 'Taille des tuiles', kind: 'number', min: 0.2, max: 6, step: 0.05 },
+		{ key: 'gap', label: 'Épaisseur des joints', kind: 'number', min: 0, max: 0.6, step: 0.01 },
+		{ key: 'roundness', label: 'Arrondi des tuiles', kind: 'number', min: 0, max: 1, step: 0.01 },
+		{ key: 'bevel', label: 'Biseau des tuiles', kind: 'number', min: 0, max: 1, step: 0.01 },
+		{ key: 'rotation', label: 'Rotation de la grille', kind: 'number', min: -180, max: 180, step: 1, unit: '°' },
+		{ key: 'scatter', label: 'Dispersion par tuile', kind: 'number', min: 0, max: 1, step: 0.01 },
+		{ key: 'tilt', label: 'Inclinaison des tuiles', kind: 'number', min: 0, max: 2, step: 0.01 },
+		{ key: 'swirl', label: 'Tourbillon des couleurs', kind: 'number', min: 0, max: 5, step: 0.05 },
+		{ key: 'ripple', label: 'Ondulations', kind: 'number', min: 0, max: 3, step: 0.05 },
+		{ key: 'bands', label: 'Bandes de couleur', kind: 'number', min: 0.3, max: 3, step: 0.05 },
+		{ key: 'softness', label: 'Douceur de la lumière', kind: 'number', min: 0, max: 1, step: 0.01 },
+		{ key: 'intensity', label: 'Intensité des couleurs', kind: 'number', min: 0, max: 4, step: 0.05 },
+		{ key: 'saturation', label: 'Saturation', kind: 'number', min: 0, max: 1.5, step: 0.01 },
+		{ key: 'glitter', label: 'Scintillement (glitter)', kind: 'number', min: 0, max: 1, step: 0.01 },
+		{ key: 'sheen', label: 'Reflet (sheen)', kind: 'number', min: 0, max: 2, step: 0.05 },
+		{ key: 'grain', label: 'Grain', kind: 'number', min: 0, max: 1, step: 0.01 },
+		{ key: 'speed', label: 'Vitesse', kind: 'number', min: 0, max: 5, step: 0.05 },
+		{ key: 'variation', label: 'Variation du motif', kind: 'number', min: 0, max: 1000, step: 1 },
+		{ key: 'fade', label: 'Fondu des bords', kind: 'number', min: 0, max: 1, step: 0.01 },
+		{ key: 'opacity', label: 'Opacité de l’effet', kind: 'number', min: 0, max: 1, step: 0.01 },
+		{ key: 'fade_duration', label: 'Durée du fondu au survol', kind: 'number', min: 0, max: 3000, step: 10, unit: 'ms' },
+		{ key: 'dpr', label: 'Résolution maximale (DPR)', kind: 'number', min: 0.5, max: 2, step: 0.1 },
+		{ key: 'intro', label: 'Animation d’introduction des tuiles', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'mouse_interaction', label: 'Interaction souris', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'mouse_strength', label: 'Force de l’interaction souris', kind: 'number', min: 0, max: 3, step: 0.05 },
+		{ key: 'mouse_radius', label: 'Rayon de l’interaction souris', kind: 'number', min: 0.05, max: 1, step: 0.01 },
+		{ key: 'flip_on_click', label: 'Vague de retournement au clic', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'light_mode', label: 'Mode clair', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'paused', label: 'Effet en pause', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] }
+	];
+
+	const seoFields = [
+		{ key: 'site_name', label: 'Nom du site', kind: 'text' },
+		{ key: 'default_title', label: 'Titre par défaut (accueil)', kind: 'text' },
+		{ key: 'title_template', label: 'Modèle de titre (%s = titre de la page)', kind: 'text' },
+		{ key: 'description', label: 'Description meta par défaut', kind: 'textarea' },
+		{ key: 'keywords', label: 'Mots-clés', kind: 'textarea' },
+		{ key: 'canonical_base', label: 'URL canonique de base', kind: 'text' },
+		{ key: 'og_image', label: 'Image de partage (URL ou /images/…)', kind: 'text' },
+		{ key: 'twitter_handle', label: 'Compte Twitter / X (optionnel)', kind: 'text' },
+		{ key: 'robots_index', label: 'Indexation par les moteurs de recherche', kind: 'choice', options: [[true, 'Autorisée'], [false, 'Bloquée']] },
+		{ key: 'google_verification', label: 'Code Google Search Console', kind: 'text' },
+		{ key: 'bing_verification', label: 'Code Bing Webmaster Tools', kind: 'text' },
+		{ key: 'gtm_id', label: 'ID Google Tag Manager', kind: 'text' },
+		{ key: 'theme_color', label: 'Couleur du navigateur (theme-color)', kind: 'color', fallback: '#ffffff' },
+		{
+			key: 'business_type',
+			label: 'Type d’établissement (données structurées)',
+			kind: 'choice',
+			options: [
+				['LocalBusiness', 'Commerce local'],
+				['ProfessionalService', 'Professionnel'],
+				['Organization', 'Organisation'],
+				['Store', 'Boutique'],
+				['ArtGallery', 'Galerie d’art']
+			]
+		},
+		{ key: 'price_range', label: 'Fourchette de prix', kind: 'text' },
+		{ key: 'street_address', label: 'Adresse', kind: 'text' },
+		{ key: 'postal_code', label: 'Code postal', kind: 'text' },
+		{ key: 'city', label: 'Ville', kind: 'text' },
+		{ key: 'region', label: 'Région', kind: 'text' },
+		{ key: 'country', label: 'Pays (code ISO)', kind: 'text' },
+		{ key: 'opening_hours', label: 'Horaires (schema.org, ex. Mo-Sa 09:30-12:00)', kind: 'text' },
+		{ key: 'same_as', label: 'Autres profils (une URL par ligne)', kind: 'textarea' },
+		{
+			key: 'locale',
+			label: 'Locale',
+			kind: 'choice',
+			options: [
+				['fr_FR', 'Français (France)'],
+				['fr_BE', 'Français (Belgique)'],
+				['fr_CA', 'Français (Canada)'],
+				['en_US', 'English (US)']
+			]
+		},
+		{ key: 'author', label: 'Auteur / artiste', kind: 'text' }
+	];
+
+	function addThemeColor() {
+		const theme = editor.site.theme;
+		if (!Array.isArray(theme.theme_colors)) theme.theme_colors = [];
+		const used = new Set(theme.theme_colors.map((item) => item.id));
+		let index = 1;
+		while (used.has(`perso-${index}`)) index += 1;
+		theme.theme_colors.push({ id: `perso-${index}`, name: `Couleur ${index}`, value: '#64748b' });
+		touch();
+	}
+
+	function replacePaletteRefs(value, ref, replacement) {
+		if (typeof value === 'string') return value === ref ? replacement : value;
+		if (Array.isArray(value)) return value.map((item) => replacePaletteRefs(item, ref, replacement));
+		if (value && typeof value === 'object') {
+			for (const key of Object.keys(value)) {
+				value[key] = replacePaletteRefs(value[key], ref, replacement);
+			}
+		}
+		return value;
+	}
+
+	function removeThemeColor(index) {
+		const theme = editor.site.theme;
+		const colors = theme.theme_colors || [];
+		const [removed] = colors.splice(index, 1);
+		if (!removed) return;
+		replacePaletteRefs(theme, `palette:${removed.id}`, removed.value || '');
+		touch();
+	}
+
+	function addDynamic() {
+		const theme = editor.site.theme;
+		if (!Array.isArray(theme.motion_dynamics)) theme.motion_dynamics = [];
+		const id = `dyn-${Date.now().toString(36)}`;
+		theme.motion_dynamics.push({
+			id,
+			name: newDynamicName.trim() || `Dynamique ${theme.motion_dynamics.length + 1}`,
+			duration: 650,
+			delay: 0,
+			stagger: 110,
+			easing: 'fluid'
+		});
+		newDynamicName = '';
+		touch();
+	}
+
+	function removeDynamic(index) {
+		const list = editor.site.theme.motion_dynamics || [];
+		if (list.length <= 1) {
+			toast('Au moins une dynamique est nécessaire.', 'error');
+			return;
+		}
+		const [removed] = list.splice(index, 1);
+		const fallback = list[0]?.id || 'fluid';
+		// Réaffecte les éléments qui utilisaient la dynamique supprimée.
+		const replaceDynamic = (obj) => {
+			if (!obj || typeof obj !== 'object') return;
+			if (obj.dynamic === removed.id) obj.dynamic = fallback;
+		};
+		replaceDynamic(editor.site.theme.page_animation);
+		replaceDynamic(editor.site.theme.logo_animation);
+		for (const type of Object.values(editor.site.theme.element_states || {})) {
+			replaceDynamic(type?.normal);
+		}
+		touch();
+	}
+
+	function applyHaloPreset(presetId) {
+		if (!editor.site.theme.image_halo) editor.site.theme.image_halo = {};
+		const halo = editor.site.theme.image_halo;
+		halo.preset = presetId;
+		const defaults = {
+			tile_size: 1,
+			gap: 0.08,
+			roundness: 0.15,
+			bevel: 0.35,
+			rotation: 0,
+			scatter: 0.3,
+			tilt: 0.35,
+			swirl: 1,
+			ripple: 0.6,
+			bands: 1.3,
+			softness: 0.5,
+			intensity: 1.25,
+			saturation: 0.1,
+			glitter: 0.85,
+			sheen: 0.8,
+			speed: 0.5,
+			spectrum: 'full',
+			metal_color: resolveColorValue(editor.site.theme, 'palette:halo-metal', '#e8ebf1')
+		};
+		Object.assign(halo, defaults, HALO_PRESET_DEFAULTS[presetId] || {});
+		touch();
+	}
+
 	function setField(group, key, value) {
 		if (!editor.site) return;
 		editor.site[group][key] = value;
@@ -493,13 +824,82 @@
 		touch();
 	}
 
+	function setThemeSection(section, key, value) {
+		if (!editor.site) return;
+		const theme = editor.site.theme;
+		if (!theme[section] || typeof theme[section] !== 'object') theme[section] = {};
+		theme[section][key] = value;
+		touch();
+	}
+
+	function ensureElementState() {
+		const theme = editor.site.theme;
+		if (!theme.element_states || typeof theme.element_states !== 'object') {
+			theme.element_states = {};
+		}
+		if (!theme.element_states[elementType]) {
+			theme.element_states[elementType] = {
+				normal: { animation_enabled: true, dynamic: 'fluid', color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 },
+				hover: { color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 }
+			};
+		}
+		if (!theme.element_states[elementType][stateName]) {
+			theme.element_states[elementType][stateName] =
+				stateName === 'normal'
+					? { animation_enabled: true, dynamic: dynamics[0]?.id || 'fluid', color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 }
+					: { color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 };
+		}
+		return theme.element_states[elementType][stateName];
+	}
+
+	function setElementState(key, value) {
+		if (!editor.site) return;
+		const state = ensureElementState();
+		state[key] = value;
+		touch();
+	}
+
+	function setPageSeo(key, value) {
+		if (!editor.site || !editor.page?.doc) return;
+		if (!editor.page.doc.seo || typeof editor.page.doc.seo !== 'object') editor.page.doc.seo = {};
+		editor.page.doc.seo[key] = value;
+		touch();
+	}
+
+	function updatePaletteColor(index, key, value) {
+		const colors = editor.site?.theme?.theme_colors;
+		if (!Array.isArray(colors) || !colors[index]) return;
+		colors[index][key] = value;
+		touch();
+	}
+
 	function resolveFallback(field) {
 		const t = editor.site?.theme || {};
 		const code = field.fallback;
-		if (code === 'text') return t.text_color || '#000000';
-		if (code === 'link') return t.link_color || t.text_color || '#000000';
-		if (code === 'button') return t.button_bg || '#32373c';
-		return code || '#000000';
+		if (code === 'text') return resolveColorValue(t, t.text_color, '#000000') || '#000000';
+		if (code === 'link') {
+			return resolveColorValue(t, t.link_color || t.text_color, '#000000') || '#000000';
+		}
+		if (code === 'button') return resolveColorValue(t, t.button_bg, '#32373c') || '#32373c';
+		return resolveColorValue(t, code, code) || '#000000';
+	}
+
+	function resolveStateFallback(field, type, mode) {
+		const t = editor.site?.theme || {};
+		if (field.key === 'background') return '#ffffff';
+		const sources = {
+			menu: mode === 'hover' ? [t.menu_hover_color, t.menu_color, t.link_color, t.text_color] : [t.menu_color, t.link_color, t.text_color],
+			heading: [t.heading_color, t.text_color],
+			paragraph: [t.paragraph_color, t.text_color],
+			link: mode === 'hover' ? [t.link_hover_color, t.link_color, t.text_color] : [t.link_color, t.text_color],
+			button: mode === 'hover' ? [t.button_hover_color, t.button_color] : [t.button_color, t.text_color]
+		};
+		const list = sources[type] || [t.text_color];
+		for (const item of list) {
+			const resolved = resolveColorValue(t, item, '');
+			if (resolved) return resolved;
+		}
+		return '#000000';
 	}
 
 	function addNavItem() {
@@ -554,10 +954,78 @@
 				allowAuto={Boolean(field.allowAuto)}
 				fallback={resolveFallback(field)}
 				help={field.help || ''}
+				palette={palette}
 				oninput={(value) => setTheme(field.key, value)}
 			/>
 		{:else if field.kind === 'font'}
 			<FontField role={field.key} label={field.label} help={field.help || ''} />
+		{:else if field.kind === 'dynamic'}
+			<ChoiceSlider
+				label={field.label}
+				value={editor.site.theme?.[field.key] ?? dynamics[0]?.id ?? 'fluid'}
+				options={dynamicOptions}
+				help={field.help || ''}
+				compact
+				oninput={(value) => setTheme(field.key, value)}
+			/>
+		{/if}
+	{/each}
+{/snippet}
+
+{#snippet renderSectionFields(section, object, fields)}
+	{#each fields.filter((f) => !f.showIf || f.showIf(object || {})) as field (field.key)}
+		{#if field.kind === 'number'}
+			<ParamSlider
+				label={field.label}
+				value={Number(object?.[field.key] ?? 0)}
+				min={field.min}
+				max={field.max}
+				step={field.step}
+				unit={field.unit || ''}
+				help={field.help || ''}
+				oninput={(value) => setThemeSection(section, field.key, value)}
+			/>
+		{:else if field.kind === 'choice'}
+			<ChoiceSlider
+				label={field.label}
+				value={object?.[field.key] ?? field.options?.[0]?.[0] ?? ''}
+				options={field.options || []}
+				help={field.help || ''}
+				oninput={(value) => setThemeSection(section, field.key, value)}
+			/>
+		{:else if field.kind === 'color'}
+			<ColorField
+				label={field.label}
+				value={object?.[field.key] ?? ''}
+				allowAuto={Boolean(field.allowAuto)}
+				fallback={resolveFallback(field)}
+				help={field.help || ''}
+				palette={palette}
+				oninput={(value) => setThemeSection(section, field.key, value)}
+			/>
+		{:else if field.kind === 'dynamic'}
+			<ChoiceSlider
+				label={field.label}
+				value={object?.[field.key] ?? dynamics[0]?.id ?? 'fluid'}
+				options={dynamicOptions}
+				help={field.help || ''}
+				compact
+				oninput={(value) => setThemeSection(section, field.key, value)}
+			/>
+		{:else if field.kind === 'select'}
+			<label class="cem-param cem-select-param">
+				<span class="cem-param-label">{field.label}</span>
+				<select
+					class="cem-input cem-select"
+					value={object?.[field.key] ?? field.options?.[0]?.[0] ?? ''}
+					onchange={(event) => setThemeSection(section, field.key, event.currentTarget.value)}
+				>
+					{#each field.options || [] as [value, label] (value)}
+						<option {value}>{label}</option>
+					{/each}
+				</select>
+				{#if field.help}<p class="cem-param-help">{field.help}</p>{/if}
+			</label>
 		{/if}
 	{/each}
 {/snippet}
@@ -611,7 +1079,7 @@
 			</header>
 
 			<nav class="cem-settings-tabs">
-				{#each [['themes', 'Thèmes'], ['identity', 'Identité'], ['navigation', 'Navigation'], ['pages', 'Pages'], ['theme', 'Thème & mise en page'], ['reservation', 'Réservation']] as [id, label]}
+				{#each [['themes', 'Thèmes'], ['identity', 'Identité'], ['navigation', 'Navigation'], ['pages', 'Pages'], ['theme', 'Thème & mise en page'], ['animations', 'Animations'], ['seo', 'SEO'], ['reservation', 'Réservation']] as [id, label]}
 					<button
 						type="button"
 						class="cem-settings-tab"
@@ -676,10 +1144,18 @@
 							{#each themes as item (item.id)}
 								<div class="cem-theme-row">
 									<div class="cem-theme-swatches" aria-hidden="true">
-										<span style={`background:${item.value?.background_color || '#fff'}`}></span>
-										<span style={`background:${item.value?.text_color || '#000'}`}></span>
-										<span style={`background:${item.value?.button_bg || '#32373c'}`}></span>
-										<span style={`background:${item.value?.button_hover_bg || 'orange'}`}></span>
+										<span
+											style={`background:${resolveColorValue(item.value || {}, item.value?.background_color, '#ffffff')}`}
+										></span>
+										<span
+											style={`background:${resolveColorValue(item.value || {}, item.value?.text_color, '#000000')}`}
+										></span>
+										<span
+											style={`background:${resolveColorValue(item.value || {}, item.value?.button_bg, '#32373c')}`}
+										></span>
+										<span
+											style={`background:${resolveColorValue(item.value || {}, item.value?.button_hover_bg, '#ffa500')}`}
+										></span>
 									</div>
 									<div class="cem-theme-info">
 										<p class="cem-theme-name">{item.name}</p>
@@ -870,6 +1346,55 @@
 								</div>
 							{/if}
 						</div>
+
+						{#if editor.page?.doc}
+							<div class="cem-panel-section">
+								<h3 class="cem-panel-title">SEO de la page « {editor.page.doc.title} »</h3>
+								<p class="cem-settings-note">
+									Champs optionnels : s'ils sont vides, le titre, la description et l'image définis dans l'onglet
+									SEO du site sont utilisés.
+								</p>
+								<label class="cem-form-field cem-form-field-wide">
+									<span class="cem-form-label">Titre SEO de la page</span>
+									<input
+										class="cem-input"
+										type="text"
+										placeholder="Ex : Cours de mosaïque à Lille"
+										value={editor.page.doc.seo?.title ?? ''}
+										oninput={(event) => setPageSeo('title', event.currentTarget.value)}
+									/>
+								</label>
+								<label class="cem-form-field cem-form-field-wide">
+									<span class="cem-form-label">Description meta de la page</span>
+									<textarea
+										class="cem-input cem-textarea"
+										rows="3"
+										placeholder="Résumé affiché dans les résultats de recherche (160 caractères conseillés)"
+										value={editor.page.doc.seo?.description ?? ''}
+										oninput={(event) => setPageSeo('description', event.currentTarget.value)}
+									></textarea>
+								</label>
+								<label class="cem-form-field cem-form-field-wide">
+									<span class="cem-form-label">Image de partage de la page (URL ou /images/…)</span>
+									<input
+										class="cem-input"
+										type="text"
+										placeholder="/images/atelier-mosaique-1.jpg"
+										value={editor.page.doc.seo?.og_image ?? ''}
+										oninput={(event) => setPageSeo('og_image', event.currentTarget.value)}
+									/>
+								</label>
+								<ChoiceSlider
+									label="Indexation de cette page"
+									value={editor.page.doc.seo?.robots || 'index'}
+									options={[
+										['index', 'Indexer'],
+										['noindex', 'Ne pas indexer']
+									]}
+									oninput={(value) => setPageSeo('robots', value)}
+								/>
+							</div>
+						{/if}
 					</div>
 				{:else if tab === 'theme'}
 					<div class="cem-settings-subtabs">
@@ -890,6 +1415,64 @@
 					{:else if themeSection === 'menu'}
 						{@render renderFields(menuFields)}
 					{:else if themeSection === 'colors'}
+						<div class="cem-palette-editor">
+							<div class="cem-palette-editor-head">
+								<div>
+									<h3 class="cem-panel-title">Palette du thème</h3>
+									<p class="cem-settings-note">
+										Toutes les couleurs du site peuvent pointer vers une couleur de cette palette
+										(<code>palette:id</code>) ou utiliser une couleur personnalisée. Modifier une couleur
+										de la palette met à jour tous les réglages qui l'utilisent.
+									</p>
+								</div>
+								<button type="button" class="cem-btn cem-btn-primary cem-btn-small" onclick={addThemeColor}>
+									+ Ajouter
+								</button>
+							</div>
+							<div class="cem-palette-rows">
+								{#each palette as item, index (item.id)}
+									<div class="cem-palette-row">
+										<div class="cem-palette-row-head">
+											<span class="cem-palette-id">palette:{item.id}</span>
+											<button
+												type="button"
+												class="cem-btn cem-btn-danger cem-btn-icon cem-btn-small"
+												disabled={CORE_PALETTE_IDS.has(item.id)}
+												title={CORE_PALETTE_IDS.has(item.id)
+													? 'Couleur de base du thème (non supprimable)'
+													: 'Supprimer cette couleur de la palette'}
+												aria-label={`Supprimer la couleur ${item.name}`}
+												onclick={() => removeThemeColor(index)}
+											>
+												×
+											</button>
+										</div>
+										<div class="cem-palette-row-fields">
+											<input
+												class="cem-input cem-palette-name"
+												type="text"
+												value={item.name}
+												aria-label={`Nom de la couleur ${item.id}`}
+												oninput={(event) => updatePaletteColor(index, 'name', event.currentTarget.value)}
+											/>
+											<ColorField
+												label={item.name}
+												value={item.value}
+												palette={[]}
+												showSource={false}
+												fallback="#000000"
+												oninput={(value) => updatePaletteColor(index, 'value', value || '#000000')}
+											/>
+										</div>
+									</div>
+								{/each}
+							</div>
+						</div>
+						<h3 class="cem-panel-title cem-panel-title-spaced">Couleurs des éléments</h3>
+						<p class="cem-settings-note">
+							Choisissez « Couleur du thème » pour lier un réglage à la palette, ou « Personnalisée » pour
+							une couleur HSLA indépendante. « Auto » restaure la couleur d'héritage.
+						</p>
 						{@render renderFields(colorFields)}
 					{:else if themeSection === 'typo'}
 						{@render renderFields(typoFields)}
@@ -924,6 +1507,276 @@
 					{:else if themeSection === 'rolly'}
 						{@render renderFields(rollyFields)}
 					{/if}
+				{:else if tab === 'animations'}
+					<div class="cem-settings-subtabs">
+						{#each [['elements', 'Survol'], ['dynamics', 'Dynamiques'], ['page', 'Entrée de page'], ['logo', 'Logo'], ['halo', 'Images']] as [id, label]}
+							<button
+								type="button"
+								class="cem-settings-subtab"
+								class:active={animSection === id}
+								onclick={() => (animSection = id)}
+							>
+								{label}
+							</button>
+						{/each}
+					</div>
+
+					{#if animSection === 'elements'}
+						<p class="cem-settings-note">
+							Réglez l'état <strong>Normal</strong> et l'état <strong>Survol</strong> de chaque type d'élément.
+							Quand l'animation est activée sur l'état Normal, la dynamique choisie (durée, délai, stagger,
+							easing — y compris stop motion) pilote la transition vers le survol et le retour. Laissez une
+							couleur sur « Auto » pour conserver la couleur définie dans le thème.
+						</p>
+						<ChoiceSlider
+							label="Type d'élément"
+							value={elementType}
+							options={ANIM_ELEMENT_OPTIONS}
+							oninput={(value) => (elementType = value)}
+						/>
+						<ChoiceSlider
+							label="État à modifier"
+							value={stateName}
+							options={ANIM_STATE_OPTIONS}
+							oninput={(value) => (stateName = value)}
+						/>
+						{#if stateName === 'normal'}
+							<ChoiceSlider
+								label="Animation activée (transition vers le survol)"
+								value={currentElementState.animation_enabled !== false}
+								options={[
+									[true, 'Oui'],
+									[false, 'Non']
+								]}
+								oninput={(value) => setElementState('animation_enabled', value)}
+							/>
+							<ChoiceSlider
+								label="Dynamique de l'élément"
+								value={currentElementState.dynamic || dynamics[0]?.id || 'fluid'}
+								options={dynamicOptions}
+								compact
+								oninput={(value) => setElementState('dynamic', value)}
+							/>
+						{:else}
+							<p class="cem-param-help cem-state-hint">
+								La durée, le délai, le stagger et l'easing sont ceux de la dynamique choisie dans l'état
+								Normal. Le stagger s'applique aux liens du menu.
+							</p>
+						{/if}
+						<h3 class="cem-panel-title cem-panel-title-spaced">
+							{ANIM_STATE_OPTIONS.find(([id]) => id === stateName)?.[1]} —
+							{ANIM_ELEMENT_OPTIONS.find(([id]) => id === elementType)?.[1]}
+						</h3>
+						{#each statePropertyFields as field (field.key)}
+							{#if field.kind === 'color'}
+								<ColorField
+									label={field.label}
+									value={currentElementState[field.key] ?? ''}
+									allowAuto={true}
+									fallback={resolveStateFallback(field, elementType, stateName)}
+									palette={palette}
+									oninput={(value) => setElementState(field.key, value)}
+								/>
+							{:else}
+								<ParamSlider
+									label={field.label}
+									value={Number(
+										currentElementState[field.key] ??
+											(field.key === 'scale' || field.key === 'opacity' ? 1 : 0)
+									)}
+									min={field.min}
+									max={field.max}
+									step={field.step}
+									unit={field.unit || ''}
+									help={field.help || ''}
+									oninput={(value) => setElementState(field.key, value)}
+								/>
+							{/if}
+						{/each}
+					{:else if animSection === 'dynamics'}
+						<p class="cem-settings-note">
+							Créez vos propres dynamiques d'animation : durée, délai, décalage entre éléments (stagger) et
+							courbe. Les courbes « Stop motion » avancent par paliers pour un rendu saccadé image par image.
+						</p>
+						<div class="cem-dynamic-list">
+							{#each dynamics as dyn, index (dyn.id)}
+								<div class="cem-dynamic-card">
+									<div class="cem-dynamic-head">
+										<span class="cem-palette-id">{dyn.id}</span>
+										<input
+											class="cem-input cem-dynamic-name"
+											type="text"
+											value={dyn.name}
+											aria-label={`Nom de la dynamique ${dyn.id}`}
+											oninput={(event) => {
+												dyn.name = event.currentTarget.value;
+												touch();
+											}}
+										/>
+										<button
+											type="button"
+											class="cem-btn cem-btn-danger cem-btn-icon cem-btn-small"
+											disabled={dynamics.length <= 1}
+											title="Supprimer cette dynamique"
+											aria-label={`Supprimer la dynamique ${dyn.name}`}
+											onclick={() => removeDynamic(index)}
+										>
+											×
+										</button>
+									</div>
+									<ParamSlider
+										label="Durée"
+										value={Number(dyn.duration) || 0}
+										min={40}
+										max={4000}
+										step={10}
+										unit="ms"
+										oninput={(value) => {
+											dyn.duration = value;
+											touch();
+										}}
+									/>
+									<ParamSlider
+										label="Délai avant le lancement"
+										value={Number(dyn.delay) || 0}
+										min={0}
+										max={3000}
+										step={10}
+										unit="ms"
+										oninput={(value) => {
+											dyn.delay = value;
+											touch();
+										}}
+									/>
+									<ParamSlider
+										label="Stagger (décalage entre éléments)"
+										value={Number(dyn.stagger) || 0}
+										min={0}
+										max={1500}
+										step={5}
+										unit="ms"
+										oninput={(value) => {
+											dyn.stagger = value;
+											touch();
+										}}
+									/>
+									<ChoiceSlider
+										label="Easing / courbe"
+										value={dyn.easing || 'fluid'}
+										options={ANIM_EASING_OPTIONS}
+										compact
+										oninput={(value) => {
+											dyn.easing = value;
+											touch();
+										}}
+									/>
+								</div>
+							{/each}
+						</div>
+						<div class="cem-dynamic-add">
+							<input
+								class="cem-input"
+								type="text"
+								placeholder="Nom de la nouvelle dynamique"
+								bind:value={newDynamicName}
+								onkeydown={(event) => {
+									if (event.key === 'Enter') addDynamic();
+								}}
+							/>
+							<button type="button" class="cem-btn cem-btn-primary" onclick={addDynamic}>
+								+ Ajouter
+							</button>
+						</div>
+					{:else if animSection === 'page'}
+						<p class="cem-settings-note">
+							Séquence d'entrée complète : l'en-tête apparaît lentement élément par élément, puis le contenu
+							de la page se dévoile dans l'ordre, puis les objets mosaïques du fond arrivent presque
+							simultanément avec le contenu. Désactivée automatiquement si « réduire les animations » est
+							actif sur l'appareil.
+						</p>
+						{@render renderSectionFields('page_animation', pageAnim, pageAnimationFields)}
+					{:else if animSection === 'logo'}
+						<p class="cem-settings-note">
+							Au survol du logo, chaque lettre clignote avec plusieurs couleurs harmoniques et tourne
+							aléatoirement autour de son centre de gravité avec un déplacement vertical aléatoire. La
+							dynamique choisie s'applique à chaque lettre (stagger entre lettres, durée, easing, stop
+							motion ou fluide). Le lancement automatique peut être régulier ou irrégulier.
+						</p>
+						{@render renderSectionFields('logo_animation', logoAnim, logoAnimationFields)}
+					{:else if animSection === 'halo'}
+						<p class="cem-settings-note">
+							Effet <strong>Halo Mosaic</strong> (svelte-bits HoloMosaic) : un canvas WebGL de tuiles
+							holographiques apparaît au survol des images, avec le mode de fusion choisi. Tous les
+							paramètres du shader sont réglables ci-dessous. En mode édition, l'effet est désactivé.
+						</p>
+						<label class="cem-param cem-select-param">
+							<span class="cem-param-label">Préréglage de l'effet</span>
+							<select
+								class="cem-input cem-select"
+								value={imageHalo.preset || 'chrome'}
+								onchange={(event) => applyHaloPreset(event.currentTarget.value)}
+							>
+								{#each HALO_PRESET_OPTIONS as [value, label] (value)}
+									<option {value}>{label}</option>
+								{/each}
+							</select>
+							<p class="cem-param-help">
+								Choisir un préréglage applique ses réglages recommandés ; vous pouvez ensuite ajuster
+								chaque paramètre.
+							</p>
+						</label>
+						{@render renderSectionFields('image_halo', imageHalo, haloFields)}
+					{/if}
+				{:else if tab === 'seo'}
+					<div class="cem-section-stack">
+						<p class="cem-settings-note">
+							Options de référencement : balises meta, Open Graph / Twitter, données structurées
+							<code>JSON-LD</code> (établissement local), vérification Google / Bing, Google Tag Manager,
+							<code>sitemap.xml</code> et <code>robots.txt</code> générés automatiquement.
+						</p>
+						{#each seoFields as field (field.key)}
+							{#if field.kind === 'text'}
+								<label class="cem-form-field cem-form-field-wide">
+									<span class="cem-form-label">{field.label}</span>
+									<input
+										class="cem-input"
+										type="text"
+										value={siteSeo[field.key] ?? ''}
+										oninput={(event) => setField('seo', field.key, event.currentTarget.value)}
+									/>
+								</label>
+							{:else if field.kind === 'textarea'}
+								<label class="cem-form-field cem-form-field-wide">
+									<span class="cem-form-label">{field.label}</span>
+									<textarea
+										class="cem-input cem-textarea"
+										rows="3"
+										value={siteSeo[field.key] ?? ''}
+										oninput={(event) => setField('seo', field.key, event.currentTarget.value)}
+									></textarea>
+								</label>
+							{:else if field.kind === 'choice'}
+								<ChoiceSlider
+									label={field.label}
+									value={siteSeo[field.key] ?? field.options?.[0]?.[0] ?? ''}
+									options={field.options || []}
+									oninput={(value) => setField('seo', field.key, value)}
+								/>
+							{:else if field.kind === 'color'}
+								<ColorField
+									label={field.label}
+									value={siteSeo[field.key] ?? ''}
+									allowAuto={true}
+									fallback={resolveColorValue(currentTheme, currentTheme.background_color, '#ffffff') || '#ffffff'}
+									palette={palette}
+									oninput={(value) => setField('seo', field.key, value)}
+								/>
+							{/if}
+						{/each}
+						<p class="cem-settings-note">
+							Adresse du sitemap : <code>{(siteSeo.canonical_base || '').replace(/\/+$/, '')}/sitemap.xml</code>
+						</p>
+					</div>
 				{:else if tab === 'reservation'}
 					<div class="cem-section-stack">
 						<label class="cem-form-field cem-form-field-wide">

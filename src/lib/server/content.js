@@ -111,7 +111,8 @@ export async function listPages() {
 	const data = await loadAllData();
 	return Array.from(data.pages.values()).map((page) => ({
 		slug: page.slug,
-		title: page.title
+		title: page.title,
+		noindex: page.published?.seo?.robots === 'noindex'
 	}));
 }
 

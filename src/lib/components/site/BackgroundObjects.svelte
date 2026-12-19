@@ -3,7 +3,7 @@
 	import { browser } from '$app/environment';
 	import gsap from 'gsap';
 	import { onRollyChange } from '$lib/scroll/rolly-store.js';
-	import { editor } from '$lib/edit/editor.svelte.js';
+	import { editor, computePageEntrySchedule } from '$lib/edit/editor.svelte.js';
 
 	let { theme = {} } = $props();
 
@@ -31,6 +31,7 @@
 		};
 
 		setters = items.map((item) => gsap.quickSetter(item.el, 'y', 'px'));
+		const elements = items.map((item) => item.el);
 
 		unsubscribe = onRollyChange((state) => {
 			const current = Number(state.current || 0);
@@ -40,7 +41,60 @@
 			});
 		});
 
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		let introTweens = [];
+
+		const playIntro = (schedule = null) => {
+			if (!elements.length) return;
+			introTweens.forEach((tween) => tween?.kill());
+			introTweens = [];
+			gsap.killTweensOf(elements);
+			if (reduce || editor.active) {
+				gsap.set(elements, { opacity: 1, scale: 1, clearProps: 'opacity,scale' });
+				return;
+			}
+			const activeSchedule = schedule || computePageEntrySchedule(currentTheme || {});
+			if (!activeSchedule) {
+				gsap.set(elements, { opacity: 1, scale: 1, clearProps: 'opacity,scale' });
+				return;
+			}
+			gsap.set(elements, { opacity: 0, scale: 0.82 });
+			introTweens.push(
+				gsap.to(elements, {
+					opacity: 1,
+					scale: 1,
+					duration: Math.max(0.05, activeSchedule.dynamic.duration / 1000),
+					stagger: activeSchedule.backgroundStagger,
+					delay: activeSchedule.backgroundDelay,
+					ease: activeSchedule.dynamic.gsapEase,
+					clearProps: 'opacity,scale'
+				})
+			);
+		};
+
+		// Masque immédiatement les objets si l'animation d'entrée est active, afin
+		// d'éviter tout flash avant le retrait du masque anti-flash de la page.
+		if (!reduce && !editor.active && computePageEntrySchedule(currentTheme || {}) && elements.length) {
+			gsap.set(elements, { opacity: 0, scale: 0.82 });
+		}
+
+		const onPageEnter = (event) => {
+			document.documentElement.dataset.cemEntered = '1';
+			playIntro(event?.detail?.schedule || null);
+		};
+
+		window.addEventListener('cem:page-enter', onPageEnter);
+		// PageView déclenche l'événement au montage ; ce délai sert de secours
+		// (page d'erreur sans PageView, par exemple).
+		const fallbackTimer = setTimeout(() => {
+			if (document.documentElement.dataset.cemEntered !== '1') playIntro();
+		}, 160);
+
 		return () => {
+			clearTimeout(fallbackTimer);
+			introTweens.forEach((tween) => tween?.kill());
+			introTweens = [];
+			window.removeEventListener('cem:page-enter', onPageEnter);
 			unsubscribe?.();
 			unsubscribe = null;
 		};

@@ -8,6 +8,7 @@
 		normalizeHexString,
 		parseHexInput
 	} from '$lib/edit/color.js';
+	import ChoiceSlider from './ChoiceSlider.svelte';
 
 	let {
 		label = '',
@@ -15,6 +16,8 @@
 		allowAuto = false,
 		fallback = '#16120f',
 		help = '',
+		palette = [],
+		showSource = true,
 		oninput = null
 	} = $props();
 
@@ -23,13 +26,22 @@
 	let popoverLeft = $state(16);
 	let popoverTop = $state(16);
 	let localHsla = $state(null);
+	let openedAt = 0;
+	let lastPaletteRef = '';
 
-	const resolved = $derived(String(value || '').trim() || fallback || '#16120f');
+	const rawValue = $derived(String(value || '').trim());
+	const isPalette = $derived(rawValue.startsWith('palette:'));
+	const paletteId = $derived(isPalette ? rawValue.slice(8).trim().toLowerCase() : '');
+	const paletteEntry = $derived(
+		isPalette ? palette.find((item) => String(item.id).toLowerCase() === paletteId) : null
+	);
+	const resolved = $derived(
+		isPalette ? paletteEntry?.value || fallback || '#16120f' : rawValue || fallback || '#16120f'
+	);
 	const hsla = $derived(localHsla ?? parseColorHsla(resolved, fallback));
 	const displayHex = $derived.by(() => {
-		const raw = String(value || '').trim();
-		if (!raw) return '';
-		const normalized = normalizeHexString(raw);
+		if (!rawValue) return '';
+		const normalized = normalizeHexString(resolved);
 		if (normalized) return normalized;
 		return hslaToHex(hsla);
 	});
@@ -42,6 +54,7 @@
 	];
 
 	function apply(next) {
+		if (String(next || '').startsWith('palette:')) lastPaletteRef = String(next);
 		if (oninput) oninput(next);
 		touch();
 	}
@@ -55,16 +68,17 @@
 		const offsetY = sheetRect?.top || 0;
 		const vw = window.innerWidth || 1024;
 		const vh = window.innerHeight || 768;
-		const width = 236;
-		const height = 238;
+		const width = 250;
+		const height = 360;
 		let left = rect ? rect.right - width : 16;
 		let top = rect ? rect.bottom + 8 : 16;
 		left = Math.max(12, Math.min(left, vw - width - 12));
-		if (top + height > vh - 12) top = Math.max(12, rect.top - height - 8);
+		if (top + height > vh - 12) top = Math.max(12, vh - height - 12);
 		// Le panneau est transformé (translateX) : position: fixed se réfère à lui.
 		popoverLeft = left - offsetX;
 		popoverTop = top - offsetY;
 		localHsla = parseColorHsla(resolved, fallback);
+		openedAt = performance.now();
 		open = true;
 	}
 
@@ -87,8 +101,8 @@
 		apply(hslaToHex(next));
 	}
 
-	function updateChannel(channel, rawValue) {
-		const next = normalizeHsla({ ...hsla, [channel]: Number(rawValue) });
+	function updateChannel(channel, rawValueInput) {
+		const next = normalizeHsla({ ...hsla, [channel]: Number(rawValueInput) });
 		localHsla = next;
 		apply(hslaToHex(next));
 	}
@@ -98,8 +112,32 @@
 		return Math.max(0, Math.min(100, ((v - channel.min) / (channel.max - channel.min)) * 100));
 	}
 
+	function switchSource(nextMode) {
+		if (nextMode === 'palette') {
+			if (isPalette) return;
+			const hasLast = palette.some((item) => `palette:${item.id}` === lastPaletteRef);
+			if (hasLast) {
+				apply(lastPaletteRef);
+				return;
+			}
+			const currentResolved = resolved.toLowerCase();
+			const matching = palette.find((item) => String(item.value || '').toLowerCase() === currentResolved);
+			if (matching) {
+				apply(`palette:${matching.id}`);
+				return;
+			}
+			const first = palette[0];
+			apply(first ? `palette:${first.id}` : resolved);
+		} else {
+			if (!isPalette) return;
+			lastPaletteRef = rawValue;
+			localHsla = parseColorHsla(resolved, fallback);
+			apply(hslaToHex(normalizeHsla(parseColorHsla(resolved, fallback))));
+		}
+	}
+
 	function swatchStyle() {
-		if (!value && allowAuto) {
+		if (!rawValue && allowAuto) {
 			return 'background: linear-gradient(135deg, #fff 45%, #ef4444 46%, #ef4444 54%, #fff 55%);';
 		}
 		return `background:${resolved};`;
@@ -116,7 +154,17 @@
 		const onKeyDown = (event) => {
 			if (event.key === 'Escape') closePopover();
 		};
-		const onViewport = () => closePopover();
+		const onViewport = (event) => {
+			if (event?.type === 'scroll') {
+				const target = event.target;
+				// Le défilement interne du popover (grille de palette) ne doit pas le fermer.
+				if (target instanceof Element && target.closest('.cem-color-popover')) return;
+				// Ignore les événements de scroll juste après l'ouverture (le temps que
+				// le défilement déclenché par le clic lui-même se termine).
+				if (performance.now() - openedAt < 300) return;
+			}
+			closePopover();
+		};
 		window.addEventListener('pointerdown', onPointerDown, true);
 		window.addEventListener('keydown', onKeyDown);
 		window.addEventListener('resize', onViewport);
@@ -138,7 +186,7 @@
 				<button
 					type="button"
 					class="cem-auto-btn"
-					class:active={!String(value || '').trim()}
+					class:active={!rawValue}
 					onclick={() => apply('')}
 				>
 					Auto
@@ -148,11 +196,12 @@
 				bind:this={trigger}
 				type="button"
 				class="cem-color-swatch"
+				class:is-palette={isPalette}
 				style={swatchStyle()}
 				data-cem-color-trigger
 				onclick={openPopover}
-				aria-label={`Ouvrir les réglages HSLA : ${label}`}
-				title="Régler la couleur (HSLA)"
+				aria-label={`Ouvrir les réglages de couleur : ${label}`}
+				title={isPalette ? `Couleur du thème : ${paletteEntry?.name || paletteId}` : 'Régler la couleur (HSLA)'}
 			></button>
 			<input
 				class="cem-color-hex"
@@ -181,40 +230,83 @@
 					<span aria-hidden="true">×</span>
 				</button>
 			</div>
-			<div class="cem-hsla-rows">
-				{#each channels as channel}
-					<label class="cem-hsla-row">
-						<span class="cem-hsla-letter">{channel.label}</span>
-						<input
-							class="cem-range cem-range-sm cem-hsla-range"
-							type="range"
-							min={channel.min}
-							max={channel.max}
-							step={channel.step}
-							value={hsla[channel.key]}
-							style={`--cem-range-fill:${channelPct(channel)}%`}
-							oninput={(event) => updateChannel(channel.key, event.currentTarget.value)}
-							aria-label={`${label} ${channel.label}`}
+
+			{#if showSource && palette.length > 0}
+				<ChoiceSlider
+					label="Source de la couleur"
+					value={isPalette ? 'palette' : 'custom'}
+					options={[
+						['palette', 'Couleur du thème'],
+						['custom', 'Personnalisée']
+					]}
+					compact
+					oninput={switchSource}
+				/>
+			{/if}
+
+			{#if isPalette && showSource}
+				<div class="cem-palette-picker">
+					{#if palette.length <= 6}
+						<ChoiceSlider
+							label="Couleur du thème"
+							value={rawValue}
+							options={palette.map((item) => [`palette:${item.id}`, item.name])}
+							compact
+							oninput={apply}
 						/>
-						<span class="cem-hsla-value">
-							{channel.key === 'a' ? Number(hsla.a).toFixed(2) : Math.round(hsla[channel.key])}{channel.unit}
-						</span>
+					{:else}
+						<div class="cem-palette-choice-grid">
+							{#each palette as item (item.id)}
+								<button
+									type="button"
+									class="cem-palette-choice"
+									class:active={rawValue === `palette:${item.id}`}
+									title={item.name}
+									onclick={() => apply(`palette:${item.id}`)}
+								>
+									<span class="cem-palette-dot" style={`background:${item.value}`}></span>
+									<span class="cem-palette-choice-name">{item.name}</span>
+								</button>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			{:else}
+				<div class="cem-hsla-rows">
+					{#each channels as channel}
+						<label class="cem-hsla-row">
+							<span class="cem-hsla-letter">{channel.label}</span>
+							<input
+								class="cem-range cem-range-sm cem-hsla-range"
+								type="range"
+								min={channel.min}
+								max={channel.max}
+								step={channel.step}
+								value={hsla[channel.key]}
+								style={`--cem-range-fill:${channelPct(channel)}%`}
+								oninput={(event) => updateChannel(channel.key, event.currentTarget.value)}
+								aria-label={`${label} ${channel.label}`}
+							/>
+							<span class="cem-hsla-value">
+								{channel.key === 'a' ? Number(hsla.a).toFixed(2) : Math.round(hsla[channel.key])}{channel.unit}
+							</span>
+						</label>
+					{/each}
+				</div>
+				<div class="cem-hsla-foot">
+					<label class="cem-hsla-hex-wrap">
+						<span>HEX</span>
+						<input
+							class="cem-color-hex"
+							type="text"
+							value={displayHex}
+							spellcheck="false"
+							oninput={onHexInput}
+							aria-label={`Hexadécimal ${label}`}
+						/>
 					</label>
-				{/each}
-			</div>
-			<div class="cem-hsla-foot">
-				<label class="cem-hsla-hex-wrap">
-					<span>HEX</span>
-					<input
-						class="cem-color-hex"
-						type="text"
-						value={displayHex}
-						spellcheck="false"
-						oninput={onHexInput}
-						aria-label={`Hexadécimal ${label}`}
-					/>
-				</label>
-			</div>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>

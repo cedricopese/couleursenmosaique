@@ -55,14 +55,31 @@ export const DEFAULT_SITE_DATA = {
 		page_title: 'Atelier de mosaïque'
 	},
 	theme: {
-		// Couleurs générales
-		text_color: '#000000',
-		background_color: '#ffffff',
-		heading_color: '',
+		// Palette de couleurs du thème (référencée par palette:<id>)
+		theme_colors: [
+			{ id: 'text', name: 'Texte', value: '#000000' },
+			{ id: 'background', name: 'Fond', value: '#ffffff' },
+			{ id: 'heading', name: 'Titres', value: '#000000' },
+			{ id: 'link', name: 'Liens', value: '#000000' },
+			{ id: 'button', name: 'Bouton', value: '#32373c' },
+			{ id: 'button-text', name: 'Texte bouton', value: '#ffffff' },
+			{ id: 'hover', name: 'Survol', value: '#ffa500' },
+			{ id: 'logo-hover', name: 'Logo survol', value: '#96f021' },
+			{ id: 'input-bg', name: 'Fond champs', value: '#ffffff' },
+			{ id: 'input-border', name: 'Bordure champs', value: '#eeeeee' },
+			{ id: 'input-text', name: 'Texte champs', value: '#777777' },
+			{ id: 'scrollbar', name: 'Scrollbar', value: '#32373c' },
+			{ id: 'halo-base', name: 'Halo Mosaic — base', value: '#14110e' },
+			{ id: 'halo-metal', name: 'Halo Mosaic — métal', value: '#e8ebf1' }
+		],
+		// Couleurs générales (références à la palette ou couleur personnalisée)
+		text_color: 'palette:text',
+		background_color: 'palette:background',
+		heading_color: 'palette:heading',
 		paragraph_color: '',
-		link_color: '',
+		link_color: 'palette:link',
 		link_hover_color: '',
-		link_underline: '#000000',
+		link_underline: 'palette:link',
 		footer_bg: '',
 		footer_color: '',
 		form_bg: '',
@@ -83,7 +100,7 @@ export const DEFAULT_SITE_DATA = {
 		header_text_color: '',
 		logo_font_size: 0,
 		logo_weight: 800,
-		logo_hover_color: 'rgba(150, 240, 33, 1.0)',
+		logo_hover_color: 'palette:logo-hover',
 		menu_width: 0,
 		menu_gap: 0,
 		menu_font_size: 0,
@@ -116,13 +133,13 @@ export const DEFAULT_SITE_DATA = {
 		paragraph_weight: 400,
 		footer_font_size: 0,
 		// Boutons, images, formulaires
-		button_bg: '#32373c',
-		button_color: '#ffffff',
-		button_hover_bg: 'orange',
-		button_hover_color: '#ffffff',
+		button_bg: 'palette:button',
+		button_color: 'palette:button-text',
+		button_hover_bg: 'palette:hover',
+		button_hover_color: 'palette:button-text',
 		button_border_width: 0,
-		button_border_color: '#32373c',
-		button_hover_border_color: 'orange',
+		button_border_color: 'palette:button',
+		button_hover_border_color: 'palette:hover',
 		button_transition: 250,
 		button_transition_easing: 'ease',
 		button_font_size: 0,
@@ -130,9 +147,9 @@ export const DEFAULT_SITE_DATA = {
 		button_padding_y: 0,
 		radius: '8px',
 		image_radius: 0,
-		input_bg: '#ffffff',
-		input_border_color: '#eeeeee',
-		input_text_color: '#777777',
+		input_bg: 'palette:input-bg',
+		input_border_color: 'palette:input-border',
+		input_text_color: 'palette:input-text',
 		// Objets décoratifs et parallaxe
 		objects_opacity: 1,
 		objects_scale: 1,
@@ -146,7 +163,97 @@ export const DEFAULT_SITE_DATA = {
 		rolly_touch_multiplier: 1.7,
 		scrollbar_width: 12,
 		scrollbar_hover_width: 20,
-		scrollbar_color: '#32373c'
+		scrollbar_color: 'palette:scrollbar',
+		// Dynamiques d'animations (durée, délai, stagger, easing)
+		motion_dynamics: [
+			{ id: 'fluid', name: 'Fluide', duration: 650, delay: 0, stagger: 110, easing: 'fluid' },
+			{ id: 'soft', name: 'Doux', duration: 480, delay: 0, stagger: 80, easing: 'soft' },
+			{ id: 'natural', name: 'Naturel', duration: 560, delay: 40, stagger: 95, easing: 'natural' },
+			{ id: 'stop', name: 'Stop motion', duration: 720, delay: 0, stagger: 140, easing: 'stop6' }
+		],
+		// États normal / survol des éléments (menu, titres, paragraphes, liens, boutons)
+		element_states: {
+			menu: {
+				normal: { animation_enabled: true, dynamic: 'fluid', color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 },
+				hover: { color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 }
+			},
+			heading: {
+				normal: { animation_enabled: true, dynamic: 'fluid', color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 },
+				hover: { color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 }
+			},
+			paragraph: {
+				normal: { animation_enabled: true, dynamic: 'fluid', color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 },
+				hover: { color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 }
+			},
+			link: {
+				normal: { animation_enabled: true, dynamic: 'fluid', color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 },
+				hover: { color: '', background: '', translate_x: 0, translate_y: 0, scale: 1, rotate: 0, opacity: 1, letter_spacing: 0 }
+			}
+		},
+		// Animation d'entrée de page
+		page_animation: {
+			enabled: true,
+			dynamic: 'fluid',
+			header_duration: 900,
+			header_stagger: 140,
+			background_delay: 180,
+			background_stagger: 90
+		},
+		// Animation du logo au survol / automatique
+		logo_animation: {
+			hover_enabled: true,
+			dynamic: 'fluid',
+			colors_per_letter: 4,
+			harmony: 'analogous',
+			rotation_amplitude: 24,
+			vertical_amplitude: 10,
+			base_color: 'palette:logo-hover',
+			auto_enabled: false,
+			auto_mode: 'regular',
+			auto_interval: 6,
+			auto_interval_min: 3,
+			auto_interval_max: 10
+		},
+		// Effet Halo Mosaic (svelte-bits HoloMosaic) au survol des images
+		image_halo: {
+			enabled: true,
+			blend_mode: 'overlay',
+			preset: 'chrome',
+			color: 'palette:halo-base',
+			metal_color: 'palette:halo-metal',
+			spectrum: 'full',
+			tile_size: 1,
+			gap: 0.08,
+			roundness: 0.15,
+			bevel: 0.35,
+			rotation: 0,
+			scatter: 0.3,
+			tilt: 0.35,
+			swirl: 1,
+			ripple: 0.6,
+			bands: 1.3,
+			softness: 0.5,
+			intensity: 1.25,
+			saturation: 0.1,
+			glitter: 0.85,
+			sheen: 0.8,
+			grain: 0.08,
+			speed: 0.5,
+			variation: 0,
+			filter: 'none',
+			filter_size: 1,
+			fade: 0,
+			opacity: 0.9,
+			intro: true,
+			mouse_interaction: true,
+			mouse_strength: 1,
+			mouse_radius: 0.25,
+			flip_on_click: true,
+			light_mode: false,
+			paused: false,
+			dpr: 1.5,
+			fade_duration: 350
+		}
 	},
 	navigation: [
 		{ label: 'Atelier', href: '/atelier' },
@@ -160,8 +267,37 @@ export const DEFAULT_SITE_DATA = {
 		note:
 			'Réservation préalable les matins en semaine de 9h30 à 12h et les samedis. Maximum 5 personnes par atelier.',
 		max_participants: 5
+	},
+	seo: {
+		site_name: 'Couleurs En Mosaïque',
+		title_template: '%s — Couleurs En Mosaïque',
+		default_title: 'Couleurs En Mosaïque — Atelier de mosaïque sur Lille',
+		description:
+			'Couleurs En Mosaïque, atelier de mosaïque à La Madeleine près de Lille : cours et stages adultes et enfants à partir de 7 ans, créations et objets décoratifs en mosaïque par Florence Sagnard.',
+		keywords:
+			'mosaïque Lille, cours mosaïque Lille, atelier mosaïque, stage mosaïque, La Madeleine, Florence Sagnard, Couleurs En Mosaïque',
+		canonical_base: 'https://couleursenmosaique.fr',
+		og_image: '/images/atelier-mosaique-1.jpg',
+		twitter_handle: '',
+		robots_index: true,
+		google_verification: '',
+		bing_verification: '',
+		gtm_id: 'GTM-5JXK2DRN',
+		theme_color: 'palette:background',
+		business_type: 'LocalBusiness',
+		price_range: '28 €',
+		street_address: '103 rue Pasteur',
+		postal_code: '59110',
+		city: 'La Madeleine',
+		region: 'Hauts-de-France',
+		country: 'FR',
+		opening_hours: 'Mo-Sa 09:30-12:00',
+		same_as: '',
+		locale: 'fr_FR',
+		author: 'Florence Sagnard'
 	}
 };
+
 
 export const PAGES = [
 	{

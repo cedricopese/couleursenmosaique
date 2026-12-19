@@ -78,6 +78,31 @@ const AUTO_PX_VARS = {
 	scrollbar_hover_width: '--cem-scrollbar-hover-width'
 };
 
+export const ELEMENT_STATE_TYPES = ['menu', 'heading', 'paragraph', 'link'];
+export const DYNAMIC_EASING_CSS = {
+	fluid: 'cubic-bezier(0.16, 1, 0.3, 1)',
+	soft: 'cubic-bezier(0.65, 0, 0.35, 1)',
+	natural: 'cubic-bezier(0.33, 1, 0.68, 1)',
+	linear: 'linear',
+	stop3: 'steps(3, end)',
+	stop6: 'steps(6, end)',
+	stop12: 'steps(12, end)'
+};
+export const DYNAMIC_EASING_GSAP = {
+	fluid: 'expo.out',
+	soft: 'power2.inOut',
+	natural: 'power3.out',
+	linear: 'none'
+};
+export const HARMONY_MODES = [
+	['analogous', 'Analogues'],
+	['complementary', 'Complémentaires'],
+	['split', 'Complémentaires divisées'],
+	['triadic', 'Triadiques'],
+	['tetradic', 'Tétradiques'],
+	['square', 'Carrées']
+];
+
 const ALL_THEME_VARS = [
 	...Object.values(COLOR_VARS),
 	...Object.values(AUTO_PX_VARS),
@@ -106,8 +131,54 @@ const ALL_THEME_VARS = [
 	'--cem-font-accent',
 	'--cem-button-border-width',
 	'--cem-button-transition',
-	'--cem-button-transition-easing'
+	'--cem-button-transition-easing',
+	...ELEMENT_STATE_TYPES.flatMap((type) => [
+		`--cem-anim-${type}-duration`,
+		`--cem-anim-${type}-delay`,
+		`--cem-anim-${type}-stagger`,
+		`--cem-anim-${type}-easing`,
+		...['normal', 'hover'].flatMap((state) =>
+			['tx', 'ty', 'scale', 'rotate', 'opacity', 'ls', 'color', 'bg'].map(
+				(prop) => `--cem-state-${type}-${state}-${prop}`
+			)
+		)
+	])
 ];
+
+export function resolveColorValue(theme, value, fallback = '') {
+	const raw = String(value ?? '').trim();
+	if (!raw) return fallback || '';
+	if (raw.startsWith('palette:')) {
+		const id = raw.slice(8).trim().toLowerCase();
+		const colors = Array.isArray(theme?.theme_colors) ? theme.theme_colors : [];
+		const entry = colors.find((item) => String(item.id).toLowerCase() === id);
+		return entry?.value || fallback || '';
+	}
+	return raw;
+}
+
+export function resolveDynamic(theme, id) {
+	const dynamics = Array.isArray(theme?.motion_dynamics) && theme.motion_dynamics.length
+		? theme.motion_dynamics
+		: [{ id: 'fluid', name: 'Fluide', duration: 650, delay: 0, stagger: 110, easing: 'fluid' }];
+	const dyn = dynamics.find((item) => item.id === id) || dynamics[0];
+	const easing = DYNAMIC_EASING_CSS[dyn.easing] ? dyn.easing : 'fluid';
+	return {
+		id: dyn.id,
+		name: dyn.name || dyn.id,
+		duration: Math.max(0, Number(dyn.duration) || 0),
+		delay: Math.max(0, Number(dyn.delay) || 0),
+		stagger: Math.max(0, Number(dyn.stagger) || 0),
+		easing,
+		easingCss: DYNAMIC_EASING_CSS[easing],
+		gsapEase:
+			DYNAMIC_EASING_GSAP[easing] ||
+			((p) => {
+				const steps = Number(String(easing).replace(/\D+/g, '')) || 6;
+				return Math.floor(p * steps) / steps;
+			})
+	};
+}
 
 function fontFamilyName(value, fallback = 'Poppins') {
 	const raw = String(value || '').trim();
@@ -134,6 +205,47 @@ function textAlignValue(value, fallback = 'left') {
 	return fallback;
 }
 
+export const HEADER_INTRO_SELECTOR =
+	'.site-logo, .site-description, .site-address, .site-phone, .site-menu > li';
+export const HEADER_INTRO_SCOPED_SELECTOR = HEADER_INTRO_SELECTOR.split(',')
+	.map((part) => `.cem-site header ${part.trim()}`)
+	.join(', ');
+
+function numberOr(value, fallback) {
+	const num = Number(value);
+	return Number.isFinite(num) ? num : fallback;
+}
+
+/**
+ * Calcule le planning complet de l'animation d'entrée de page :
+ * header (lent, séquentiel) → contenu (séquentiel) → objets de fond.
+ */
+export function computePageEntrySchedule(theme = {}) {
+	const pa = theme.page_animation || {};
+	if (pa.enabled === false) return null;
+	const dynamic = resolveDynamic(theme, pa.dynamic);
+	const headerDuration = Math.max(0.05, numberOr(pa.header_duration, 900) / 1000);
+	const headerStagger = Math.max(0, numberOr(pa.header_stagger, 140) / 1000);
+	let headerCount = 0;
+	if (typeof document !== 'undefined') {
+		headerCount = document.querySelectorAll(HEADER_INTRO_SCOPED_SELECTOR).length;
+	}
+	if (!headerCount) headerCount = 8;
+	const contentDelay = headerDuration + Math.max(0, headerCount - 1) * headerStagger + dynamic.delay / 1000;
+	const backgroundDelay =
+		contentDelay + Math.max(0, numberOr(pa.background_delay, 180) / 1000);
+	const backgroundStagger = Math.max(0, numberOr(pa.background_stagger, 90) / 1000);
+	return {
+		dynamic,
+		headerDuration,
+		headerStagger,
+		headerCount,
+		contentDelay,
+		backgroundDelay,
+		backgroundStagger
+	};
+}
+
 export function buildThemeVars(theme = {}) {
 	const vars = {};
 	const set = (name, value) => {
@@ -141,8 +253,8 @@ export function buildThemeVars(theme = {}) {
 	};
 
 	for (const [key, cssVar] of Object.entries(COLOR_VARS)) {
-		const value = String(theme[key] ?? '').trim();
-		if (value) set(cssVar, value);
+		const resolved = resolveColorValue(theme, theme[key], '');
+		if (resolved) set(cssVar, resolved);
 	}
 
 	for (const [key, cssVar] of Object.entries(AUTO_PX_VARS)) {
@@ -222,6 +334,35 @@ export function buildThemeVars(theme = {}) {
 		set('--cem-button-transition', `${buttonTransition}ms`);
 	}
 	set('--cem-button-transition-easing', theme.button_transition_easing || 'ease');
+
+	// États normal / survol et dynamiques par type d'élément
+	for (const type of ELEMENT_STATE_TYPES) {
+		const stateConfig = theme.element_states?.[type] || {};
+		const normal = stateConfig.normal || {};
+		const hover = stateConfig.hover || {};
+		const dyn = resolveDynamic(theme, normal.dynamic);
+		const enabled = normal.animation_enabled !== false;
+		set(`--cem-anim-${type}-duration`, `${enabled ? dyn.duration : 0}ms`);
+		set(`--cem-anim-${type}-delay`, `${enabled ? dyn.delay : 0}ms`);
+		set(`--cem-anim-${type}-stagger`, `${enabled ? dyn.stagger : 0}ms`);
+		set(`--cem-anim-${type}-easing`, enabled ? dyn.easingCss : 'linear');
+		for (const [stateName, state] of [
+			['normal', normal],
+			['hover', hover]
+		]) {
+			set(`--cem-state-${type}-${stateName}-tx`, `${Number(state.translate_x) || 0}px`);
+			set(`--cem-state-${type}-${stateName}-ty`, `${Number(state.translate_y) || 0}px`);
+			set(`--cem-state-${type}-${stateName}-scale`, Number(state.scale ?? 1) || 1);
+			set(`--cem-state-${type}-${stateName}-rotate`, `${Number(state.rotate) || 0}deg`);
+			set(`--cem-state-${type}-${stateName}-opacity`, Number(state.opacity ?? 1));
+			const ls = Number(state.letter_spacing) || 0;
+			if (ls !== 0) set(`--cem-state-${type}-${stateName}-ls`, `${ls}px`);
+			const color = resolveColorValue(theme, state.color, '');
+			if (color) set(`--cem-state-${type}-${stateName}-color`, color);
+			const bg = resolveColorValue(theme, state.background, '');
+			if (bg) set(`--cem-state-${type}-${stateName}-bg`, bg);
+		}
+	}
 
 	return vars;
 }

@@ -17,8 +17,9 @@ const config = {
 				'img-src': ['self', 'data:', 'blob:', 'https:'],
 				'style-src': ['self', 'unsafe-inline'],
 				'font-src': ['self', 'data:'],
-				'script-src': ['self', 'unsafe-inline'],
+				'script-src': ['self', 'unsafe-inline', 'https://www.googletagmanager.com'],
 				'connect-src': ['self', 'https:'],
+				'frame-src': ['self', 'https://www.googletagmanager.com'],
 				'frame-ancestors': ['none'],
 				'base-uri': ['self'],
 				'form-action': ['self']

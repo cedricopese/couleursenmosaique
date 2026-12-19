@@ -1,4 +1,4 @@
-# Couleurs En Mosaïque — site & administration
+# Couleurs En Mosaïque - site & administration
 
 Nouvelle version du site **Couleurs En Mosaïque** (atelier de mosaïque sur Lille par Florence Sagnard), développée avec la même philosophie que le site Mosamaritano : SvelteKit + Tailwind + PocketBase, contenus éditables en place et administration légère.
 
@@ -21,7 +21,7 @@ Prérequis : Node.js 22+ et le binaire PocketBase 0.35 (présent dans `.pb/pocke
 
 ```powershell
 npm install
-# Éventuellement : copier .env.example vers .env et adapter les valeurs
+# éventuellement : copier .env.example vers .env et adapter les valeurs
 .pb\pocketbase.exe serve --http=127.0.0.1:8090 --dir=./.pb/pb_data_local
 npm run dev
 ```
@@ -50,14 +50,15 @@ Variables `.env` (voir `.env.example`) :
 
 Le schéma et les contenus sont versionnés dans `scripts/` :
 
-- `scripts/pb-schema.mjs` — collections, règles et index
-- `scripts/pb-seed.mjs` — pages, réglages, médiathèque
-- `scripts/content-data.mjs` — contenus par défaut du site (atelier, cours & stages, contact, réservation, Florence Sagnard)
+- `scripts/pb-schema.mjs` - collections, règles et index
+- `scripts/pb-seed.mjs` - pages, réglages, médiathèque
+- `scripts/content-data.mjs` - contenus et thème par défaut du site
 
 Collections :
 
-- `pages` : `published` / `draft` (JSON structuré en blocs), `slug`, `title`
-- `site_data` : réglages `identity`, `theme`, `navigation`, `reservation` avec `published` / `draft`
+- `pages` : `published` / `draft` (JSON structuré en blocs + `seo` optionnel par page), `slug`, `title`
+- `site_data` : réglages `identity`, `theme`, `navigation`, `reservation`, `seo` avec `published` / `draft`
+- `site_themes` : thèmes visuels enregistrés depuis l'onglet **Thèmes**
 - `media` : médiathèque (images existantes + téléversements)
 - `contact_messages` : messages du formulaire de contact
 - `appointments` : rendez-vous de cours (demandes du site + créés/modifiés dans l'admin)
@@ -72,47 +73,84 @@ Toutes les collections sont verrouillées (règles superuser) ; le site passe pa
    - les textes (titre, titres de section, paragraphes, FAQ, listes, navigation, pied de page…) deviennent éditables en cliquant dessus ;
    - les images ont un bouton **« Remplacer l'image »** ouvrant la médiathèque (téléversement possible) ;
    - les boutons permettent d'ajouter/supprimer des paragraphes, questions, éléments, images, sous-sections et blocs entiers, ou de réordonner les blocs ;
-   - **« Réglages »** ouvre un popover latéral rétractable (poignée verticale « Paramètres du site » en haut à gauche, glisser vers la droite pour refermer, sans flou d’arrière-plan) :
-     - **Thèmes** (premier onglet) : enregistrer tous les réglages visuels actuels sous un nom, appliquer un thème enregistré ou revenir au thème par défaut, supprimer un thème ;
+   - **« Réglages »** ouvre un popover latéral rétractable (poignée verticale « Paramètres du site », glisser pour ouvrir/fermer, sans flou d'arrière-plan) :
+     - **Thèmes** : enregistrer tous les réglages visuels actuels sous un nom, appliquer un thème enregistré ou revenir au thème par défaut, supprimer un thème ;
      - **Identité** : logo, accroche, auteure, adresse, téléphone, e-mail, pied de page ;
      - **Navigation** : libellés, liens, ordre, ajout/suppression de liens et création de la page correspondante ;
-     - **Pages** : création d’une nouvelle page (titre + slug, ajout automatique au menu) et ouverture de n’importe quelle page pour l’éditer ;
-     - **Thème & mise en page** : tous les paramètres numériques et les listes de moins de 7 choix sont des sliders fins sans bordure (largeurs du site et de l’en-tête, marges, menu, typographie, boutons, images, objets, Rolly…), séparés par des lignes claires ; les couleurs s’éditent via un popover HSLA (H, S, L, A) au clic sur la pastille, avec un petit champ hexadécimal ; les boutons ont leurs états normal et survol + transition ; les polices se choisissent parmi Google Fonts, Fontshare et les polices système (téléchargement et application en local au clic, préchargement dans le head) ; la poignée de scroll a des coins droits, s’élargit au survol avec une transition douce, largeur/couleur paramétrables ;
+     - **Pages** : création d'une nouvelle page, ouverture de n'importe quelle page, et champs SEO propres à la page en cours d'édition (titre SEO, description meta, image de partage, indexation) ;
+     - **Thème & mise en page** : largeurs, marges, en-tête, menu, couleurs, typographie, boutons (états normal/survol + transition), images, objets et Rolly. Les nombres et listes de moins de 7 choix sont des sliders fins ; les couleurs s'éditent via un popover HSLA avec champ hexadécimal ;
+     - **Animations** : états normal/survol des éléments (menu, titres, paragraphes, liens), dynamiques d'animation (durée, délai, stagger, easing fluide ou stop motion), entrée de page complète, animation du logo et effet Halo Mosaic sur les images ;
+     - **SEO** : balises meta, Open Graph / Twitter, JSON-LD LocalBusiness, vérifications Google/Bing, Google Tag Manager, robots et sitemap ;
      - **Réservation** : textes et capacité maximale par atelier.
-   - **Polices locales** : les polices choisies sont téléchargées dans `data/fonts/` puis servies par `/fonts/[dossier]/[fichier]` (aucun appel direct du navigateur à Google Fonts/Fontshare en production). Penser à conserver le dossier `data/fonts/` lors du déploiement ou à laisser le serveur les télécharger au premier chargement.
-   - **« Enregistrer »** sauvegarde un brouillon dans PocketBase (les visiteurs ne le voient pas) ;
-   - **« Publier »** copie le brouillon dans la version publiée ;
-   - **« Quitter »** revient à la version publiée.
+   - **Enregistrer** sauvegarde un brouillon dans PocketBase (les visiteurs ne le voient pas) ;
+   - **Publier** copie le brouillon dans la version publiée (page et réglages du site) ;
+   - **Quitter** revient à la version publiée.
 
 Les brouillons sont conservés par page et par clé de réglage ; le site public lit toujours la version publiée.
 
+### Palette de couleurs du thème
+
+Toutes les couleurs du site (fond, textes, en-tête, menu, boutons, champs, scrollbar, couleurs des états de survol, couleurs du logo, de l'effet Halo Mosaic et `theme-color`) peuvent pointer vers une couleur de la **palette du thème** (`palette:id`) ou utiliser une couleur HSLA personnalisée. La palette par défaut contient 14 couleurs ; dans **Thème & mise en page › Couleurs**, on peut ajouter, renommer, modifier ou supprimer les couleurs personnalisées. Modifier une couleur de la palette met à jour en direct tous les réglages liés.
+
+### Dynamiques et états de survol
+
+- Les **dynamiques** définissent durée, délai, stagger et courbe (Fluide, Doux, Naturel, Linéaire, Stop motion 6 / 12). Elles sont créées/supprimées dans **Animations › Dynamiques**.
+- Chaque type d'élément (**Menu**, **Titres**, **Paragraphes**, **Liens**) possède un état **Normal** et un état **Survol** : couleurs, fond, déplacement X/Y, échelle, rotation, opacité, interlettrage. La dynamique choisie sur l'état Normal pilote la transition vers le survol et le retour ; désactiver l'animation rend la transition instantanée. Le stagger s'applique aux liens du menu.
+- Les **boutons** conservent leurs réglages dédiés dans **Thème & mise en page › Boutons** (couleurs normal/survol, bordure, arrondi, transition).
+
+### Animation d'entrée de page
+
+Séquence complète : l'en-tête apparaît lentement élément par élément, puis tous les éléments du contenu se dévoilent séquentiellement, pendant que les objets mosaïques du fond arrivent presque simultanément avec le contenu (léger délai configurable). Un masque anti-flash et la désactivation des transitions CSS pendant l'entrée évitent tout clignotement. La séquence est rejouée lors des navigations internes et entièrement désactivée avec `prefers-reduced-motion: reduce`.
+
+### Animation du logo
+
+Le logo est découpé en lettres (en mode public). Au survol, ou automatiquement (intervalle régulier ou irrégulier aléatoire), chaque lettre clignote avec plusieurs couleurs harmoniques (2 à 12 par lettre) et tourne aléatoirement autour de son centre avec un déplacement vertical aléatoire. Modes harmoniques disponibles : Analogues, Complémentaires, Complémentaires divisées, Triadiques, Tétradiques, Carrées. La dynamique choisie (durée, délai, stagger entre lettres, easing fluide ou stop motion) s'applique à chaque lettre.
+
+### Effet Halo Mosaic sur les images
+
+Au survol d'une image (hors mode édition), un canvas WebGL **HoloMosaic** (inspiré du composant Sveltbits `HoloMosaic`) apparaît en fondu avec le mode de fusion choisi (`overlay`, `screen`, `multiply`, etc. — 16 modes). Tous les paramètres sont réglables dans **Animations › Images** : préréglages (Chrome, Prism, Gold, Opal, Glacier, Shatter), couleurs (liées à la palette), spectre, filtre, taille des tuiles, joints, arrondi, biseau, rotation, dispersion, inclinaison, tourbillon, ondulations, bandes, douceur, intensité, saturation, scintillement, reflet, grain, vitesse, variation, fondu, opacité, durée du fondu, DPR, intro, interactions souris et vague au clic. Le canvas n'est monté qu'au premier survol puis libéré après le fondu.
+
+### SEO et référencement
+
+- Balises `<title>`, description, mots-clés, robots, canonical, Open Graph et Twitter générées côté serveur par page.
+- Données structurées **JSON-LD** (`LocalBusiness` / `Organization` + `WebSite`) : nom, adresse, téléphone, e-mail, horaires, fourchette de prix, fondatrice, profils `sameAs`.
+- Options d'administration : modèle de titre, titre/description par défaut, URL canonique, image de partage, indexation, vérification Google Search Console et Bing, Google Tag Manager, `theme-color`.
+- SEO par page : titre, description, image de partage et indexation (les pages `noindex` sont exclues du sitemap).
+- Routes générées automatiquement : `/sitemap.xml` et `/robots.txt` (admin, auth et API exclus de l'indexation).
+- La politique CSP autorise Google Tag Manager lorsque celui-ci est configuré.
+
 ### Créer une page
 
-- Onglet **Pages** : saisir un titre (le slug est proposé automatiquement), cocher « Ajouter automatiquement un lien dans le menu » puis cliquer sur **« Créer la page et l’ouvrir »**. La page est créée dans PocketBase avec son titre (affiché en H1), ajoutée au menu et ouverte directement en mode édition pour ajouter des blocs.
-- Ou flux **Navigation** : ajouter un lien interne (ex. `/nouvelle-page`), puis cliquer sur **« Créer la page »** à côté de ce lien. La page est créée avec le libellé du lien comme titre et s’ouvre en édition.
-- N’oubliez pas de cliquer sur **« Publier »** pour rendre la page et le lien de menu visibles publiquement.
+- Onglet **Pages** : saisir un titre (le slug est proposé automatiquement), cocher « Ajouter automatiquement un lien dans le menu » puis cliquer sur **« Créer la page et l'ouvrir »**. La page est créée dans PocketBase avec son titre (affiché en H1), ajoutée au menu et ouverte directement en mode édition pour ajouter des blocs.
+- Ou flux **Navigation** : ajouter un lien interne (ex. `/nouvelle-page`), puis cliquer sur **« Créer la page »** à côté de ce lien.
+- N'oubliez pas de cliquer sur **« Publier »** pour rendre la page et le lien de menu visibles publiquement.
+
+### Polices locales
+
+Les polices choisies (Google Fonts, Fontshare, polices système) sont téléchargées dans `data/fonts/` puis servies par `/fonts/[dossier]/[fichier]` et préchargées dans le `<head>` (aucun appel direct du navigateur à Google Fonts/Fontshare en production). Penser à conserver le dossier `data/fonts/` lors du déploiement.
 
 ## Rendez-vous de cours et formulaire de contact
 
 - Le formulaire de la page **Contact** propose les objets « Réserver un cours », « Demande d'informations », « Autre ».
-- Quand l'objet est **« Réserver un cours »**, des champs date, créneau, cours et nombre de personnes apparaissent ; l'envoi crée un message et un **rendez-vous en attente** dans PocketBase.
+- Quand l'objet est « Réserver un cours », des champs date, créneau, cours et nombre de personnes apparaissent ; l'envoi crée un message et un **rendez-vous en attente** dans PocketBase.
 - La page **/reservation** (bouton « Réserver » de Cours & Stages) propose un formulaire de réservation dédié.
 - Capacité contrôlée côté serveur : maximum `reservation.max_participants` (5 par défaut) par date et créneau.
-- L'administration `/admin` est volontairement limitée au **gestionnaire de rendez-vous** : tableau de bord, filtres/recherche, création, modification, changement de statut (en attente, confirmé, terminé, annulé), suppression, notes internes. Les rendez-vous sont aussi consultables dans PocketBase.
+- L'administration `/admin` est volontairement limitée au **gestionnaire de rendez-vous** : tableau de bord, filtres/recherche, création, modification, changement de statut (en attente, confirmé, terminé, annulé), suppression, notes internes.
 
 ## Scroll Rolly, GSAP et parallaxe
 
 - Le scroll du site est géré par **Rolly.js** en mode virtuel (`src/lib/actions/rolly.js`, `src/lib/scroll/rolly-store.js`).
-- Les quatre objets de mosaïque en fond (`BackgroundObjects.svelte`) sont animés avec **GSAP** en fonction de la position de scroll Rolly : chaque objet a une vitesse de parallaxe propre (éditable dans Réglages → Thème & parallaxe), ce qui crée le décalage entre le contenu et les objets.
-- GSAP sert également aux animations d'entrée de l'en-tête et aux révélations au scroll (`src/lib/scroll/motion.js`).
-- `prefers-reduced-motion` est respecté (retour au scroll natif).
-- Le rendu reprend les CSS historiques du site (portés dans `src/legacy.css`) pour conserver trait pour trait l'apparence d'origine, tout en ajoutant les composants Tailwind pour l'admin et l'éditeur.
+- **Aucun décalage de contenu** : la largeur de la barre de défilement native est mesurée avant l'activation de Rolly puis réservée à droite de la scène virtuelle et des objets de fond. La barre Rolly (carrée, paramétrable, qui s'élargit au survol) reste cliquable au bord de la fenêtre, dans cette même largeur.
+- Les quatre objets de mosaïque en fond (`BackgroundObjects.svelte`) sont animés avec **GSAP** en fonction de la position de scroll Rolly ; chacun a une vitesse de parallaxe propre.
+- GSAP gère l'animation d'entrée complète (en-tête, contenu, objets de fond), les révélations et l'animation des lettres du logo.
+- `prefers-reduced-motion` est respecté (scroll natif, animations désactivées).
+- Le rendu reprend les CSS historiques du site (`src/lib/styles/legacy.css`) pour conserver l'apparence d'origine, complétées par les composants Tailwind pour l'admin et l'éditeur.
 
 ## Scripts utiles
 
 ```bash
 npm run dev          # serveur de développement (port 5200)
-npm run build        # build production (adapter-node → build/)
+npm run build        # build production (adapter-node -> build/)
 npm run preview      # prévisualisation du build
 npm run check        # vérification Svelte
 npm run pb:schema    # schéma PocketBase
@@ -123,7 +161,7 @@ npm run pb:seed      # contenus initiaux
 
 Le dossier `deploy/` contient des exemples de fichiers `.htaccess` pour une application Node Passenger + PocketBase monté sur `/pb`, sur le modèle de Mosamaritano :
 
-- application site : `build/`, `server.cjs`, `.env`, `node_modules`, `package.json` ;
+- application site : `build/`, `server.cjs`, `.env`, `node_modules`, `package.json`, `data/fonts/` ;
 - PocketBase isolé sur `/pb` avec accès superuser restreint au serveur ;
 - redémarrage Passenger via `touch tmp/restart.txt`.
 
