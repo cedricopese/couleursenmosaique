@@ -120,6 +120,24 @@ export function initLinkFx({ getTheme, canPreview }) {
 
 	const states = new WeakMap();
 	const activeButtons = new WeakSet();
+	const activeThumbs = new WeakSet();
+
+	function findScrollThumb(target) {
+		return target instanceof Element ? target.closest('.rolly-scroll-bar-thumb') : null;
+	}
+
+	function enterThumb(thumb) {
+		if (!canPreview() || activeThumbs.has(thumb)) return;
+		activeThumbs.add(thumb);
+		// La poignée de scroll prend une nouvelle couleur aléatoire (harmonie du logo)
+		// à chaque survol, via la variable CSS utilisée par son fond.
+		thumb.style.setProperty('--cem-scrollbar-color', randomHarmonyColorForTheme(getTheme() || {}));
+	}
+
+	function leaveThumb(thumb) {
+		// La couleur reste posée pour le prochain survol (elle sera remplacée).
+		activeThumbs.delete(thumb);
+	}
 
 	function enterButton(button) {
 		if (!canPreview() || activeButtons.has(button)) return;
@@ -292,6 +310,12 @@ export function initLinkFx({ getTheme, canPreview }) {
 	}
 
 	function onPointerOver(event) {
+		const thumb = findScrollThumb(event.target);
+		if (thumb) {
+			if (event.relatedTarget && thumb.contains(event.relatedTarget)) return;
+			enterThumb(thumb);
+			return;
+		}
 		const button = findButton(event.target);
 		if (button) {
 			if (event.relatedTarget && button.contains(event.relatedTarget)) return;
@@ -305,6 +329,12 @@ export function initLinkFx({ getTheme, canPreview }) {
 	}
 
 	function onPointerOut(event) {
+		const thumb = findScrollThumb(event.target);
+		if (thumb) {
+			if (event.relatedTarget && thumb.contains(event.relatedTarget)) return;
+			leaveThumb(thumb);
+			return;
+		}
 		const button = findButton(event.target);
 		if (button) {
 			if (event.relatedTarget && button.contains(event.relatedTarget)) return;
@@ -341,6 +371,10 @@ export function initLinkFx({ getTheme, canPreview }) {
 			) {
 				clearButtonHover(button);
 			}
+		}
+		for (const thumb of document.querySelectorAll('.rolly-scroll-bar-thumb')) {
+			activeThumbs.delete(thumb);
+			thumb.style.removeProperty('--cem-scrollbar-color');
 		}
 	};
 }

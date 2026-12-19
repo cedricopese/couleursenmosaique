@@ -144,7 +144,23 @@ body {
 	background: var(--cem-scrollbar-color, #32373c);
 	border-radius: 0;
 	cursor: pointer;
-	transition: width 0.35s cubic-bezier(0.5, 0, 0.2, 1), background-color 0.25s ease;
+	/* La hauteur de la poignée (calculée par Rolly selon la longueur de la page)
+	   est animée lors des changements de page ou de redimensionnement. */
+	transition:
+		width 0.35s cubic-bezier(0.5, 0, 0.2, 1),
+		height 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+		background-color 0.25s ease;
+}
+/* Seule la poignée est visible : le rail reste transparent en permanence,
+   y compris au survol et pendant le glisser-déposer. */
+.rolly-scroll-bar,
+.rolly-scroll-bar.y-scroll,
+.rolly-scroll-bar:hover,
+.rolly-scroll-bar.y-scroll:hover,
+.is-dragging-scroll-bar .rolly-scroll-bar {
+	background: transparent;
+	box-shadow: none;
+	border: 0;
 }
 .rolly-scroll-bar-thumb::after {
 	content: '';
@@ -3636,4 +3652,150 @@ html.cem-page-exiting .cem-site main {
 .cem-site main .cem-rich-paragraph a:focus-visible {
 	border-bottom-color: transparent;
 	text-decoration: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile & tablette : en-tête/menu centrés, contenu dans la largeur du device */
+/* et pied de page centré avec marges latérales. Règles appliquées uniquement  */
+/* hors disposition desktop (>= 1024 px de large et >= 768 px de haut).        */
+/* -------------------------------------------------------------------------- */
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	/* Colonne unique qui ne dépasse jamais la largeur de l'écran. */
+	.cem-site {
+		grid-template-columns: minmax(0, 1fr);
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		justify-items: stretch;
+	}
+	.cem-site > header,
+	.cem-site > main,
+	.cem-site > footer {
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+	}
+
+	/* En-tête et menu totalement centrés. */
+	.cem-site > header {
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+	}
+	.cem-site > header .site-branding {
+		align-items: center;
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+	}
+	.cem-site > header .site-branding,
+	.cem-site > header .site-branding * {
+		text-align: center;
+	}
+	.cem-site > header .site-infos {
+		align-items: center;
+		max-width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+	}
+	.cem-site > header .site-description,
+	.cem-site > header .site-address,
+	.cem-site > header .site-phone {
+		align-items: center;
+		max-width: 100%;
+	}
+	.cem-site > header > ul.site-menu {
+		width: 100%;
+		max-width: 100%;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		font-size: min(var(--cem-menu-font-size, 1.35rem), 8vw);
+		gap: var(--cem-menu-gap, 1.1rem);
+	}
+	.cem-site > header > ul.site-menu > li {
+		width: 100%;
+		text-align: center;
+	}
+	.cem-site > header .site-menu a {
+		max-width: 100%;
+		text-align: center;
+	}
+	.cem-site > header .site-logo {
+		max-width: 100%;
+		font-size: min(var(--cem-logo-font-size, 2.15rem), 9.5vw);
+	}
+	.cem-site > header .site-logo-link {
+		max-width: 100%;
+	}
+
+	/* Contenu : titres et blocs adaptés à la largeur de l'écran. */
+	.cem-site h1 {
+		font-size: min(var(--cem-h1-font-size, 44px), 11.5vw);
+	}
+	.cem-site h2 {
+		font-size: min(var(--cem-h2-font-size, 24px), 7vw);
+	}
+	.cem-site h3 {
+		font-size: min(var(--cem-h3-font-size, 16px), 5.5vw);
+	}
+	.cem-site > main {
+		overflow-wrap: break-word;
+	}
+	.cem-site > main .wp-block-group,
+	.cem-site > main .wp-block-group__inner-container,
+	.cem-site > main figure,
+	.cem-site > main .wp-block-gallery,
+	.cem-site > main .wp-block-buttons,
+	.cem-site > main form,
+	.cem-site > main .wpcf7,
+	.cem-site > main .contact-form-group,
+	.cem-site > main .contact-booking-fields,
+	.cem-site > main .reservation-form,
+	.cem-site > main .reservation-form .form-row,
+	.cem-site > main .cem-subsection {
+		max-width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+	}
+	.cem-site > main .contact-booking-fields > *,
+	.cem-site > main .reservation-form .form-row > * {
+		min-width: 0;
+	}
+	.cem-site > main h1,
+	.cem-site > main h2,
+	.cem-site > main h3,
+	.cem-site > main h4,
+	.cem-site > main p,
+	.cem-site > main li,
+	.cem-site > main a {
+		overflow-wrap: break-word;
+		word-break: normal;
+	}
+	.cem-site > main img,
+	.cem-site > main video,
+	.cem-site > main iframe,
+	.cem-site > main table,
+	.cem-site > main input,
+	.cem-site > main textarea,
+	.cem-site > main select,
+	.cem-site > main button {
+		max-width: 100%;
+		box-sizing: border-box;
+	}
+
+	/* Pied de page centré, avec marges à gauche et à droite. */
+	.cem-site > footer {
+		text-align: center;
+		padding-left: max(24px, var(--cem-site-padding-mobile-left, var(--cem-site-padding-left, clamp(24px, 5vw, 54px))));
+		padding-right: max(24px, var(--cem-site-padding-mobile-right, var(--cem-site-padding-right, clamp(24px, 5vw, 54px))));
+	}
+	.cem-site > footer p {
+		text-align: center;
+		max-width: 100%;
+		margin-left: auto;
+		margin-right: auto;
+		overflow-wrap: break-word;
+	}
 }
