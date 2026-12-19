@@ -4,7 +4,11 @@
 	import { page as pageState } from '$app/state';
 	import gsap from 'gsap';
 	import { onRollyChange } from '$lib/scroll/rolly-store.js';
-	import { editor, computePageEntrySchedule } from '$lib/edit/editor.svelte.js';
+	import {
+		editor,
+		computePageEntrySchedule,
+		isMobileViewportNow
+	} from '$lib/edit/editor.svelte.js';
 
 	let { theme = {} } = $props();
 
@@ -30,6 +34,10 @@
 		].filter((item) => item.el);
 
 		const speedOf = (key, fallback) => {
+			const mobileValue = Number(currentTheme?.[`${key}_mobile`]);
+			if (isMobileViewportNow() && Number.isFinite(mobileValue) && mobileValue > 0) {
+				return Math.max(0, Math.min(0.95, mobileValue));
+			}
 			const value = Number(currentTheme?.[key]);
 			return Number.isFinite(value) ? Math.max(0, Math.min(0.95, value)) : fallback;
 		};

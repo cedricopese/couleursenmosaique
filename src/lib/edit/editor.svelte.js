@@ -111,9 +111,68 @@ export const MOBILE_NUMBER_VAR_BASES = {
 	brand_info_gap: '--cem-brand-info-gap',
 	gallery_gap: '--cem-gallery-gap',
 	objects_opacity: '--cem-objects-opacity',
-	objects_scale: '--cem-objects-scale'
+	objects_scale: '--cem-objects-scale',
+	logo_weight: '--cem-logo-weight',
+	menu_font_weight: '--cem-menu-font-weight',
+	menu_letter_spacing: '--cem-menu-letter-spacing',
+	menu_columns: '--cem-menu-columns',
+	body_line_height: '--cem-body-line-height',
+	body_font_weight: '--cem-body-font-weight',
+	heading_weight: '--cem-heading-weight',
+	heading_letter_spacing: '--cem-heading-letter-spacing',
+	paragraph_line_height: '--cem-paragraph-line-height',
+	paragraph_weight: '--cem-paragraph-weight',
+	list_columns: '--cem-list-columns',
+	gallery_columns: '--cem-gallery-columns',
+	button_transition: '--cem-button-transition',
+	parallax_speed_1: '--cem-parallax-speed-1',
+	parallax_speed_2: '--cem-parallax-speed-2',
+	parallax_speed_3: '--cem-parallax-speed-3',
+	parallax_speed_4: '--cem-parallax-speed-4',
+	rolly_ease: '--cem-rolly-ease',
+	rolly_mouse_multiplier: '--cem-rolly-mouse-multiplier',
+	rolly_touch_multiplier: '--cem-rolly-touch-multiplier'
 };
-const MOBILE_NUMBER_UNITLESS = new Set(['objects_opacity', 'objects_scale']);
+const MOBILE_NUMBER_UNITLESS = new Set([
+	'objects_opacity',
+	'objects_scale',
+	'logo_weight',
+	'menu_font_weight',
+	'body_line_height',
+	'body_font_weight',
+	'heading_weight',
+	'paragraph_line_height',
+	'paragraph_weight',
+	'menu_columns',
+	'list_columns',
+	'gallery_columns',
+	'parallax_speed_1',
+	'parallax_speed_2',
+	'parallax_speed_3',
+	'parallax_speed_4',
+	'rolly_ease',
+	'rolly_mouse_multiplier',
+	'rolly_touch_multiplier'
+]);
+const MOBILE_NUMBER_MS = new Set(['button_transition']);
+
+export const MOBILE_MEDIA_QUERY = '(max-width: 1023px), (max-height: 767px)';
+
+export function isMobileViewportNow() {
+	return (
+		typeof window !== 'undefined' &&
+		typeof window.matchMedia === 'function' &&
+		window.matchMedia(MOBILE_MEDIA_QUERY).matches
+	);
+}
+
+/** Valeur d'un paramètre numérique : surcharge mobile si définie, sinon desktop. */
+export function themeResponsiveNumber(theme, key, fallback) {
+	const mobile = Number(theme?.[`${key}_mobile`]);
+	if (isMobileViewportNow() && Number.isFinite(mobile) && mobile > 0) return mobile;
+	const desktop = Number(theme?.[key]);
+	return Number.isFinite(desktop) && desktop > 0 ? desktop : fallback;
+}
 export const MOBILE_OBJECT_POSITION_KEYS = [
 	'object_1_x',
 	'object_1_y',
@@ -602,8 +661,13 @@ export function buildThemeVars(theme = {}) {
 	// Surcharges mobile des paramètres numériques (0 ou absent = valeur desktop).
 	for (const [key, base] of Object.entries(MOBILE_NUMBER_VAR_BASES)) {
 		const value = Number(theme[`${key}_mobile`]);
-		if (!Number.isFinite(value) || value <= 0) continue;
-		set(`${base}-mobile`, MOBILE_NUMBER_UNITLESS.has(key) ? value : `${value}px`);
+		if (!Number.isFinite(value) || value === 0) continue;
+		const formatted = MOBILE_NUMBER_UNITLESS.has(key)
+			? value
+			: MOBILE_NUMBER_MS.has(key)
+				? `${value}ms`
+				: `${value}px`;
+		set(`${base}-mobile`, formatted);
 	}
 	// Surcharges mobile des paramètres de boîte (0 partout = valeur desktop).
 	for (const [key, base] of Object.entries(MOBILE_BOX_VAR_BASES)) {

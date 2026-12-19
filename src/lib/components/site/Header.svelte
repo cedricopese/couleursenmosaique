@@ -26,10 +26,12 @@
 	let logoEl = $state(null);
 	let barLogoEl = $state(null);
 	let mobileHeaderOpen = $state(false);
+	let mobileBarHidden = $state(false);
 	let isMobileViewport = $state(false);
 	let headerTween = null;
 	let mobileContinuousActive = false;
 	let lastHeaderPathname = null;
+	let lastBarScrollY = 0;
 	const MOBILE_MEDIA = '(max-width: 1023px), (max-height: 767px)';
 	const currentSite = $derived(editor.active && editor.site ? editor.site : site);
 	const currentTheme = $derived((editor.active && editor.site?.theme) || site?.theme || {});
@@ -311,6 +313,39 @@
 		stopRun(link, { reset: true, animate: true });
 	}
 
+	// Position de scroll Rolly exposée en variable CSS : la barre compacte et le
+	// header en superposition (enfants de la scène transformée par Rolly) restent
+	// ainsi collés au haut du viewport pendant le défilement.
+	function updateSceneScrollVar(state = null) {
+		if (!browser) return;
+		const root = document.querySelector('.cem-site');
+		if (!root) return;
+		const current = state ? Number(state.current || 0) : 0;
+		root.style.setProperty('--cem-rolly-current', `${Number.isFinite(current) ? current : 0}px`);
+	}
+
+	// Barre mobile (logo + hamburger) : toujours en haut, elle se masque quand on
+	// descend dans la page et réapparaît dès qu'on remonte (ou en haut de page).
+	function updateMobileBarVisibility(state = null) {
+		if (!browser) return;
+		const y = state ? Number(state.current || 0) : lastBarScrollY;
+		const delta = y - lastBarScrollY;
+		lastBarScrollY = y;
+		if (!isMobileViewport || isHome || mobileHeaderOpen) {
+			if (mobileBarHidden) mobileBarHidden = false;
+			return;
+		}
+		if (y <= 16) {
+			if (mobileBarHidden) mobileBarHidden = false;
+			return;
+		}
+		if (delta > 1.2) {
+			if (!mobileBarHidden) mobileBarHidden = true;
+		} else if (delta < -1.2) {
+			if (mobileBarHidden) mobileBarHidden = false;
+		}
+	}
+
 	function updateHeaderOffset(state = null) {
 		if (!headerEl || !browser) return;
 		const desktop = window.matchMedia('(min-width: 1024px) and (min-height: 768px)').matches;
@@ -417,8 +452,15 @@
 	}
 
 	onMount(() => {
-		const unsub = onRollyChange((state) => updateHeaderOffset(state));
-		const onResize = () => updateHeaderOffset(null);
+		const unsub = onRollyChange((state) => {
+			updateSceneScrollVar(state);
+			updateHeaderOffset(state);
+			updateMobileBarVisibility(state);
+		});
+		const onResize = () => {
+			updateHeaderOffset(null);
+			updateMobileBarVisibility(null);
+		};
 		window.addEventListener('resize', onResize);
 		const onPreviewEntry = () => {
 			if (editor.active && editor.settingsOpen) playHeaderIntro(true);
@@ -461,6 +503,9 @@
 		if (pathname === lastHeaderPathname) return;
 		lastHeaderPathname = pathname;
 		mobileHeaderOpen = false;
+		mobileBarHidden = false;
+		lastBarScrollY = 0;
+		updateSceneScrollVar(null);
 		if (isHome && isMobileViewport) {
 			tick().then(() => {
 				if (isHome) playStandaloneHeaderIntro();
@@ -475,6 +520,13 @@
 		const overlayOpen = Boolean(mobileHeaderOpen && !isHome && isMobileViewport);
 		setRollyPaused(overlayOpen, 'mobile-header');
 		document.documentElement.classList.toggle('cem-mobile-header-open', overlayOpen);
+	});
+
+	// La barre compacte reste toujours visible sur l'accueil, en desktop, ou
+	// lorsque le header en superposition est ouvert.
+	$effect(() => {
+		if (!browser) return;
+		if (!isMobileViewport || isHome || mobileHeaderOpen) mobileBarHidden = false;
 	});
 
 	$effect(() => {
@@ -592,7 +644,7 @@
 	}
 </script>
 
-<div class="cem-mobile-bar" data-no-link-fx>
+<div class="cem-mobile-bar" class:is-bar-hidden={mobileBarHidden} data-no-link-fx>
 	<a class="cem-mobile-bar-logo" href="/" aria-label={`${logoLines[0]} ${logoLines[1]} — Accueil`}>
 		<span class="cem-logo-text cem-mobile-logo-text" bind:this={barLogoEl} aria-hidden="true">
 			{#each logoLinesTokens as line, lineIndex}

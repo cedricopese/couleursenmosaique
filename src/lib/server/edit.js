@@ -214,7 +214,27 @@ const MOBILE_NUMBER_BASES = [
 	'brand_info_gap',
 	'gallery_gap',
 	'objects_opacity',
-	'objects_scale'
+	'objects_scale',
+	'logo_weight',
+	'menu_font_weight',
+	'menu_letter_spacing',
+	'menu_columns',
+	'body_line_height',
+	'body_font_weight',
+	'heading_weight',
+	'heading_letter_spacing',
+	'paragraph_line_height',
+	'paragraph_weight',
+	'list_columns',
+	'gallery_columns',
+	'button_transition',
+	'parallax_speed_1',
+	'parallax_speed_2',
+	'parallax_speed_3',
+	'parallax_speed_4',
+	'rolly_ease',
+	'rolly_mouse_multiplier',
+	'rolly_touch_multiplier'
 ];
 const MOBILE_OBJECT_POSITION_BASES = [
 	'object_1_x',

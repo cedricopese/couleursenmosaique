@@ -2,7 +2,12 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { browser } from '$app/environment';
-	import { editor, themeStyleText, resolveColorValue } from '$lib/edit/editor.svelte.js';
+	import {
+		editor,
+		themeStyleText,
+		resolveColorValue,
+		themeResponsiveNumber
+	} from '$lib/edit/editor.svelte.js';
 	import { initLinkFx } from '$lib/edit/link-fx.js';
 	import { createPageExitController } from '$lib/navigation/page-exit.js';
 	import Header from '$lib/components/site/Header.svelte';
@@ -112,18 +117,15 @@
 			close
 		);
 	});
-	const rollyParams = $derived({
-		ease: Number(data.site?.theme?.rolly_ease) > 0 ? Number(data.site.theme.rolly_ease) : 0.12,
-		virtualScroll: {
-			mouseMultiplier:
-				Number(data.site?.theme?.rolly_mouse_multiplier) > 0
-					? Number(data.site.theme.rolly_mouse_multiplier)
-					: 1,
-			touchMultiplier:
-				Number(data.site?.theme?.rolly_touch_multiplier) > 0
-					? Number(data.site.theme.rolly_touch_multiplier)
-					: 1.7
-		}
+	const rollyParams = $derived.by(() => {
+		const theme = data.site?.theme || {};
+		return {
+			ease: themeResponsiveNumber(theme, 'rolly_ease', 0.12),
+			virtualScroll: {
+				mouseMultiplier: themeResponsiveNumber(theme, 'rolly_mouse_multiplier', 1),
+				touchMultiplier: themeResponsiveNumber(theme, 'rolly_touch_multiplier', 1.7)
+			}
+		};
 	});
 
 	$effect(() => {

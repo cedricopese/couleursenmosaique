@@ -4185,3 +4185,87 @@ html.cem-page-exiting .cem-site main {
 		display: none;
 	}
 }
+
+/* -------------------------------------------------------------------------- */
+/* Mobile : barre compacte rétractable au scroll (visible en haut / en         */
+/* remontant, masquée en descente) et compléments de paramètres mobile        */
+/* (interlignes, graisses, interlettrage, colonnes, transitions de boutons).   */
+/* -------------------------------------------------------------------------- */
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	.cem-mobile-bar {
+		transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+		will-change: transform;
+	}
+	.cem-mobile-bar.is-bar-hidden {
+		transform: translateY(-100%);
+		opacity: 0;
+		pointer-events: none;
+	}
+	.cem-mobile-bar.is-bar-hidden > * {
+		pointer-events: none;
+	}
+
+	.cem-site {
+		line-height: var(--cem-body-line-height-mobile, var(--cem-body-line-height, 1.8));
+		font-weight: var(--cem-body-font-weight-mobile, var(--cem-body-font-weight, 400));
+	}
+	.cem-site > header .site-logo {
+		font-weight: var(--cem-logo-weight-mobile, var(--cem-logo-weight, 800));
+	}
+	.cem-site > header > ul.site-menu {
+		font-weight: var(--cem-menu-font-weight-mobile, var(--cem-menu-font-weight, 700));
+		letter-spacing: var(--cem-menu-letter-spacing-mobile, var(--cem-menu-letter-spacing, normal));
+		grid-template-columns: repeat(var(--cem-menu-columns-mobile, var(--cem-menu-columns, 2)), max-content);
+	}
+	.cem-site h1 {
+		font-weight: var(--cem-heading-weight-mobile, var(--cem-heading-weight, 700));
+		letter-spacing: var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, -0.12rem));
+	}
+	.cem-site h2 {
+		font-weight: var(--cem-heading-weight-mobile, var(--cem-heading-weight, 600));
+		letter-spacing: var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, -1px));
+	}
+	.cem-site h3 {
+		font-weight: var(--cem-heading-weight-mobile, var(--cem-heading-weight, 600));
+		letter-spacing: var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, normal));
+	}
+	.cem-site h4,
+	.cem-site h5,
+	.cem-site h6 {
+		font-weight: var(--cem-heading-weight-mobile, var(--cem-heading-weight, inherit));
+		letter-spacing: var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, inherit));
+	}
+	.cem-site p {
+		line-height: var(--cem-paragraph-line-height-mobile, var(--cem-paragraph-line-height, inherit));
+		font-weight: var(--cem-paragraph-weight-mobile, var(--cem-paragraph-weight, inherit));
+	}
+	.cem-site .wp-block-gallery {
+		grid-template-columns: repeat(var(--cem-gallery-columns-mobile, var(--cem-gallery-columns, 2)), minmax(0, 1fr));
+	}
+	.cem-site .wp-block-list {
+		grid-template-columns: repeat(var(--cem-list-columns-mobile, var(--cem-list-columns, 2)), minmax(0, 1fr));
+	}
+	.cem-site button,
+	.cem-site input[type='submit'],
+	.cem-site .wpcf7-submit,
+	.cem-site .wp-block-button__link {
+		transition:
+			background-color var(--cem-button-transition-mobile, var(--cem-button-transition, 250ms)) var(--cem-button-transition-easing, ease),
+			color var(--cem-button-transition-mobile, var(--cem-button-transition, 250ms)) var(--cem-button-transition-easing, ease),
+			border-color var(--cem-button-transition-mobile, var(--cem-button-transition, 250ms)) var(--cem-button-transition-easing, ease);
+	}
+}
+
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	/* Compensation de la translation de la scène Rolly : la barre compacte et le
+	   header en superposition restent collés au haut du viewport pendant le scroll.
+	   (`translate` n'est pas dans la transition : il suit le scroll image par image ;
+	   `transform` gère l'animation de masquage de la barre.) */
+	.cem-mobile-bar {
+		translate: 0 var(--cem-rolly-current, 0px);
+	}
+	.cem-site.cem-mobile-content > header.is-mobile-open {
+		bottom: auto;
+		translate: 0 var(--cem-rolly-current, 0px);
+	}
+}
