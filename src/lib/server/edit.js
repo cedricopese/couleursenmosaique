@@ -342,6 +342,7 @@ function sanitizeTheme(input) {
 		theme.logo_animation = {
 			hover_enabled: cleanBool(la.hover_enabled, true),
 			links_enabled: cleanBool(la.links_enabled, true),
+			links_amplitude_divisor: cleanNumber(la.links_amplitude_divisor, 1, 20, 2),
 			dynamic: cleanString(la.dynamic, 60) || 'fluid',
 			colors_per_letter: Math.round(cleanNumber(la.colors_per_letter, 2, 12, 4)),
 			harmony: HARMONY_MODES.includes(la.harmony) ? la.harmony : 'analogous',

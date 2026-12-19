@@ -257,6 +257,7 @@ export const DEFAULT_SITE_DATA = {
 		logo_animation: {
 			hover_enabled: true,
 			links_enabled: true,
+			links_amplitude_divisor: 2,
 			dynamic: 'fluid',
 			colors_per_letter: 4,
 			harmony: 'analogous',

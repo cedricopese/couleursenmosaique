@@ -4,6 +4,7 @@ import { resolveDynamic } from '$lib/edit/editor.svelte.js';
 import {
 	HARMONY_OFFSETS,
 	harmonyBaseHsla,
+	linksAmplitudeDivisor,
 	linksAnimationEnabled,
 	logoAnimationConfig,
 	randomHarmonyColor,
@@ -11,24 +12,37 @@ import {
 } from '$lib/edit/harmony.js';
 
 /**
- * Effets de survol de tous les liens du site (hors menus de l'en-tête, gérés par
- * Header.svelte avec les mêmes réglages) :
- * - animation des lettres identique au logo lorsqu'elle est activée ;
- * - couleur aléatoire issue de l'harmonie du logo lorsqu'elle est désactivée.
+ * Effets de survol des liens et boutons du site (hors logo et menus de
+ * l'en-tête, gérés par Header.svelte avec les mêmes réglages) :
+ * - liens : animation des lettres identique au logo (amplitudes divisées par
+ *   le diviseur configuré) lorsqu'elle est activée, sinon couleur aléatoire
+ *   issue de l'harmonie du logo ;
+ * - boutons (liens-boutons, boutons de formulaire) : jamais d'animation de
+ *   texte, uniquement une couleur de fond aléatoire (harmonie du logo)
+ *   différente à chaque survol.
  */
+
+const CHROME_SELECTOR =
+	'.cem-editor-toolbar, .cem-admin-launcher, .cem-settings-root, .cem-edit-controls, .cem-block-tools, [data-no-link-fx], .spl-scene, #spotlight';
+const BUTTON_SELECTOR =
+	'button, input[type="submit"], input[type="button"], a.wp-block-button__link, a.wp-element-button';
 
 function isExcluded(anchor) {
 	if (!anchor) return true;
 	if (!anchor.closest('.cem-site')) return true;
-	if (anchor.closest('.site-menu')) return true;
-	if (
-		anchor.closest(
-			'.cem-editor-toolbar, .cem-admin-launcher, .cem-settings-root, .cem-edit-controls, .cem-block-tools, [data-no-link-fx], .spl-scene, #spotlight'
-		)
-	) {
-		return true;
-	}
+	if (anchor.closest('.site-menu, .site-logo, .site-logo-link')) return true;
+	if (anchor.closest(CHROME_SELECTOR)) return true;
 	return false;
+}
+
+function findButton(target) {
+	if (!(target instanceof Element)) return null;
+	if (!target.closest('.cem-site')) return null;
+	if (target.closest(`${CHROME_SELECTOR}, .cem-zoom-btn`)) return null;
+	const button = target.closest(BUTTON_SELECTOR);
+	if (!button) return null;
+	if (button.disabled || button.getAttribute('aria-disabled') === 'true') return null;
+	return button;
 }
 
 function tokenizeText(text) {
@@ -105,6 +119,24 @@ export function initLinkFx({ getTheme, canPreview }) {
 	if (!browser) return () => {};
 
 	const states = new WeakMap();
+	const activeButtons = new WeakMap();
+
+	function enterButton(button) {
+		if (!canPreview() || activeButtons.has(button)) return;
+		const color = randomHarmonyColorForTheme(getTheme() || {});
+		activeButtons.set(button, color);
+		// La couleur de survol des boutons est pilotée par variables CSS : on
+		// remplace uniquement ces variables, sans toucher au texte ni à sa mise en page.
+		button.style.setProperty('--cem-button-hover-bg', color);
+		button.style.setProperty('--cem-button-hover-border-color', color);
+	}
+
+	function leaveButton(button) {
+		if (!activeButtons.has(button)) return;
+		activeButtons.delete(button);
+		button.style.removeProperty('--cem-button-hover-bg');
+		button.style.removeProperty('--cem-button-hover-border-color');
+	}
 
 	function getState(anchor) {
 		return states.get(anchor) || null;
@@ -154,8 +186,10 @@ export function initLinkFx({ getTheme, canPreview }) {
 		const duration = Math.max(0.05, dynamic.duration / 1000);
 		const delay = dynamic.delay / 1000;
 		const stagger = dynamic.stagger / 1000;
-		const ampRot = Math.max(0, Number(config.rotation_amplitude) || 0);
-		const ampY = Math.max(0, Number(config.vertical_amplitude) || 0);
+		// Amplitudes des liens divisées par le diviseur configuré (2 par défaut).
+		const amplitudeDivisor = linksAmplitudeDivisor(theme, config);
+		const ampRot = Math.max(0, Number(config.rotation_amplitude) || 0) / amplitudeDivisor;
+		const ampY = Math.max(0, Number(config.vertical_amplitude) || 0) / amplitudeDivisor;
 		const count = Math.max(2, Math.min(12, Math.round(Number(config.colors_per_letter) || 4)));
 		const offsets = HARMONY_OFFSETS[config.harmony] || HARMONY_OFFSETS.analogous;
 		const base = harmonyBaseHsla(theme, config);
@@ -251,6 +285,12 @@ export function initLinkFx({ getTheme, canPreview }) {
 	}
 
 	function onPointerOver(event) {
+		const button = findButton(event.target);
+		if (button) {
+			if (event.relatedTarget && button.contains(event.relatedTarget)) return;
+			enterButton(button);
+			return;
+		}
 		const anchor = event.target?.closest?.('a[href]');
 		if (!anchor || isExcluded(anchor)) return;
 		if (event.relatedTarget && anchor.contains(event.relatedTarget)) return;
@@ -258,6 +298,12 @@ export function initLinkFx({ getTheme, canPreview }) {
 	}
 
 	function onPointerOut(event) {
+		const button = findButton(event.target);
+		if (button) {
+			if (event.relatedTarget && button.contains(event.relatedTarget)) return;
+			leaveButton(button);
+			return;
+		}
 		const anchor = event.target?.closest?.('a[href]');
 		if (!anchor || isExcluded(anchor)) return;
 		if (event.relatedTarget && anchor.contains(event.relatedTarget)) return;
@@ -280,6 +326,9 @@ export function initLinkFx({ getTheme, canPreview }) {
 					states.delete(anchor);
 				}
 			}
+		}
+		for (const button of document.querySelectorAll(`.cem-site ${BUTTON_SELECTOR.split(', ').join(', .cem-site ')}`)) {
+			if (activeButtons.has(button)) leaveButton(button);
 		}
 	};
 }

@@ -3608,3 +3608,32 @@ html.cem-page-exiting .cem-site main * {
 html.cem-page-exiting .cem-site main {
 	cursor: progress;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Logo cliquable (retour à l'accueil) et soulignement retiré au survol        */
+/* -------------------------------------------------------------------------- */
+.cem-site > header .site-logo-link {
+	display: inline-block;
+	color: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+.cem-site > header .site-logo-link:hover,
+.cem-site > header .site-logo-link:focus {
+	color: inherit;
+	text-decoration: none;
+}
+
+/* Liens soulignés (auteure, crédit agence, mentions légales, liens dans les
+   paragraphes) : le soulignement disparaît au survol et au focus clavier. */
+.cem-site .site-author a:hover,
+.cem-site .site-author a:focus-visible,
+.cem-site > footer .cem-site-author-link:hover,
+.cem-site > footer .cem-site-author-link:focus-visible,
+.cem-site > footer .cem-footer-legal:hover,
+.cem-site > footer .cem-footer-legal:focus-visible,
+.cem-site main .cem-rich-paragraph a:hover,
+.cem-site main .cem-rich-paragraph a:focus-visible {
+	border-bottom-color: transparent;
+	text-decoration: none;
+}

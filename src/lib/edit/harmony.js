@@ -26,6 +26,15 @@ export function linksAnimationEnabled(theme) {
 	return logoAnimationConfig(theme).links_enabled !== false;
 }
 
+/**
+ * Diviseur d'amplitude appliqué aux liens (menu et liens du site) par rapport
+ * au logo : 2 par défaut (amplitudes divisées par deux), paramétrable.
+ */
+export function linksAmplitudeDivisor(theme, config = logoAnimationConfig(theme)) {
+	const value = Number(config.links_amplitude_divisor);
+	return Number.isFinite(value) && value > 0 ? Math.max(1, Math.min(20, value)) : 2;
+}
+
 export function harmonyBaseHsla(theme, config = logoAnimationConfig(theme)) {
 	const baseHex = resolveColorValue(
 		theme,

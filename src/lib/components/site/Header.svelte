@@ -12,6 +12,7 @@
 	import {
 		HARMONY_OFFSETS,
 		harmonyBaseHsla,
+		linksAmplitudeDivisor,
 		linksAnimationEnabled,
 		randomHarmonyColor,
 		randomHarmonyColorForTheme
@@ -141,8 +142,11 @@
 		const duration = Math.max(0.05, dynamic.duration / 1000);
 		const delay = dynamic.delay / 1000;
 		const stagger = dynamic.stagger / 1000;
-		const ampRot = Math.max(0, Number(config.rotation_amplitude) || 0);
-		const ampY = Math.max(0, Number(config.vertical_amplitude) || 0);
+		// Les liens (menu) utilisent les mêmes réglages que le logo, mais avec des
+		// amplitudes divisées par le nombre configuré (2 par défaut).
+		const amplitudeDivisor = rootEl === logoEl ? 1 : linksAmplitudeDivisor(currentTheme, config);
+		const ampRot = Math.max(0, Number(config.rotation_amplitude) || 0) / amplitudeDivisor;
+		const ampY = Math.max(0, Number(config.vertical_amplitude) || 0) / amplitudeDivisor;
 		const count = Math.max(2, Math.min(12, Math.round(Number(config.colors_per_letter) || 4)));
 		const offsets = HARMONY_OFFSETS[config.harmony] || HARMONY_OFFSETS.analogous;
 		const base = harmonyBaseHsla(currentTheme, config);
@@ -345,6 +349,7 @@
 		const signature = JSON.stringify([
 			config.hover_enabled !== false,
 			config.links_enabled !== false,
+			config.links_amplitude_divisor,
 			config.dynamic || '',
 			config.colors_per_letter,
 			config.harmony,
@@ -459,29 +464,30 @@
 					oninput={(v) => updateIdentity('logo_line2', v)}
 				/>
 			{:else}
-				<span
-					class="cem-logo-text"
-					bind:this={logoEl}
-					role="img"
-					aria-label={`${logoLines[0]} ${logoLines[1]}`}
+				<a
+					class="site-logo-link"
+					href="/"
+					aria-label={`${logoLines[0]} ${logoLines[1]} — Accueil`}
 					onpointerenter={onLogoEnter}
 					onpointerleave={onLogoLeave}
 				>
-					{#each logoLinesTokens as line, lineIndex}
-						{#if lineIndex > 0}<br />{/if}
-						{#each line as token, tokenIndex (tokenIndex)}
-							{#if token.type === 'word'}
-								<span class="cem-logo-word">
-									{#each token.letters as item (item.index)}
-										<span class="cem-logo-letter cem-anim-letter" aria-hidden="true">{item.char}</span>
-									{/each}
-								</span>
-							{:else}
-								<span class="cem-logo-letter cem-anim-letter is-space" aria-hidden="true">&#160;</span>
-							{/if}
+					<span class="cem-logo-text" bind:this={logoEl} aria-hidden="true">
+						{#each logoLinesTokens as line, lineIndex}
+							{#if lineIndex > 0}<br />{/if}
+							{#each line as token, tokenIndex (tokenIndex)}
+								{#if token.type === 'word'}
+									<span class="cem-logo-word">
+										{#each token.letters as item (item.index)}
+											<span class="cem-logo-letter cem-anim-letter" aria-hidden="true">{item.char}</span>
+										{/each}
+									</span>
+								{:else}
+									<span class="cem-logo-letter cem-anim-letter is-space" aria-hidden="true">&#160;</span>
+								{/if}
+							{/each}
 						{/each}
-					{/each}
-				</span>
+					</span>
+				</a>
 			{/if}
 		</div>
 		<div class="site-infos">

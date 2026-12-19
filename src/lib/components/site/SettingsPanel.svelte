@@ -1102,6 +1102,7 @@
 	const logoAnimationFields = [
 		{ key: 'hover_enabled', label: 'Animation au survol activée', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
 		{ key: 'links_enabled', label: 'Animer tous les liens comme le logo', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'links_amplitude_divisor', label: 'Diviseur d’amplitude pour les liens', kind: 'number', min: 1, max: 10, step: 0.5, default: 2 },
 		{ key: 'dynamic', label: 'Dynamique (durée, délai, stagger, easing)', kind: 'dynamic' },
 		{ key: 'colors_per_letter', label: 'Nombre de couleurs par lettre', kind: 'number', min: 2, max: 12, step: 1 },
 		{ key: 'harmony', label: 'Mode harmonique', kind: 'choice', options: HARMONY_OPTIONS },
@@ -1428,6 +1429,7 @@
 		logo_animation: {
 			hover_enabled: 'Survol du logo',
 			links_enabled: 'Liens du site',
+			links_amplitude_divisor: 'Liens du site',
 			dynamic: 'Dynamique',
 			colors_per_letter: 'Couleurs & harmonie',
 			harmony: 'Couleurs & harmonie',
@@ -1536,7 +1538,7 @@
 	{#if field.kind === 'number'}
 		<ParamSlider
 			label={field.label}
-			value={Number(currentValue ?? 0)}
+			value={Number(currentValue ?? field.default ?? 0)}
 			min={field.min}
 			max={field.max}
 			step={field.step}
@@ -2369,9 +2371,11 @@
 							dynamique choisie s'applique à chaque lettre (stagger entre lettres, durée, easing, stop
 							motion ou fluide). Le lancement automatique (jamais appliqué aux liens) peut être régulier ou
 							irrégulier. Lorsque « Animer tous les liens comme le logo » est activé, tous les liens du
-							site (menu, contenu, pied de page) reprennent exactement ces réglages au survol ; lorsqu'il
-							est désactivé, chaque lien prend au survol une couleur aléatoire issue de l'harmonie choisie
-							ci-dessous.
+							site (menu, contenu, pied de page) reprennent ces réglages au survol avec des amplitudes
+							divisées par le diviseur configuré (2 par défaut, soit la moitié du logo) ; lorsqu'il est
+							désactivé, chaque lien prend au survol une couleur aléatoire issue de l'harmonie choisie
+							ci-dessous. Les boutons (ex. « Réserver ») n'ont jamais d'animation de texte : leur fond
+							prend uniquement une couleur aléatoire selon cette même harmonie, différente à chaque survol.
 						</p>
 						{@render renderSectionFields('logo_animation', logoAnim, logoAnimationFields)}
 					{:else if animSection === 'halo'}
