@@ -3474,3 +3474,40 @@ html.cem-panel-dragging .cem-admin-launcher {
 	padding: 0 10px;
 	line-height: 1.15;
 }
+
+/* Noms directs des paramètres : couleur d'origine ; seuls les titres de groupes
+   (rendus en capitales) restent en bleu. */
+.cem-param-label,
+.cem-form-label {
+	color: #374151;
+}
+.cem-group-title {
+	color: #2563eb;
+}
+
+/* Les sous-menus ont exactement la même taille que le menu principal. */
+.cem-settings-submenu .cem-settings-tab {
+	gap: 12px;
+	padding: 14px 12px;
+	border-radius: 10px;
+	font-size: 13.5px;
+	font-weight: 500;
+	line-height: 1.25;
+}
+.cem-settings-submenu .cem-menu-item-index {
+	font-size: 10px;
+}
+.cem-settings-submenu .cem-menu-item-arrow {
+	font-size: 14px;
+}
+
+/* Boutons d'ajout sur une seule ligne, sans compression. */
+.cem-settings-sheet .cem-btn {
+	white-space: nowrap;
+}
+.cem-dynamic-add .cem-btn,
+.cem-palette-editor-head .cem-btn {
+	flex: 0 0 auto;
+	flex-wrap: nowrap;
+	white-space: nowrap;
+}
