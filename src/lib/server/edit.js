@@ -134,9 +134,6 @@ const THEME_NUMBER_KEYS = {
 	paragraph_weight: [100, 900],
 	footer_font_size: [0, 60],
 	button_font_size: [0, 80],
-	button_padding_x: [0, 120],
-	button_padding_y: [0, 120],
-	button_border_width: [0, 20],
 	button_transition: [0, 2000],
 	image_radius: [0, 300],
 	objects_opacity: [0, 1],
@@ -150,7 +147,16 @@ const THEME_NUMBER_KEYS = {
 	rolly_touch_multiplier: [0.2, 4],
 	scrollbar_width: [4, 40],
 	scrollbar_hover_width: [4, 60],
+	object_1_x: [-1000, 1000],
+	object_1_y: [-1000, 1000],
+	object_2_x: [-1000, 1000],
+	object_2_y: [-1000, 1000],
+	object_3_x: [-1000, 1000],
+	object_3_y: [-1000, 1000],
+	object_4_x: [-1000, 1000],
+	object_4_y: [-1000, 1000],
 	header_gap: [0, 200],
+	content_gap: [0, 200],
 	menu_columns: [1, 6],
 	list_columns: [1, 6],
 	gallery_columns: [1, 6],
@@ -159,6 +165,33 @@ const THEME_NUMBER_KEYS = {
 
 const JUSTIFY_VALUES = ['flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly'];
 const ALIGN_VALUES = ['flex-start', 'center', 'flex-end', 'stretch'];
+
+// Paramètres de boîte [haut, droite, bas, gauche], bornes en px.
+const THEME_BOX_KEYS = {
+	site_padding: 400,
+	site_padding_mobile: 300,
+	header_padding: 400,
+	menu_item_padding: 100,
+	button_padding: 120,
+	button_border_width: 20,
+	paragraph_margin: 200,
+	paragraph_padding: 200,
+	heading_margin: 200,
+	heading_padding: 200,
+	faq_item_margin: 200,
+	faq_item_padding: 200
+};
+
+function cleanBox(value, min = 0, max = 500) {
+	let arr = [0, 0, 0, 0];
+	if (Array.isArray(value)) arr = value;
+	else if (value && typeof value === 'object') arr = [value.top, value.right, value.bottom, value.left];
+	else if (typeof value === 'number' || typeof value === 'string') {
+		const num = Number(value);
+		if (Number.isFinite(num)) arr = [num, num, num, num];
+	}
+	return [0, 1, 2, 3].map((index) => cleanNumber(arr[index], min, max, 0));
+}
 
 const THEME_ENUM_KEYS = {
 	site_width_mode: ['full', 'fixed'],
@@ -190,6 +223,12 @@ const THEME_ENUM_KEYS = {
 };
 
 const THEME_FONT_KEYS = ['font_display', 'font_body', 'font_accent'];
+
+function sanitizeThemeBoxes(input, theme) {
+	for (const [key, max] of Object.entries(THEME_BOX_KEYS)) {
+		if (key in input) theme[key] = cleanBox(input[key], 0, max);
+	}
+}
 
 function sanitizeState(state, isNormal = false, dynamicIds = []) {
 	const out = {};
@@ -361,6 +400,7 @@ function sanitizeTheme(input) {
 		const value = cleanString(input[key], 120).trim();
 		if (/^[a-z]+:[a-z0-9 .'-]+$/i.test(value)) theme[key] = value;
 	}
+	sanitizeThemeBoxes(input, theme);
 	return theme;
 }
 

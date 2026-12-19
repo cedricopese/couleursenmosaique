@@ -228,7 +228,7 @@
 					placeholder="Titre"
 				/>
 				{#each block.items || [] as item, itemIndex (itemIndex)}
-					<div class="cem-paragraph-row">
+					<div class="cem-paragraph-row cem-faq-row">
 						<p class="has-medium-font-size wp-block-paragraph">
 							<strong>
 								<EditableText

@@ -9,6 +9,7 @@
 		parseHexInput
 	} from '$lib/edit/color.js';
 	import ChoiceSlider from './ChoiceSlider.svelte';
+	import SwitchField from './SwitchField.svelte';
 
 	let {
 		label = '',
@@ -232,15 +233,14 @@
 			</div>
 
 			{#if showSource && palette.length > 0}
-				<ChoiceSlider
-					label="Source de la couleur"
-					value={isPalette ? 'palette' : 'custom'}
+				<SwitchField
+					label="Utiliser une couleur du thème"
+					value={isPalette}
 					options={[
-						['palette', 'Couleur du thème'],
-						['custom', 'Personnalisée']
+						[true, 'Oui'],
+						[false, 'Non']
 					]}
-					compact
-					oninput={switchSource}
+					oninput={(usePalette) => switchSource(usePalette ? 'palette' : 'custom')}
 				/>
 			{/if}
 

@@ -31,20 +31,20 @@
 </script>
 
 <div class="cem-param">
-	<div class="cem-param-head">
-		<span class="cem-param-label">{label}</span>
+	<span class="cem-param-label">{label}</span>
+	<div class="cem-slider-row">
+		<input
+			class="cem-range"
+			type="range"
+			{min}
+			{max}
+			{step}
+			value={num}
+			style={`--cem-range-fill:${pct}%`}
+			oninput={handle}
+			aria-label={label}
+			title={help || undefined}
+		/>
 		<span class="cem-param-value">{display}</span>
 	</div>
-	<input
-		class="cem-range"
-		type="range"
-		{min}
-		{max}
-		{step}
-		value={num}
-		style={`--cem-range-fill:${pct}%`}
-		oninput={handle}
-		aria-label={label}
-	/>
-	{#if help}<p class="cem-param-help">{help}</p>{/if}
 </div>

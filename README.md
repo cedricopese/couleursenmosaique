@@ -68,7 +68,7 @@ Toutes les collections sont verrouillées (règles superuser) ; le site passe pa
 ## Édition du site (même principe que Mosamaritano)
 
 1. Se connecter sur `/auth/login` avec `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD`.
-2. Sur le site public, cliquer sur **« Éditer le site »** (bouton en bas à gauche).
+2. Sur le site public, cliquer sur **« Éditer le site »** (bouton dans le coin inférieur droit, à côté de « Admin - rendez-vous » ; la barre d'outils d'édition suit la position du panneau de réglages).
 3. En mode édition :
    - les textes (titre, titres de section, paragraphes, FAQ, listes, navigation, pied de page…) deviennent éditables en cliquant dessus ;
    - les images ont un bouton **« Remplacer l'image »** ouvrant la médiathèque (téléversement possible) ;
@@ -78,7 +78,7 @@ Toutes les collections sont verrouillées (règles superuser) ; le site passe pa
      - **Identité** : logo, accroche, auteure, adresse, téléphone, e-mail, pied de page ;
      - **Navigation** : libellés, liens, ordre, ajout/suppression de liens et création de la page correspondante ;
      - **Pages** : création d'une nouvelle page, ouverture de n'importe quelle page, et champs SEO propres à la page en cours d'édition (titre SEO, description meta, image de partage, indexation) ;
-     - **Thème & mise en page** : largeurs, marges, en-tête, menu, couleurs, typographie, boutons (états normal/survol + transition), images, objets et Rolly. Les nombres et listes de moins de 7 choix sont des sliders fins ; les couleurs s'éditent via un popover HSLA avec champ hexadécimal. Le sous-onglet **En-tête & menu** permet de choisir la disposition (grille, liste verticale, liste horizontale), la répartition/justification, l'alignement, l'alignement du texte et l'espacement de l'en-tête, ainsi que la disposition du menu (liste verticale, liste horizontale, grille avec nombre de colonnes) et sa répartition. Le sous-onglet **Listes & grilles** règle la disposition (liste/grille/bande), le nombre de colonnes, la justification, la répartition et l'alignement des listes à puces, des boutons et des galeries d'images ;
+     - **Thème & mise en page** : largeurs et marges (box sliders enchaînables), en-tête, menu, couleurs, typographie, espacements, boutons (états normal/survol + transition), images, objets et Rolly. Le sous-onglet **En-tête & menu** permet de choisir la disposition (grille, liste verticale, liste horizontale), la répartition/justification, l'alignement, l'alignement du texte et l'espacement de l'en-tête, ainsi que la disposition du menu (liste verticale, liste horizontale, grille avec nombre de colonnes) et sa répartition. Le sous-onglet **Listes & grilles** règle la disposition (liste/grille/bande), le nombre de colonnes, la justification, la répartition et l'alignement des listes à puces, des boutons et des galeries d'images. Le sous-onglet **Espacements** règle l'espace entre les éléments d'un bloc, les marges intérieures/extérieures des paragraphes, des titres et des questions FAQ (box sliders 4 côtés). Le sous-onglet **Objets** permet de régler la position X/Y de chacune des 4 images de fond en plus de l'opacité, l'échelle et les vitesses de parallaxe ;
      - **Animations** : états normal/survol des éléments (menu, titres, paragraphes, liens), dynamiques d'animation (durée, délai, stagger, easing fluide ou stop motion), entrée de page complète, animation du logo et effet Halo Mosaic sur les images. Toutes les modifications s'affichent en direct lorsque le panneau est ouvert : le logo s'anime au survol et rejoue un aperçu à chaque changement de paramètre, l'effet Halo Mosaic est prévisualisable au survol des images, et l'animation d'entrée de page se rejoue automatiquement (ou via le bouton « Rejouer l'aperçu ») ;
      - **SEO** : balises meta, Open Graph / Twitter, JSON-LD LocalBusiness, vérifications Google/Bing, Google Tag Manager, robots et sitemap ;
      - **Réservation** : textes et capacité maximale par atelier.
@@ -87,6 +87,8 @@ Toutes les collections sont verrouillées (règles superuser) ; le site passe pa
    - **Quitter** revient à la version publiée.
 
 Les brouillons sont conservés par page et par clé de réglage ; le site public lit toujours la version publiée.
+
+Le panneau de réglages (430 px) s'ouvre sur un menu en une colonne : au clic d'une section, le menu glisse vers la gauche et le contenu arrive en glissant depuis la droite (bouton « Menu » pour revenir). La poignée n'a que ses deux coins gauches arrondis. Le scroll dans le panneau ne défile jamais la page (Rolly mis en pause, propagation bloquée, `overscroll-behavior: contain`). Il n'y a pas de bordure entre chaque paramètre mais uniquement entre les groupes ; les paramètres à deux options sont des switches, les sliders n'affichent que leur valeur en petit à droite, et tous les paddings/marges/épaisseurs de bordure utilisent un slider multidimensionnel avec bouton chaîne (1 slider lié ou 4 sliders Haut/Droite/Bas/Gauche).
 
 ### Palette de couleurs du thème
 
@@ -102,9 +104,9 @@ Toutes les couleurs du site (fond, textes, en-tête, menu, boutons, champs, scro
 
 Séquence complète à chaque chargement de page : l'en-tête apparaît lentement élément par élément, puis tous les éléments du contenu se dévoilent séquentiellement (les champs de formulaire apparaissent rapidement un par un, dans l'ordre du DOM), pendant que les objets mosaïques du fond arrivent presque simultanément avec le contenu (léger délai configurable). Un masque anti-flash et la désactivation des transitions CSS pendant l'entrée évitent tout clignotement. Lors des navigations internes, SvelteKit ne recharge pas la vue : le layout, l'en-tête et les objets de fond persistent sans rejouer leur animation, et seul le contenu de la nouvelle page est monté et animé. L'ensemble est entièrement désactivé avec `prefers-reduced-motion: reduce`.
 
-### Animation du logo
+### Animation du logo et des menus
 
-Le logo est découpé en lettres (en mode public). Au survol, ou automatiquement (intervalle régulier ou irrégulier aléatoire), chaque lettre clignote avec plusieurs couleurs harmoniques (2 à 12 par lettre) et tourne aléatoirement autour de son centre avec un déplacement vertical aléatoire. Modes harmoniques disponibles : Analogues, Complémentaires, Complémentaires divisées, Triadiques, Tétradiques, Carrées. La dynamique choisie (durée, délai, stagger entre lettres, easing fluide ou stop motion) s'applique à chaque lettre.
+Le logo et chaque lien du menu sont découpés en lettres (en mode public et panneau de réglages ouvert). Au survol, chaque lettre reçoit immédiatement une couleur aléatoire calculée à partir de la couleur de base et du mode harmonique choisi (la couleur n'est donc plus un simple vert fixe avant l'animation), puis clignote avec plusieurs couleurs harmoniques (2 à 12 par lettre) et tourne aléatoirement autour de son centre avec un déplacement vertical aléatoire. Modes harmoniques disponibles : Analogues, Complémentaires, Complémentaires divisées, Triadiques, Tétradiques, Carrées. La dynamique choisie (durée, délai, stagger entre lettres, easing fluide ou stop motion) s'applique à chaque lettre, pour le logo comme pour les menus. Les menus réutilisent exactement les mêmes réglages que le logo ; seul le lancement automatique ne s'applique qu'au logo (les menus s'animent uniquement au survol).
 
 ### Effet Halo Mosaic sur les images
 

@@ -539,6 +539,20 @@ html.rolly-active .background-objects {
 	top: 2000px;
 	right: -150px;
 }
+/* Position X/Y réglable de chaque objet (décalage ajouté à sa place d'origine,
+   la parallaxe continue de s'appliquer verticalement sur le transform Y). */
+.background-objects #object-1 {
+	translate: var(--cem-object-1-x, 0px) var(--cem-object-1-y, 0px);
+}
+.background-objects #object-2 {
+	translate: var(--cem-object-2-x, 0px) var(--cem-object-2-y, 0px);
+}
+.background-objects #object-3 {
+	translate: var(--cem-object-3-x, 0px) var(--cem-object-3-y, 0px);
+}
+.background-objects #object-4 {
+	translate: var(--cem-object-4-x, 0px) var(--cem-object-4-y, 0px);
+}
 
 @media only screen and (min-width: 1400px) and (min-height: 900px) {
 	.background-objects {
@@ -956,9 +970,9 @@ html.rolly-active .background-objects {
 .cem-site > main,
 .cem-site > footer {
 	padding-top: var(--cem-site-padding-top, clamp(35px, 7vw, 150px));
+	padding-right: var(--cem-site-padding-right, clamp(35px, 7vw, 150px));
 	padding-bottom: var(--cem-site-padding-bottom, clamp(35px, 7vw, 150px));
-	padding-left: var(--cem-site-padding-x, clamp(35px, 7vw, 150px));
-	padding-right: var(--cem-site-padding-x, clamp(35px, 7vw, 150px));
+	padding-left: var(--cem-site-padding-left, clamp(35px, 7vw, 150px));
 }
 
 .cem-site > main {
@@ -1058,7 +1072,8 @@ html.rolly-active .background-objects {
 	display: inline-block;
 	color: var(--cem-menu-color, var(--cem-link-color, var(--cem-text)));
 	background-color: var(--cem-menu-item-bg, transparent);
-	padding: var(--cem-menu-item-padding-y, 0px) var(--cem-menu-item-padding-x, 0px);
+	padding: var(--cem-menu-item-padding-top, 0px) var(--cem-menu-item-padding-right, 0px)
+		var(--cem-menu-item-padding-bottom, 0px) var(--cem-menu-item-padding-left, 0px);
 	border-radius: var(--cem-menu-item-radius, 0px);
 	transition: color 0.18s ease, background-color 0.18s ease;
 }
@@ -1073,8 +1088,13 @@ html.rolly-active .background-objects {
 	.cem-site > header,
 	.cem-site > main,
 	.cem-site > footer {
-		padding-left: var(--cem-site-padding-x-mobile, var(--cem-site-padding-x, 22px));
-		padding-right: var(--cem-site-padding-x-mobile, var(--cem-site-padding-x, 22px));
+		padding-top: var(--cem-site-padding-mobile-top, var(--cem-site-padding-top, clamp(35px, 7vw, 150px)));
+		padding-right: var(--cem-site-padding-mobile-right, var(--cem-site-padding-right, 22px));
+		padding-bottom: var(
+			--cem-site-padding-mobile-bottom,
+			var(--cem-site-padding-bottom, clamp(35px, 7vw, 150px))
+		);
+		padding-left: var(--cem-site-padding-mobile-left, var(--cem-site-padding-left, 22px));
 	}
 	.cem-site > header > ul {
 		font-size: var(--cem-menu-font-size, 1.35rem);
@@ -1108,15 +1128,15 @@ html.rolly-active .background-objects {
 	}
 	.cem-site > header {
 		width: var(--cem-header-width, clamp(200px, 25%, 500px));
-		padding-left: var(--cem-header-padding-x, var(--cem-site-padding-x, clamp(40px, 4vw, 150px)));
-		padding-right: var(--cem-header-padding-x, var(--cem-site-padding-x, clamp(40px, 4vw, 150px)));
-		padding-top: var(--cem-header-padding-y, var(--cem-site-padding-top, 8vh));
-		padding-bottom: var(--cem-header-padding-y, var(--cem-site-padding-bottom, 8vh));
+		padding-left: var(--cem-header-padding-left, var(--cem-site-padding-left, clamp(40px, 4vw, 150px)));
+		padding-right: var(--cem-header-padding-right, var(--cem-site-padding-right, clamp(40px, 4vw, 150px)));
+		padding-top: var(--cem-header-padding-top, var(--cem-site-padding-top, 8vh));
+		padding-bottom: var(--cem-header-padding-bottom, var(--cem-site-padding-bottom, 8vh));
 	}
 	.cem-site > main,
 	.cem-site > footer {
-		padding-left: var(--cem-site-padding-x, clamp(40px, 4vw, 150px));
-		padding-right: var(--cem-site-padding-x, clamp(40px, 4vw, 150px));
+		padding-left: var(--cem-site-padding-left, clamp(40px, 4vw, 150px));
+		padding-right: var(--cem-site-padding-right, clamp(40px, 4vw, 150px));
 	}
 	.cem-site > main {
 		padding-top: var(--cem-site-padding-top, 8vh);
@@ -1198,8 +1218,12 @@ html.rolly-active .background-objects {
 .cem-site input[type='submit'] {
 	background-color: var(--cem-button-bg, #32373c);
 	color: var(--cem-button-color, #ffffff);
-	border: var(--cem-button-border-width, 0px) solid var(--cem-button-border-color, #32373c);
-	padding: var(--cem-button-padding-y, 15px) var(--cem-button-padding-x, 20px);
+	border-style: solid;
+	border-color: var(--cem-button-border-color, #32373c);
+	border-width: var(--cem-button-border-width-top, 0px) var(--cem-button-border-width-right, 0px)
+		var(--cem-button-border-width-bottom, 0px) var(--cem-button-border-width-left, 0px);
+	padding: var(--cem-button-padding-top, 15px) var(--cem-button-padding-right, 20px)
+		var(--cem-button-padding-bottom, 15px) var(--cem-button-padding-left, 20px);
 	font-size: var(--cem-button-font-size, inherit);
 	transition:
 		background-color var(--cem-button-transition, 250ms) var(--cem-button-transition-easing, ease),
@@ -1210,8 +1234,12 @@ html.rolly-active .background-objects {
 .cem-site .wp-block-button__link {
 	background-color: var(--cem-button-bg, #32373c);
 	color: var(--cem-button-color, #ffffff);
-	border: var(--cem-button-border-width, 0px) solid var(--cem-button-border-color, #32373c);
-	padding: var(--cem-button-padding-y, 15px) var(--cem-button-padding-x, 20px);
+	border-style: solid;
+	border-color: var(--cem-button-border-color, #32373c);
+	border-width: var(--cem-button-border-width-top, 0px) var(--cem-button-border-width-right, 0px)
+		var(--cem-button-border-width-bottom, 0px) var(--cem-button-border-width-left, 0px);
+	padding: var(--cem-button-padding-top, 15px) var(--cem-button-padding-right, 20px)
+		var(--cem-button-padding-bottom, 15px) var(--cem-button-padding-left, 20px);
 	font-size: var(--cem-button-font-size, 12px);
 	border-radius: var(--cem-radius, 8px) !important;
 	transition:
@@ -1343,7 +1371,7 @@ html.rolly-active .background-objects {
 	top: 0;
 	right: 0;
 	height: 100vh;
-	width: min(390px, calc(100vw - 32px));
+	width: min(430px, calc(100vw - 32px));
 	display: flex;
 	flex-direction: column;
 	background: #ffffff;
@@ -1376,7 +1404,7 @@ html.rolly-active .background-objects {
 	justify-content: space-between;
 	padding: 11px 0 10px;
 	border: 0;
-	border-radius: 8px 0 0 8px;
+	border-radius: 8px 0 0 8px !important;
 	background: #111827;
 	color: #fff;
 	cursor: grab;
@@ -2406,16 +2434,20 @@ html.cem-intro-running .background-objects .objects {
 .cem-logo-text {
 	display: inline-block;
 }
-.cem-logo-word {
+.cem-logo-word,
+.cem-menu-word {
 	display: inline-block;
 	white-space: nowrap;
 }
-.cem-logo-letter {
+.cem-logo-letter,
+.cem-menu-letter,
+.cem-anim-letter {
 	display: inline-block;
 	transform-origin: 50% 50%;
 	will-change: transform, color;
 }
-.cem-logo-letter.is-space {
+.cem-logo-letter.is-space,
+.cem-menu-letter.is-space {
 	pointer-events: none;
 }
 
@@ -2792,4 +2824,417 @@ html.cem-panel-dragging .cem-admin-launcher {
 	.cem-site .wp-block-group.images-x2 {
 		gap: var(--cem-gallery-gap, 10px);
 	}
+}
+
+/* Espacements des éléments : blocs, paragraphes, titres et questions FAQ */
+.cem-site .wp-block-group__inner-container {
+	gap: var(--cem-content-gap, 10px);
+}
+.cem-site main p {
+	margin-top: var(--cem-paragraph-margin-top, 0px);
+	margin-right: var(--cem-paragraph-margin-right, 0px);
+	margin-bottom: var(--cem-paragraph-margin-bottom, 0px);
+	margin-left: var(--cem-paragraph-margin-left, 0px);
+	padding-top: var(--cem-paragraph-padding-top, 0px);
+	padding-right: var(--cem-paragraph-padding-right, 0px);
+	padding-bottom: var(--cem-paragraph-padding-bottom, 0px);
+	padding-left: var(--cem-paragraph-padding-left, 0px);
+}
+.cem-site main h1,
+.cem-site main h2,
+.cem-site main h3,
+.cem-site main h4,
+.cem-site main h5,
+.cem-site main h6 {
+	margin-top: var(--cem-heading-margin-top, 0px);
+	margin-right: var(--cem-heading-margin-right, 0px);
+	margin-bottom: var(--cem-heading-margin-bottom, 0px);
+	margin-left: var(--cem-heading-margin-left, 0px);
+	padding-top: var(--cem-heading-padding-top, 0px);
+	padding-right: var(--cem-heading-padding-right, 0px);
+	padding-bottom: var(--cem-heading-padding-bottom, 0px);
+	padding-left: var(--cem-heading-padding-left, 0px);
+}
+.cem-site main .cem-faq-row {
+	margin-top: var(--cem-faq-item-margin-top, 0px);
+	margin-right: var(--cem-faq-item-margin-right, 0px);
+	margin-bottom: var(--cem-faq-item-margin-bottom, 0px);
+	margin-left: var(--cem-faq-item-margin-left, 0px);
+	padding-top: var(--cem-faq-item-padding-top, 0px);
+	padding-right: var(--cem-faq-item-padding-right, 0px);
+	padding-bottom: var(--cem-faq-item-padding-bottom, 0px);
+	padding-left: var(--cem-faq-item-padding-left, 0px);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Panneau de réglages : menu une colonne coulissant, groupes, switches, boxes */
+/* -------------------------------------------------------------------------- */
+.cem-settings-header {
+	padding: 20px 22px 12px;
+}
+.cem-settings-title {
+	font-size: 19px;
+}
+.cem-settings-eyebrow {
+	font-size: 10.5px;
+}
+.cem-settings-stage {
+	position: relative;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden;
+}
+.cem-settings-menu {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 10px 16px 24px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background: #ffffff;
+	transform: translateX(0);
+	transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+	will-change: transform;
+}
+.cem-settings-stage.is-content .cem-settings-menu {
+	transform: translateX(-100%);
+	pointer-events: none;
+}
+.cem-settings-pane {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	background: #ffffff;
+	transform: translateX(100%);
+	transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+	will-change: transform;
+	pointer-events: none;
+}
+.cem-settings-stage.is-content .cem-settings-pane {
+	transform: translateX(0);
+	pointer-events: auto;
+}
+.cem-settings-menu-item,
+.cem-settings-tab {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 12px;
+	width: 100%;
+	padding: 14px 12px;
+	border: 0;
+	border-radius: 10px;
+	background: transparent;
+	color: #111827;
+	font-family: inherit;
+	font-size: 13.5px;
+	font-weight: 500;
+	line-height: 1.25;
+	text-align: left;
+	cursor: pointer;
+	transition: background-color 0.16s ease, color 0.16s ease;
+}
+.cem-settings-menu .cem-settings-tab:hover {
+	background: #f3f4f6;
+}
+.cem-settings-menu .cem-settings-tab.active {
+	background: #111827;
+	color: #ffffff;
+}
+.cem-menu-item-index {
+	flex: 0 0 auto;
+	font-size: 10px;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+	color: #9ca3af;
+	font-variant-numeric: tabular-nums;
+}
+.cem-settings-menu .cem-settings-tab.active .cem-menu-item-index {
+	color: rgb(255 255 255 / 0.55);
+}
+.cem-menu-item-label {
+	flex: 1 1 auto;
+}
+.cem-menu-item-arrow {
+	flex: 0 0 auto;
+	font-size: 14px;
+	line-height: 1;
+	color: #9ca3af;
+	transition: transform 0.18s ease, color 0.18s ease;
+}
+.cem-settings-menu .cem-settings-tab:hover .cem-menu-item-arrow {
+	transform: translateX(2px);
+	color: #111827;
+}
+.cem-settings-menu .cem-settings-tab.active .cem-menu-item-arrow {
+	color: #ffffff;
+}
+.cem-settings-pane-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 6px 22px 12px;
+	border-bottom: 1px solid #e5e7eb;
+	flex: 0 0 auto;
+}
+.cem-pane-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 6px 9px;
+	border: 0;
+	border-radius: 8px;
+	background: #f3f4f6;
+	color: #374151;
+	font-family: inherit;
+	font-size: 11.5px;
+	font-weight: 500;
+	line-height: 1.1;
+	cursor: pointer;
+	transition: background-color 0.16s ease;
+}
+.cem-pane-back:hover {
+	background: #e5e7eb;
+}
+.cem-pane-title {
+	flex: 1 1 auto;
+	font-size: 13px;
+	font-weight: 600;
+	color: #111827;
+	text-align: right;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.cem-settings-content {
+	padding: 16px 22px 32px;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+}
+.cem-settings-footer {
+	padding: 12px 22px;
+}
+.cem-settings-footer p {
+	font-size: 11px;
+}
+
+/* Paramètres : pas de bordure entre chaque paramètre, uniquement entre groupes */
+.cem-param {
+	padding: 11px 0;
+	border-bottom: 0 !important;
+}
+.cem-param-compact {
+	padding: 9px 0;
+	border-bottom: 0 !important;
+}
+.cem-param-head {
+	margin-bottom: 5px;
+}
+.cem-param-label {
+	display: block;
+	font-size: 12.5px;
+	font-weight: 500;
+	line-height: 1.35;
+	color: #1f2937;
+}
+.cem-slider-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-top: 6px;
+}
+.cem-slider-row .cem-range {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.cem-param-value {
+	flex: 0 0 auto;
+	min-width: 38px;
+	max-width: 55%;
+	font-size: 11px;
+	font-weight: 400;
+	line-height: 1.2;
+	color: #6b7280;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.cem-param-help,
+.cem-state-hint {
+	display: none !important;
+}
+.cem-setting-group {
+	padding: 2px 0 8px;
+}
+.cem-setting-group + .cem-setting-group {
+	margin-top: 8px;
+	padding-top: 14px;
+	border-top: 1px solid #e5e7eb;
+}
+.cem-group-title {
+	margin: 4px 0 4px;
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: #9ca3af;
+	line-height: 1.3;
+}
+.cem-settings-note {
+	font-size: 12px;
+	line-height: 1.55;
+	color: #6b7280;
+}
+.cem-panel-title {
+	font-size: 13.5px;
+}
+
+/* Switch (paramètres à deux options) */
+.cem-switch-param {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+}
+.cem-switch {
+	position: relative;
+	width: 42px;
+	height: 24px;
+	flex: 0 0 auto;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: #d1d5db;
+	cursor: pointer;
+	transition: background-color 0.2s ease;
+}
+.cem-switch.is-on {
+	background: #2563eb;
+}
+.cem-switch-thumb {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: #ffffff;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+	transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cem-switch.is-on .cem-switch-thumb {
+	transform: translateX(18px);
+}
+
+/* Slider multidimensionnel padding / margin / bordure + bouton chaîne */
+.cem-box-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 4px;
+}
+.cem-chain-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 27px;
+	height: 27px;
+	flex: 0 0 auto;
+	padding: 0;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #ffffff;
+	color: #6b7280;
+	cursor: pointer;
+	transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.cem-chain-btn:hover {
+	border-color: #9ca3af;
+	color: #111827;
+}
+.cem-chain-btn.is-linked {
+	background: #111827;
+	border-color: #111827;
+	color: #ffffff;
+}
+.cem-box-grid {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	margin-top: 6px;
+}
+.cem-box-side {
+	display: grid;
+	grid-template-columns: 46px minmax(0, 1fr) 48px;
+	align-items: center;
+	gap: 8px;
+}
+.cem-box-side-label {
+	font-size: 11px;
+	font-weight: 400;
+	color: #6b7280;
+	line-height: 1.2;
+}
+.cem-box-side .cem-param-value {
+	min-width: 44px;
+	max-width: none;
+}
+
+/* Formulaires, contenus et champs : espacements réguliers, texte légèrement plus grand */
+.cem-input {
+	padding: 9px 11px;
+	font-size: 12.5px;
+}
+.cem-form-label {
+	margin-bottom: 6px;
+	font-size: 12px;
+}
+.cem-form-field {
+	margin-bottom: 12px;
+}
+.cem-form-field:last-child {
+	margin-bottom: 0;
+}
+.cem-section-stack {
+	gap: 14px;
+}
+.cem-btn {
+	padding: 9px 13px;
+	font-size: 12.5px;
+}
+.cem-settings-subtab {
+	padding: 7px 9px;
+	font-size: 11.5px;
+	border-radius: 8px;
+}
+.cem-settings-subtabs {
+	gap: 5px;
+	padding-bottom: 10px;
+	margin-bottom: 12px;
+}
+.cem-font-item {
+	font-size: 12.5px;
+}
+.cem-palette-name {
+	font-size: 12px;
+}
+.cem-dynamic-card {
+	padding: 2px 14px 10px;
+}
+.cem-dynamic-name {
+	font-size: 12px;
+}
+.cem-select-param {
+	gap: 7px;
+}
+.cem-select {
+	padding: 8px 10px;
+	font-size: 12.5px;
 }

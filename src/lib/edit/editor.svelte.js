@@ -50,19 +50,12 @@ const COLOR_VARS = {
 };
 
 const AUTO_PX_VARS = {
-	site_padding_x: '--cem-site-padding-x',
-	site_padding_x_mobile: '--cem-site-padding-x-mobile',
-	site_padding_top: '--cem-site-padding-top',
-	site_padding_bottom: '--cem-site-padding-bottom',
 	main_gap: '--cem-main-gap',
-	header_padding_x: '--cem-header-padding-x',
-	header_padding_y: '--cem-header-padding-y',
+	content_gap: '--cem-content-gap',
 	logo_font_size: '--cem-logo-font-size',
 	menu_width: '--cem-menu-width',
 	menu_gap: '--cem-menu-gap',
 	menu_font_size: '--cem-menu-font-size',
-	menu_item_padding_x: '--cem-menu-item-padding-x',
-	menu_item_padding_y: '--cem-menu-item-padding-y',
 	menu_item_radius: '--cem-menu-item-radius',
 	body_font_size: '--cem-body-font-size',
 	paragraph_font_size: '--cem-paragraph-font-size',
@@ -71,12 +64,37 @@ const AUTO_PX_VARS = {
 	h3_font_size: '--cem-h3-font-size',
 	footer_font_size: '--cem-footer-font-size',
 	button_font_size: '--cem-button-font-size',
-	button_padding_x: '--cem-button-padding-x',
-	button_padding_y: '--cem-button-padding-y',
 	image_radius: '--cem-image-radius',
 	scrollbar_width: '--cem-scrollbar-width',
 	scrollbar_hover_width: '--cem-scrollbar-hover-width'
 };
+
+// Paramètres de boîte [haut, droite, bas, gauche] -> variables CSS par côté.
+export const BOX_VAR_BASES = {
+	site_padding: '--cem-site-padding',
+	site_padding_mobile: '--cem-site-padding-mobile',
+	header_padding: '--cem-header-padding',
+	menu_item_padding: '--cem-menu-item-padding',
+	button_padding: '--cem-button-padding',
+	button_border_width: '--cem-button-border-width',
+	paragraph_margin: '--cem-paragraph-margin',
+	paragraph_padding: '--cem-paragraph-padding',
+	heading_margin: '--cem-heading-margin',
+	heading_padding: '--cem-heading-padding',
+	faq_item_margin: '--cem-faq-item-margin',
+	faq_item_padding: '--cem-faq-item-padding'
+};
+const BOX_SIDES = ['top', 'right', 'bottom', 'left'];
+
+export function boxValues(value) {
+	if (Array.isArray(value)) return [0, 1, 2, 3].map((i) => Number(value[i]) || 0);
+	if (value && typeof value === 'object') {
+		return [value.top, value.right, value.bottom, value.left].map((v) => Number(v) || 0);
+	}
+	const num = Number(value);
+	if (Number.isFinite(num)) return [num, num, num, num];
+	return [0, 0, 0, 0];
+}
 
 export const ELEMENT_STATE_TYPES = ['menu', 'heading', 'paragraph', 'link'];
 export const DYNAMIC_EASING_CSS = {
@@ -129,7 +147,11 @@ const ALL_THEME_VARS = [
 	'--cem-font-display',
 	'--cem-font-body',
 	'--cem-font-accent',
-	'--cem-button-border-width',
+	...Object.values(BOX_VAR_BASES).flatMap((base) => BOX_SIDES.map((side) => `${base}-${side}`)),
+	...Array.from({ length: 4 }, (_, index) => [
+		`--cem-object-${index + 1}-x`,
+		`--cem-object-${index + 1}-y`
+	]).flat(),
 	'--cem-button-transition',
 	'--cem-button-transition-easing',
 	'--cem-header-justify',
@@ -463,9 +485,20 @@ export function buildThemeVars(theme = {}) {
 	set('--cem-font-body', `'${bodyFont}', Poppins, sans-serif`);
 	set('--cem-font-accent', `'${accentFont}', Poppins, sans-serif`);
 
-	const buttonBorderWidth = Number(theme.button_border_width);
-	if (Number.isFinite(buttonBorderWidth) && buttonBorderWidth > 0) {
-		set('--cem-button-border-width', `${buttonBorderWidth}px`);
+	// Paramètres de boîte (padding / margin / épaisseur de bordure) :
+	// si les 4 côtés sont à 0, aucune variable n'est posée (valeurs d'origine).
+	for (const [key, base] of Object.entries(BOX_VAR_BASES)) {
+		const values = boxValues(theme[key]);
+		if (values.some((item) => item !== 0)) {
+			BOX_SIDES.forEach((side, index) => set(`${base}-${side}`, `${values[index]}px`));
+		}
+	}
+	// Position X/Y des objets de fond (décalage ajouté à leur position d'origine)
+	for (let index = 1; index <= 4; index += 1) {
+		const x = Number(theme[`object_${index}_x`]) || 0;
+		const y = Number(theme[`object_${index}_y`]) || 0;
+		if (x !== 0) set(`--cem-object-${index}-x`, `${x}px`);
+		if (y !== 0) set(`--cem-object-${index}-y`, `${y}px`);
 	}
 	const buttonTransition = Number(theme.button_transition);
 	if (Number.isFinite(buttonTransition) && buttonTransition >= 0) {

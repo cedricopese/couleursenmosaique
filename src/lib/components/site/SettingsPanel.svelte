@@ -12,16 +12,20 @@
 		resolveColorValue
 	} from '$lib/edit/editor.svelte.js';
 	import { DEFAULT_SETTINGS } from '$lib/settings-defaults.js';
+	import { setRollyPaused } from '$lib/scroll/rolly-store.js';
 	import { toast } from '$lib/ui/toast.svelte.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import ParamSlider from './ParamSlider.svelte';
 	import ChoiceSlider from './ChoiceSlider.svelte';
+	import BoxSlider from './BoxSlider.svelte';
+	import SwitchField from './SwitchField.svelte';
 	import ColorField from './ColorField.svelte';
 	import FontField from './FontField.svelte';
 
 	let { site = null } = $props();
 
 	let tab = $state('themes');
+	let panelView = $state('menu');
 	let themeSection = $state('layout');
 	let buttonState = $state('normal');
 	let animSection = $state('elements');
@@ -66,7 +70,7 @@
 
 	function updatePanelOffset() {
 		if (!browser) return;
-		const width = sheetEl?.offsetWidth || Math.min(390, window.innerWidth - 32);
+		const width = sheetEl?.offsetWidth || Math.min(430, window.innerWidth - 32);
 		const x = dragX !== null ? dragX : editor.settingsOpen ? 0 : width;
 		const visible = Math.max(0, Math.min(width + 32, width + 32 - x));
 		document.body.style.setProperty('--cem-panel-offset', `${Math.round(visible)}px`);
@@ -77,6 +81,32 @@
 		if (!browser) return;
 		window.dispatchEvent(new CustomEvent('cem:preview-page-entry'));
 	}
+
+	// Le scroll dans le panneau ne doit jamais faire défiler la page (Rolly ou
+	// native) : on bloque la propagation des événements de molette/tactile tout
+	// en laissant le défilement natif du contenu du panneau fonctionner.
+	function containScroll(node) {
+		const block = (event) => event.stopPropagation();
+		node.addEventListener('wheel', block, { passive: true, capture: true });
+		node.addEventListener('touchmove', block, { passive: true, capture: true });
+		return {
+			destroy() {
+				node.removeEventListener('wheel', block, { capture: true });
+				node.removeEventListener('touchmove', block, { capture: true });
+			}
+		};
+	}
+
+	$effect(() => {
+		if (!editor.settingsOpen) panelView = 'menu';
+	});
+
+	// Tant que le panneau est ouvert, le scroll virtuel de la page est mis en
+	// pause : la molette et le tactile ne défilent que le contenu du panneau.
+	$effect(() => {
+		if (!browser) return;
+		setRollyPaused(Boolean(editor.settingsOpen), 'settings-panel');
+	});
 
 	$effect(() => {
 		if (!browser) return;
@@ -130,6 +160,7 @@
 			window.removeEventListener('resize', updatePanelOffset);
 			document.body?.style.removeProperty('--cem-panel-offset');
 			document.documentElement.classList.remove('cem-panel-dragging');
+			setRollyPaused(false, 'settings-panel');
 		}
 	});
 
@@ -164,7 +195,7 @@
 	/* ------------------------------------------------------------------ */
 	function startDrag(event) {
 		if (event.button !== undefined && event.button !== 0) return;
-		const width = sheetEl?.offsetWidth || 380;
+		const width = sheetEl?.offsetWidth || 430;
 		const startOffset = editor.settingsOpen ? 0 : width;
 		const startX = event.clientX;
 		let moved = false;
@@ -387,15 +418,196 @@
 	];
 
 	const themeSections = [
-		['layout', 'Largeurs'],
+		['layout', 'Largeurs & marges'],
 		['menu', 'En-tête & menu'],
 		['distribution', 'Listes & grilles'],
 		['colors', 'Couleurs'],
 		['typo', 'Typographie'],
+		['spacing', 'Espacements'],
 		['buttons', 'Boutons'],
 		['objects', 'Objets'],
 		['rolly', 'Rolly']
 	];
+
+	// Groupes de paramètres : séparateurs uniquement entre les groupes.
+	const FIELD_GROUPS = {
+		site_width_mode: 'Largeur du site',
+		site_fixed_width: 'Largeur du site',
+		site_padding: 'Marges intérieures du site',
+		site_padding_mobile: 'Marges intérieures du site',
+		main_gap: 'Espacement du contenu',
+		content_gap: 'Espacement du contenu',
+		header_width_mode: "Largeur de l'en-tête",
+		header_fixed_width: "Largeur de l'en-tête",
+		header_padding: "Marges intérieures de l'en-tête",
+		header_layout: "Disposition de l'en-tête",
+		header_justify: "Disposition de l'en-tête",
+		header_align: "Disposition de l'en-tête",
+		header_text_align: "Disposition de l'en-tête",
+		header_gap: "Disposition de l'en-tête",
+		menu_layout: 'Disposition du menu',
+		menu_columns: 'Disposition du menu',
+		menu_justify: 'Disposition du menu',
+		logo_font_size: 'Logo',
+		logo_weight: 'Logo',
+		menu_width: 'Liens du menu',
+		menu_gap: 'Liens du menu',
+		menu_font_size: 'Liens du menu',
+		menu_font_weight: 'Liens du menu',
+		menu_letter_spacing: 'Liens du menu',
+		menu_align: 'Liens du menu',
+		menu_align_mobile: 'Liens du menu',
+		menu_item_padding: 'Liens du menu',
+		menu_item_radius: 'Liens du menu',
+		list_layout: 'Listes à puces',
+		list_columns: 'Listes à puces',
+		list_justify: 'Listes à puces',
+		list_align: 'Listes à puces',
+		buttons_justify: 'Boutons',
+		buttons_align: 'Boutons',
+		gallery_layout: "Galeries d'images",
+		gallery_columns: "Galeries d'images",
+		gallery_justify: "Galeries d'images",
+		gallery_align: "Galeries d'images",
+		gallery_gap: "Galeries d'images",
+		text_color: 'Couleurs générales',
+		background_color: 'Couleurs générales',
+		heading_color: 'Couleurs générales',
+		paragraph_color: 'Couleurs générales',
+		link_color: 'Couleurs générales',
+		link_hover_color: 'Couleurs générales',
+		link_underline: 'Couleurs générales',
+		header_bg: "En-tête & menu",
+		header_text_color: "En-tête & menu",
+		logo_hover_color: "En-tête & menu",
+		menu_color: "En-tête & menu",
+		menu_hover_color: "En-tête & menu",
+		menu_hover_bg: "En-tête & menu",
+		menu_item_bg: "En-tête & menu",
+		footer_bg: 'Pied de page & formulaires',
+		footer_color: 'Pied de page & formulaires',
+		form_bg: 'Pied de page & formulaires',
+		font_display: 'Polices',
+		font_body: 'Polices',
+		font_accent: 'Polices',
+		body_font_size: 'Texte courant',
+		body_line_height: 'Texte courant',
+		body_font_weight: 'Texte courant',
+		paragraph_font_size: 'Paragraphes',
+		paragraph_line_height: 'Paragraphes',
+		paragraph_weight: 'Paragraphes',
+		heading_weight: 'Titres',
+		heading_letter_spacing: 'Titres',
+		heading_transform: 'Titres',
+		h1_font_size: 'Titres',
+		h2_font_size: 'Titres',
+		h3_font_size: 'Titres',
+		footer_font_size: 'Pied de page',
+		paragraph_margin: 'Paragraphes',
+		paragraph_padding: 'Paragraphes',
+		heading_margin: 'Titres',
+		heading_padding: 'Titres',
+		faq_item_margin: 'Questions FAQ',
+		faq_item_padding: 'Questions FAQ',
+		button_bg: 'Couleurs du bouton',
+		button_color: 'Couleurs du bouton',
+		button_border_color: 'Bordure',
+		button_border_width: 'Bordure',
+		button_padding: 'Dimensions',
+		button_font_size: 'Dimensions',
+		button_hover_bg: 'Couleurs au survol',
+		button_hover_color: 'Couleurs au survol',
+		button_hover_border_color: 'Couleurs au survol',
+		button_transition: 'Transition',
+		button_transition_easing: 'Transition',
+		image_radius: 'Images',
+		input_bg: 'Champs de formulaire',
+		input_border_color: 'Champs de formulaire',
+		input_text_color: 'Champs de formulaire',
+		objects_opacity: 'Opacité & échelle',
+		objects_scale: 'Opacité & échelle',
+		object_1_x: 'Position des objets de fond (X / Y)',
+		object_1_y: 'Position des objets de fond (X / Y)',
+		object_2_x: 'Position des objets de fond (X / Y)',
+		object_2_y: 'Position des objets de fond (X / Y)',
+		object_3_x: 'Position des objets de fond (X / Y)',
+		object_3_y: 'Position des objets de fond (X / Y)',
+		object_4_x: 'Position des objets de fond (X / Y)',
+		object_4_y: 'Position des objets de fond (X / Y)',
+		parallax_speed_1: 'Vitesses de parallaxe',
+		parallax_speed_2: 'Vitesses de parallaxe',
+		parallax_speed_3: 'Vitesses de parallaxe',
+		parallax_speed_4: 'Vitesses de parallaxe',
+		rolly_ease: 'Scroll Rolly',
+		rolly_mouse_multiplier: 'Scroll Rolly',
+		rolly_touch_multiplier: 'Scroll Rolly',
+		scrollbar_width: 'Barre de défilement',
+		scrollbar_hover_width: 'Barre de défilement',
+		scrollbar_color: 'Barre de défilement',
+		enabled: 'Séquence',
+		dynamic: 'Dynamique',
+		header_duration: 'Durée du header',
+		header_stagger: 'Durée du header',
+		background_delay: 'Objets de fond',
+		background_stagger: 'Objets de fond',
+		hover_enabled: 'Survol',
+		colors_per_letter: 'Couleurs & harmonie',
+		harmony: 'Couleurs & harmonie',
+		base_color: 'Couleurs & harmonie',
+		rotation_amplitude: 'Mouvement',
+		vertical_amplitude: 'Mouvement',
+		auto_enabled: 'Lancement automatique',
+		auto_mode: 'Lancement automatique',
+		auto_interval: 'Lancement automatique',
+		auto_interval_min: 'Lancement automatique',
+		auto_interval_max: 'Lancement automatique',
+		blend_mode: 'Fond & fusion',
+		color: 'Teintes',
+		metal_color: 'Teintes',
+		spectrum: 'Teintes',
+		filter: 'Filtre',
+		filter_size: 'Filtre',
+		tile_size: 'Tuiles & géométrie',
+		gap: 'Tuiles & géométrie',
+		roundness: 'Tuiles & géométrie',
+		bevel: 'Tuiles & géométrie',
+		rotation: 'Tuiles & géométrie',
+		scatter: 'Tuiles & géométrie',
+		tilt: 'Tuiles & géométrie',
+		swirl: 'Lumière & mouvement',
+		ripple: 'Lumière & mouvement',
+		bands: 'Lumière & mouvement',
+		softness: 'Lumière & mouvement',
+		intensity: 'Lumière & mouvement',
+		saturation: 'Lumière & mouvement',
+		glitter: 'Lumière & mouvement',
+		sheen: 'Lumière & mouvement',
+		grain: 'Lumière & mouvement',
+		speed: 'Lumière & mouvement',
+		variation: 'Lumière & mouvement',
+		fade: 'Rendu & interactions',
+		opacity: 'Rendu & interactions',
+		fade_duration: 'Rendu & interactions',
+		dpr: 'Rendu & interactions',
+		intro: 'Rendu & interactions',
+		mouse_interaction: 'Rendu & interactions',
+		mouse_strength: 'Rendu & interactions',
+		mouse_radius: 'Rendu & interactions',
+		flip_on_click: 'Rendu & interactions',
+		light_mode: 'Rendu & interactions',
+		paused: 'Rendu & interactions'
+	};
+
+	const TAB_LABELS = {
+		themes: 'Thèmes',
+		identity: 'Identité',
+		navigation: 'Navigation',
+		pages: 'Pages',
+		theme: 'Thème & mise en page',
+		animations: 'Animations',
+		seo: 'SEO',
+		reservation: 'Réservation'
+	};
 
 	const JUSTIFY_OPTIONS = [
 		['auto', 'Automatique'],
@@ -435,11 +647,9 @@
 			help: 'Utilisée quand le mode « Largeur fixe » est actif.',
 			showIf: (t) => t.site_width_mode === 'fixed'
 		},
-		{ key: 'site_padding_x', label: 'Marge intérieure horizontale', kind: 'number', min: 0, max: 400, step: 2, unit: 'px', help: '0 = automatique' },
-		{ key: 'site_padding_x_mobile', label: 'Marge horizontale mobile', kind: 'number', min: 0, max: 300, step: 2, unit: 'px', help: '0 = automatique (22px)' },
-		{ key: 'site_padding_top', label: 'Marge intérieure haute', kind: 'number', min: 0, max: 400, step: 2, unit: 'px', help: '0 = automatique' },
-		{ key: 'site_padding_bottom', label: 'Marge intérieure basse', kind: 'number', min: 0, max: 400, step: 2, unit: 'px', help: '0 = automatique' },
-		{ key: 'main_gap', label: 'Espace entre les blocs', kind: 'number', min: 0, max: 600, step: 5, unit: 'px', help: '0 = automatique (10vh)' },
+		{ key: 'site_padding', label: 'Marges intérieures du site (padding)', kind: 'box', min: 0, max: 300, step: 2, unit: 'px' },
+		{ key: 'site_padding_mobile', label: 'Marges intérieures mobile', kind: 'box', min: 0, max: 160, step: 2, unit: 'px' },
+		{ key: 'main_gap', label: 'Espace entre les blocs', kind: 'number', min: 0, max: 600, step: 5, unit: 'px' },
 		{
 			key: 'header_width_mode',
 			label: 'Largeur de l’en-tête',
@@ -459,8 +669,7 @@
 			unit: 'px',
 			showIf: (t) => t.header_width_mode === 'fixed'
 		},
-		{ key: 'header_padding_x', label: 'Marge horizontale de l’en-tête', kind: 'number', min: 0, max: 400, step: 2, unit: 'px', help: '0 = automatique' },
-		{ key: 'header_padding_y', label: 'Marge verticale de l’en-tête', kind: 'number', min: 0, max: 400, step: 2, unit: 'px', help: '0 = automatique' }
+		{ key: 'header_padding', label: "Marges intérieures de l'en-tête", kind: 'box', min: 0, max: 300, step: 2, unit: 'px' }
 	];
 
 	const menuFields = [
@@ -553,9 +762,18 @@
 				['right', 'Droite']
 			]
 		},
-		{ key: 'menu_item_padding_x', label: 'Padding horizontal des liens', kind: 'number', min: 0, max: 100, step: 1, unit: 'px' },
-		{ key: 'menu_item_padding_y', label: 'Padding vertical des liens', kind: 'number', min: 0, max: 100, step: 1, unit: 'px' },
+		{ key: 'menu_item_padding', label: 'Marges intérieures des liens (padding)', kind: 'box', min: 0, max: 80, step: 1, unit: 'px' },
 		{ key: 'menu_item_radius', label: 'Arrondi des liens du menu', kind: 'number', min: 0, max: 100, step: 1, unit: 'px' }
+	];
+
+	const spacingFields = [
+		{ key: 'content_gap', label: 'Espace entre les éléments d’un bloc', kind: 'number', min: 0, max: 200, step: 2, unit: 'px' },
+		{ key: 'paragraph_margin', label: 'Marges des paragraphes (margin)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' },
+		{ key: 'paragraph_padding', label: 'Marges intérieures des paragraphes (padding)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' },
+		{ key: 'heading_margin', label: 'Marges des titres (margin)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' },
+		{ key: 'heading_padding', label: 'Marges intérieures des titres (padding)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' },
+		{ key: 'faq_item_margin', label: 'Marges des questions FAQ (margin)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' },
+		{ key: 'faq_item_padding', label: 'Marges intérieures des questions FAQ (padding)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' }
 	];
 
 	const distributionFields = [
@@ -659,10 +877,9 @@
 		{ key: 'button_bg', label: 'Fond', kind: 'color', fallback: '#32373c' },
 		{ key: 'button_color', label: 'Texte', kind: 'color', fallback: '#ffffff' },
 		{ key: 'button_border_color', label: 'Bordure', kind: 'color', fallback: 'button' },
-		{ key: 'button_border_width', label: 'Épaisseur de bordure', kind: 'number', min: 0, max: 12, step: 1, unit: 'px' },
-		{ key: 'button_padding_x', label: 'Padding horizontal', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', help: '0 = automatique (20px)' },
-		{ key: 'button_padding_y', label: 'Padding vertical', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', help: '0 = automatique (15px)' },
-		{ key: 'button_font_size', label: 'Taille du texte', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', help: '0 = automatique' }
+		{ key: 'button_border_width', label: 'Épaisseur de bordure', kind: 'box', min: 0, max: 12, step: 1, unit: 'px' },
+		{ key: 'button_padding', label: 'Marges intérieures (padding)', kind: 'box', min: 0, max: 100, step: 1, unit: 'px' },
+		{ key: 'button_font_size', label: 'Taille du texte', kind: 'number', min: 0, max: 80, step: 1, unit: 'px' }
 	];
 
 	const buttonHoverFields = [
@@ -697,7 +914,15 @@
 	const objectFields = [
 		{ key: 'objects_opacity', label: 'Opacité des objets de fond', kind: 'number', min: 0, max: 1, step: 0.05 },
 		{ key: 'objects_scale', label: 'Échelle des objets de fond', kind: 'number', min: 0.2, max: 2, step: 0.05 },
-		{ key: 'parallax_speed_1', label: 'Objet 1 (rond) — vitesse parallaxe', kind: 'number', min: 0, max: 0.8, step: 0.02 },
+		{ key: 'object_1_x', label: 'Objet 1 (rond) — position X', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },
+		{ key: 'object_1_y', label: 'Objet 1 (rond) — position Y', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },
+		{ key: 'object_2_x', label: 'Objet 2 (croix) — position X', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },
+		{ key: 'object_2_y', label: 'Objet 2 (croix) — position Y', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },
+		{ key: 'object_3_x', label: 'Objet 3 (lézard) — position X', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },
+		{ key: 'object_3_y', label: 'Objet 3 (lézard) — position Y', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },
+		{ key: 'object_4_x', label: 'Objet 4 (Vierge) — position X', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },
+		{ key: 'object_4_y', label: 'Objet 4 (Vierge) — position Y', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },
+		{ key: 'parallax_speed_1', label: 'Objet 1 (rond) - vitesse parallaxe', kind: 'number', min: 0, max: 0.8, step: 0.02 },
 		{ key: 'parallax_speed_2', label: 'Objet 2 (croix) — vitesse parallaxe', kind: 'number', min: 0, max: 0.8, step: 0.02 },
 		{ key: 'parallax_speed_3', label: 'Objet 3 (lézard) — vitesse parallaxe', kind: 'number', min: 0, max: 0.8, step: 0.02 },
 		{ key: 'parallax_speed_4', label: 'Objet 4 (Vierge) — vitesse parallaxe', kind: 'number', min: 0, max: 0.8, step: 0.02 }
@@ -1119,109 +1344,183 @@
 		newPage.title = value;
 		if (!slugTouched) newPage.slug = slugify(value);
 	}
+
+	const SECTION_GROUPS = {
+		page_animation: {
+			enabled: 'Séquence',
+			dynamic: 'Dynamique',
+			header_duration: 'Durée du header',
+			header_stagger: 'Durée du header',
+			background_delay: 'Objets de fond',
+			background_stagger: 'Objets de fond'
+		},
+		logo_animation: {
+			hover_enabled: 'Survol',
+			dynamic: 'Dynamique',
+			colors_per_letter: 'Couleurs & harmonie',
+			harmony: 'Couleurs & harmonie',
+			base_color: 'Couleurs & harmonie',
+			rotation_amplitude: 'Mouvement',
+			vertical_amplitude: 'Mouvement',
+			auto_enabled: 'Lancement automatique',
+			auto_mode: 'Lancement automatique',
+			auto_interval: 'Lancement automatique',
+			auto_interval_min: 'Lancement automatique',
+			auto_interval_max: 'Lancement automatique'
+		},
+		image_halo: {
+			enabled: 'Activation',
+			blend_mode: 'Fond & fusion',
+			color: 'Teintes',
+			metal_color: 'Teintes',
+			spectrum: 'Teintes',
+			filter: 'Filtre',
+			filter_size: 'Filtre',
+			tile_size: 'Tuiles & géométrie',
+			gap: 'Tuiles & géométrie',
+			roundness: 'Tuiles & géométrie',
+			bevel: 'Tuiles & géométrie',
+			rotation: 'Tuiles & géométrie',
+			scatter: 'Tuiles & géométrie',
+			tilt: 'Tuiles & géométrie',
+			swirl: 'Lumière & mouvement',
+			ripple: 'Lumière & mouvement',
+			bands: 'Lumière & mouvement',
+			softness: 'Lumière & mouvement',
+			intensity: 'Lumière & mouvement',
+			saturation: 'Lumière & mouvement',
+			glitter: 'Lumière & mouvement',
+			sheen: 'Lumière & mouvement',
+			grain: 'Lumière & mouvement',
+			speed: 'Lumière & mouvement',
+			variation: 'Lumière & mouvement',
+			fade: 'Rendu & interactions',
+			opacity: 'Rendu & interactions',
+			fade_duration: 'Rendu & interactions',
+			dpr: 'Rendu & interactions',
+			intro: 'Rendu & interactions',
+			mouse_interaction: 'Rendu & interactions',
+			mouse_strength: 'Rendu & interactions',
+			mouse_radius: 'Rendu & interactions',
+			flip_on_click: 'Rendu & interactions',
+			light_mode: 'Rendu & interactions',
+			paused: 'Rendu & interactions'
+		}
+	};
+
+	function groupFields(fields, resolver) {
+		const groups = [];
+		for (const field of fields) {
+			const label = resolver(field) || '';
+			const last = groups[groups.length - 1];
+			if (last && last.label === label) last.items.push(field);
+			else groups.push({ label, items: [field] });
+		}
+		return groups;
+	}
 </script>
 
-{#snippet renderFields(fields)}
-	{#each fields.filter((f) => !f.showIf || f.showIf(editor.site.theme || {})) as field (field.key)}
-		{#if field.kind === 'number'}
-			<ParamSlider
+{#snippet renderFieldControl(field, currentValue, onSet)}
+	{#if field.kind === 'number'}
+		<ParamSlider
+			label={field.label}
+			value={Number(currentValue ?? 0)}
+			min={field.min}
+			max={field.max}
+			step={field.step}
+			unit={field.unit || ''}
+			oninput={onSet}
+		/>
+	{:else if field.kind === 'box'}
+		<BoxSlider
+			label={field.label}
+			value={currentValue ?? [0, 0, 0, 0]}
+			min={field.min}
+			max={field.max}
+			step={field.step}
+			unit={field.unit || 'px'}
+			oninput={onSet}
+		/>
+	{:else if field.kind === 'choice'}
+		{#if field.options?.length === 2}
+			<SwitchField
 				label={field.label}
-				value={Number(editor.site.theme?.[field.key] ?? 0)}
-				min={field.min}
-				max={field.max}
-				step={field.step}
-				unit={field.unit || ''}
-				help={field.help || ''}
-				oninput={(value) => setTheme(field.key, value)}
+				value={currentValue ?? field.options[0][0]}
+				options={field.options}
+				oninput={onSet}
 			/>
-		{:else if field.kind === 'choice'}
+		{:else}
 			<ChoiceSlider
 				label={field.label}
-				value={editor.site.theme?.[field.key] ?? field.options?.[0]?.[0] ?? ''}
+				value={currentValue ?? field.options?.[0]?.[0] ?? ''}
 				options={field.options || []}
-				help={field.help || ''}
-				oninput={(value) => setTheme(field.key, value)}
-			/>
-		{:else if field.kind === 'color'}
-			<ColorField
-				label={field.label}
-				value={editor.site.theme?.[field.key] ?? ''}
-				allowAuto={Boolean(field.allowAuto)}
-				fallback={resolveFallback(field)}
-				help={field.help || ''}
-				palette={palette}
-				oninput={(value) => setTheme(field.key, value)}
-			/>
-		{:else if field.kind === 'font'}
-			<FontField role={field.key} label={field.label} help={field.help || ''} />
-		{:else if field.kind === 'dynamic'}
-			<ChoiceSlider
-				label={field.label}
-				value={editor.site.theme?.[field.key] ?? dynamics[0]?.id ?? 'fluid'}
-				options={dynamicOptions}
-				help={field.help || ''}
-				compact
-				oninput={(value) => setTheme(field.key, value)}
+				oninput={onSet}
 			/>
 		{/if}
+	{:else if field.kind === 'color'}
+		<ColorField
+			label={field.label}
+			value={currentValue ?? ''}
+			allowAuto={Boolean(field.allowAuto)}
+			fallback={resolveFallback(field)}
+			palette={palette}
+			oninput={onSet}
+		/>
+	{:else if field.kind === 'font'}
+		<FontField role={field.key} label={field.label} />
+	{:else if field.kind === 'dynamic'}
+		<ChoiceSlider
+			label={field.label}
+			value={currentValue ?? dynamics[0]?.id ?? 'fluid'}
+			options={dynamicOptions}
+			compact
+			oninput={onSet}
+		/>
+	{:else if field.kind === 'select'}
+		<label class="cem-param cem-select-param">
+			<span class="cem-param-label">{field.label}</span>
+			<select
+				class="cem-input cem-select"
+				value={currentValue ?? field.options?.[0]?.[0] ?? ''}
+				onchange={(event) => onSet(event.currentTarget.value)}
+			>
+				{#each field.options || [] as [value, label] (value)}
+					<option {value}>{label}</option>
+				{/each}
+			</select>
+		</label>
+	{/if}
+{/snippet}
+
+{#snippet renderFields(fields)}
+	{@const visible = fields.filter((f) => !f.showIf || f.showIf(editor.site.theme || {}))}
+	{#each groupFields(visible, (field) => FIELD_GROUPS[field.key] || '') as group, groupIndex (group.label + '-' + groupIndex)}
+		<div class="cem-setting-group">
+			{#if group.label}<h4 class="cem-group-title">{group.label}</h4>{/if}
+			{#each group.items as field (field.key)}
+				{@render renderFieldControl(
+					field,
+					editor.site.theme?.[field.key],
+					(value) => setTheme(field.key, value)
+				)}
+			{/each}
+		</div>
 	{/each}
 {/snippet}
 
 {#snippet renderSectionFields(section, object, fields)}
-	{#each fields.filter((f) => !f.showIf || f.showIf(object || {})) as field (field.key)}
-		{#if field.kind === 'number'}
-			<ParamSlider
-				label={field.label}
-				value={Number(object?.[field.key] ?? 0)}
-				min={field.min}
-				max={field.max}
-				step={field.step}
-				unit={field.unit || ''}
-				help={field.help || ''}
-				oninput={(value) => setThemeSection(section, field.key, value)}
-			/>
-		{:else if field.kind === 'choice'}
-			<ChoiceSlider
-				label={field.label}
-				value={object?.[field.key] ?? field.options?.[0]?.[0] ?? ''}
-				options={field.options || []}
-				help={field.help || ''}
-				oninput={(value) => setThemeSection(section, field.key, value)}
-			/>
-		{:else if field.kind === 'color'}
-			<ColorField
-				label={field.label}
-				value={object?.[field.key] ?? ''}
-				allowAuto={Boolean(field.allowAuto)}
-				fallback={resolveFallback(field)}
-				help={field.help || ''}
-				palette={palette}
-				oninput={(value) => setThemeSection(section, field.key, value)}
-			/>
-		{:else if field.kind === 'dynamic'}
-			<ChoiceSlider
-				label={field.label}
-				value={object?.[field.key] ?? dynamics[0]?.id ?? 'fluid'}
-				options={dynamicOptions}
-				help={field.help || ''}
-				compact
-				oninput={(value) => setThemeSection(section, field.key, value)}
-			/>
-		{:else if field.kind === 'select'}
-			<label class="cem-param cem-select-param">
-				<span class="cem-param-label">{field.label}</span>
-				<select
-					class="cem-input cem-select"
-					value={object?.[field.key] ?? field.options?.[0]?.[0] ?? ''}
-					onchange={(event) => setThemeSection(section, field.key, event.currentTarget.value)}
-				>
-					{#each field.options || [] as [value, label] (value)}
-						<option {value}>{label}</option>
-					{/each}
-				</select>
-				{#if field.help}<p class="cem-param-help">{field.help}</p>{/if}
-			</label>
-		{/if}
+	{@const visible = fields.filter((f) => !f.showIf || f.showIf(object || {}))}
+	{#each groupFields(visible, (field) => SECTION_GROUPS[section]?.[field.key] || '') as group, groupIndex (group.label + '-' + groupIndex)}
+		<div class="cem-setting-group">
+			{#if group.label}<h4 class="cem-group-title">{group.label}</h4>{/if}
+			{#each group.items as field (field.key)}
+				{@render renderFieldControl(
+					field,
+					object?.[field.key],
+					(value) => setThemeSection(section, field.key, value)
+				)}
+			{/each}
+		</div>
 	{/each}
 {/snippet}
 
@@ -1237,10 +1536,12 @@
 			bind:this={sheetEl}
 			style={dragX !== null ? `transform:translateX(${dragX}px)` : ''}
 			aria-label="Paramètres du site"
+			use:containScroll
 		>
 			<button
 				type="button"
 				class="cem-settings-handle"
+				style="border-radius: 8px 0 0 8px !important;"
 				aria-expanded={editor.settingsOpen}
 				aria-label="Paramètres du site — glisser pour ouvrir ou fermer"
 				onpointerdown={startDrag}
@@ -1273,20 +1574,44 @@
 				</button>
 			</header>
 
-			<nav class="cem-settings-tabs">
-				{#each [['themes', 'Thèmes'], ['identity', 'Identité'], ['navigation', 'Navigation'], ['pages', 'Pages'], ['theme', 'Thème & mise en page'], ['animations', 'Animations'], ['seo', 'SEO'], ['reservation', 'Réservation']] as [id, label]}
-					<button
-						type="button"
-						class="cem-settings-tab"
-						class:active={tab === id}
-						onclick={() => (tab = id)}
-					>
-						{label}
-					</button>
-				{/each}
-			</nav>
+			<div class="cem-settings-stage" class:is-content={panelView === 'content'}>
+				<nav class="cem-settings-menu" aria-label="Sections des réglages" inert={panelView === 'content'}>
+					{#each Object.entries(TAB_LABELS) as [id, label], index (id)}
+						<button
+							type="button"
+							class="cem-settings-tab"
+							class:active={tab === id}
+							onclick={() => {
+								tab = id;
+								panelView = 'content';
+							}}
+						>
+							<span class="cem-menu-item-index">{String(index + 1).padStart(2, '0')}</span>
+							<span class="cem-menu-item-label">{label}</span>
+							<span class="cem-menu-item-arrow" aria-hidden="true">→</span>
+						</button>
+					{/each}
+				</nav>
 
-			<div class="cem-settings-content">
+				<section
+					class="cem-settings-pane"
+					aria-hidden={panelView !== 'content'}
+					inert={panelView !== 'content'}
+				>
+					<div class="cem-settings-pane-head">
+						<button
+							type="button"
+							class="cem-pane-back"
+							onclick={() => (panelView = 'menu')}
+							aria-label="Retour au menu des réglages"
+						>
+							<span aria-hidden="true">←</span>
+							<span>Menu</span>
+						</button>
+						<span class="cem-pane-title">{TAB_LABELS[tab] || ''}</span>
+					</div>
+
+					<div class="cem-settings-content">
 				{#if tab === 'themes'}
 					<div class="cem-theme-save">
 						<p class="cem-settings-note">
@@ -1579,14 +1904,14 @@
 										oninput={(event) => setPageSeo('og_image', event.currentTarget.value)}
 									/>
 								</label>
-								<ChoiceSlider
-									label="Indexation de cette page"
-									value={editor.page.doc.seo?.robots || 'index'}
+								<SwitchField
+									label="Indexer cette page"
+									value={(editor.page.doc.seo?.robots || 'index') === 'index'}
 									options={[
-										['index', 'Indexer'],
-										['noindex', 'Ne pas indexer']
+										[true, 'Indexer'],
+										[false, 'Ne pas indexer']
 									]}
-									oninput={(value) => setPageSeo('robots', value)}
+									oninput={(value) => setPageSeo('robots', value ? 'index' : 'noindex')}
 								/>
 							</div>
 						{/if}
@@ -1678,15 +2003,18 @@
 						{@render renderFields(colorFields)}
 					{:else if themeSection === 'typo'}
 						{@render renderFields(typoFields)}
+					{:else if themeSection === 'spacing'}
+						{@render renderFields(spacingFields)}
 					{:else if themeSection === 'buttons'}
-						<ChoiceSlider
-							label="État du bouton"
-							value={buttonState}
+						<div class="cem-setting-group">
+						<SwitchField
+							label="État survol du bouton"
+							value={buttonState === 'hover'}
 							options={[
-								['normal', 'Normal'],
-								['hover', 'Survol']
+								[true, 'Survol'],
+								[false, 'Normal']
 							]}
-							oninput={(value) => (buttonState = value)}
+							oninput={(value) => (buttonState = value ? 'hover' : 'normal')}
 						/>
 						{#if buttonState === 'normal'}
 							{@render renderFields(buttonNormalFields)}
@@ -1702,6 +2030,7 @@
 						{:else}
 							{@render renderFields(buttonHoverFields)}
 						{/if}
+						</div>
 						{@render renderFields(buttonTransitionFields)}
 						{@render renderFields(formFields)}
 					{:else if themeSection === 'objects'}
@@ -1724,77 +2053,76 @@
 					</div>
 
 					{#if animSection === 'elements'}
-						<p class="cem-settings-note">
-							Réglez l'état <strong>Normal</strong> et l'état <strong>Survol</strong> de chaque type d'élément.
-							Quand l'animation est activée sur l'état Normal, la dynamique choisie (durée, délai, stagger,
-							easing — y compris stop motion) pilote la transition vers le survol et le retour. Laissez une
-							couleur sur « Auto » pour conserver la couleur définie dans le thème.
-						</p>
-						<ChoiceSlider
-							label="Type d'élément"
-							value={elementType}
-							options={ANIM_ELEMENT_OPTIONS}
-							oninput={(value) => (elementType = value)}
-						/>
-						<ChoiceSlider
-							label="État à modifier"
-							value={stateName}
-							options={ANIM_STATE_OPTIONS}
-							oninput={(value) => (stateName = value)}
-						/>
-						{#if stateName === 'normal'}
+						<div class="cem-setting-group">
+							<h4 class="cem-group-title">Élément</h4>
 							<ChoiceSlider
-								label="Animation activée (transition vers le survol)"
-								value={currentElementState.animation_enabled !== false}
+								label="Type d'élément"
+								value={elementType}
+								options={ANIM_ELEMENT_OPTIONS}
+								oninput={(value) => (elementType = value)}
+							/>
+							<SwitchField
+								label="État survol"
+								value={stateName === 'hover'}
 								options={[
-									[true, 'Oui'],
-									[false, 'Non']
+									[true, 'Survol'],
+									[false, 'Normal']
 								]}
-								oninput={(value) => setElementState('animation_enabled', value)}
+								oninput={(value) => (stateName = value ? 'hover' : 'normal')}
 							/>
-							<ChoiceSlider
-								label="Dynamique de l'élément"
-								value={currentElementState.dynamic || dynamics[0]?.id || 'fluid'}
-								options={dynamicOptions}
-								compact
-								oninput={(value) => setElementState('dynamic', value)}
-							/>
-						{:else}
-							<p class="cem-param-help cem-state-hint">
-								La durée, le délai, le stagger et l'easing sont ceux de la dynamique choisie dans l'état
-								Normal. Le stagger s'applique aux liens du menu.
-							</p>
+						</div>
+						{#if stateName === 'normal'}
+							<div class="cem-setting-group">
+								<h4 class="cem-group-title">Transition</h4>
+								<SwitchField
+									label="Animation activée"
+									value={currentElementState.animation_enabled !== false}
+									options={[
+										[true, 'Oui'],
+										[false, 'Non']
+									]}
+									oninput={(value) => setElementState('animation_enabled', value)}
+								/>
+								<ChoiceSlider
+									label="Dynamique de l'élément"
+									value={currentElementState.dynamic || dynamics[0]?.id || 'fluid'}
+									options={dynamicOptions}
+									compact
+									oninput={(value) => setElementState('dynamic', value)}
+								/>
+							</div>
 						{/if}
-						<h3 class="cem-panel-title cem-panel-title-spaced">
-							{ANIM_STATE_OPTIONS.find(([id]) => id === stateName)?.[1]} —
-							{ANIM_ELEMENT_OPTIONS.find(([id]) => id === elementType)?.[1]}
-						</h3>
-						{#each statePropertyFields as field (field.key)}
-							{#if field.kind === 'color'}
-								<ColorField
-									label={field.label}
-									value={currentElementState[field.key] ?? ''}
-									allowAuto={true}
-									fallback={resolveStateFallback(field, elementType, stateName)}
-									palette={palette}
-									oninput={(value) => setElementState(field.key, value)}
-								/>
-							{:else}
-								<ParamSlider
-									label={field.label}
-									value={Number(
-										currentElementState[field.key] ??
-											(field.key === 'scale' || field.key === 'opacity' ? 1 : 0)
-									)}
-									min={field.min}
-									max={field.max}
-									step={field.step}
-									unit={field.unit || ''}
-									help={field.help || ''}
-									oninput={(value) => setElementState(field.key, value)}
-								/>
-							{/if}
-						{/each}
+						<div class="cem-setting-group">
+							<h4 class="cem-group-title">
+								{ANIM_STATE_OPTIONS.find(([id]) => id === stateName)?.[1]} —
+								{ANIM_ELEMENT_OPTIONS.find(([id]) => id === elementType)?.[1]}
+							</h4>
+							{#each statePropertyFields as field (field.key)}
+								{#if field.kind === 'color'}
+									<ColorField
+										label={field.label}
+										value={currentElementState[field.key] ?? ''}
+										allowAuto={true}
+										fallback={resolveStateFallback(field, elementType, stateName)}
+										palette={palette}
+										oninput={(value) => setElementState(field.key, value)}
+									/>
+								{:else}
+									<ParamSlider
+										label={field.label}
+										value={Number(
+											currentElementState[field.key] ??
+												(field.key === 'scale' || field.key === 'opacity' ? 1 : 0)
+										)}
+										min={field.min}
+										max={field.max}
+										step={field.step}
+										unit={field.unit || ''}
+										oninput={(value) => setElementState(field.key, value)}
+									/>
+								{/if}
+							{/each}
+						</div>
 					{:else if animSection === 'dynamics'}
 						<p class="cem-settings-note">
 							Créez vos propres dynamiques d'animation : durée, délai, décalage entre éléments (stagger) et
@@ -1914,22 +2242,21 @@
 							holographiques apparaît au survol des images, avec le mode de fusion choisi. Tous les
 							paramètres du shader sont réglables ci-dessous. En mode édition, l'effet est désactivé.
 						</p>
-						<label class="cem-param cem-select-param">
-							<span class="cem-param-label">Préréglage de l'effet</span>
-							<select
-								class="cem-input cem-select"
-								value={imageHalo.preset || 'chrome'}
-								onchange={(event) => applyHaloPreset(event.currentTarget.value)}
-							>
-								{#each HALO_PRESET_OPTIONS as [value, label] (value)}
-									<option {value}>{label}</option>
-								{/each}
-							</select>
-							<p class="cem-param-help">
-								Choisir un préréglage applique ses réglages recommandés ; vous pouvez ensuite ajuster
-								chaque paramètre.
-							</p>
-						</label>
+						<div class="cem-setting-group">
+							<h4 class="cem-group-title">Préréglage</h4>
+							<label class="cem-param cem-select-param">
+								<span class="cem-param-label">Préréglage de l'effet</span>
+								<select
+									class="cem-input cem-select"
+									value={imageHalo.preset || 'chrome'}
+									onchange={(event) => applyHaloPreset(event.currentTarget.value)}
+								>
+									{#each HALO_PRESET_OPTIONS as [value, label] (value)}
+										<option {value}>{label}</option>
+									{/each}
+								</select>
+							</label>
+						</div>
 						{@render renderSectionFields('image_halo', imageHalo, haloFields)}
 					{/if}
 				{:else if tab === 'seo'}
@@ -1961,12 +2288,21 @@
 									></textarea>
 								</label>
 							{:else if field.kind === 'choice'}
-								<ChoiceSlider
-									label={field.label}
-									value={siteSeo[field.key] ?? field.options?.[0]?.[0] ?? ''}
-									options={field.options || []}
-									oninput={(value) => setField('seo', field.key, value)}
-								/>
+								{#if field.options?.length === 2}
+									<SwitchField
+										label={field.label}
+										value={siteSeo[field.key] ?? field.options[0][0]}
+										options={field.options}
+										oninput={(value) => setField('seo', field.key, value)}
+									/>
+								{:else}
+									<ChoiceSlider
+										label={field.label}
+										value={siteSeo[field.key] ?? field.options?.[0]?.[0] ?? ''}
+										options={field.options || []}
+										oninput={(value) => setField('seo', field.key, value)}
+									/>
+								{/if}
 							{:else if field.kind === 'color'}
 								<ColorField
 									label={field.label}
@@ -2012,6 +2348,8 @@
 						/>
 					</div>
 				{/if}
+					</div>
+				</section>
 			</div>
 
 			<footer class="cem-settings-footer">

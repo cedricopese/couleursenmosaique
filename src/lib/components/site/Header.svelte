@@ -25,113 +25,135 @@
 	const navigation = $derived(currentSite.navigation || []);
 
 	const logoLines = $derived([identity.logo_line1 || '', identity.logo_line2 || '']);
+	function tokenizeLabel(text, startIndex = 0) {
+		let index = startIndex;
+		const tokens = [];
+		let word = [];
+		const flush = () => {
+			if (word.length) {
+				tokens.push({ type: 'word', letters: word });
+				word = [];
+			}
+		};
+		for (const char of Array.from(String(text ?? ''))) {
+			if (char === ' ') {
+				flush();
+				tokens.push({ type: 'space' });
+			} else {
+				word.push({ char, index, space: false });
+				index += 1;
+			}
+		}
+		flush();
+		return { tokens, nextIndex: index };
+	}
 	// Les lettres sont découpées pour l'animation GSAP, mais regroupées par mot
 	// dans des blocs insécables pour conserver les retours à la ligne d'origine.
 	const logoLinesTokens = $derived.by(() => {
 		let index = 0;
 		return logoLines.map((line) => {
-			const tokens = [];
-			let word = [];
-			const flush = () => {
-				if (word.length) {
-					tokens.push({ type: 'word', letters: word });
-					word = [];
-				}
-			};
-			for (const char of Array.from(String(line))) {
-				if (char === ' ') {
-					flush();
-					tokens.push({ type: 'space' });
-				} else {
-					word.push({ char, index, space: false });
-					index += 1;
-				}
-			}
-			flush();
-			return tokens;
+			const result = tokenizeLabel(line, index);
+			index = result.nextIndex;
+			return result.tokens;
 		});
 	});
-	const logoLetterCount = $derived(
-		logoLinesTokens.reduce(
-			(sum, line) =>
-				sum + line.reduce((lineSum, token) => lineSum + (token.type === 'word' ? token.letters.length : 0), 0),
-			0
-		)
-	);
+	const menuTokens = $derived.by(() => {
+		let index = 0;
+		return navigation.map((item) => {
+			const result = tokenizeLabel(item.label || '', index);
+			index = result.nextIndex;
+			return result.tokens;
+		});
+	});
 
 	const HARMONY_OFFSETS = {
-		analogous: [0, -30, 30, -60, 60, -90, 90, -15, 15, 45, -45, 75],
-		complementary: [0, 180, 20, 200, -20, 160, 40, 220, -40, 140, 60, 240],
-		split: [0, 150, 210, 30, 180, 330, -30, 120, 240, 60, 90, 270],
-		triadic: [0, 120, 240, 25, 145, 265, -25, 95, 215, 50, 170, 290],
-		tetradic: [0, 60, 180, 240, 30, 90, 210, 270, -30, 120, 150, 300],
-		square: [0, 90, 180, 270, 45, 135, 225, 315, -45, 22, 112, 202]
+		analogous: [0, 20, -20, 40, -40, 60, -60],
+		complementary: [0, 180, 15, 195, -15, 165],
+		split: [0, 150, 210, 165, 195],
+		triadic: [0, 120, 240],
+		tetradic: [0, 60, 180, 240],
+		square: [0, 90, 180, 270]
 	};
 
-	let letterTimelines = [];
 	let autoTimer = null;
 	let hoverActive = false;
+	let hoveredMenuLink = null;
 	let destroyed = false;
 	let lastLogoSignature = null;
+	let lastEditorContext = null;
+	const activeRuns = new Map();
 
 	function clamp01(value, min = 0, max = 1) {
 		return Math.max(min, Math.min(max, value));
 	}
 
-	function letterColorSets(config) {
-		const count = Math.max(2, Math.min(12, Math.round(Number(config?.colors_per_letter) || 4)));
-		const harmony = HARMONY_OFFSETS[config?.harmony] ? config.harmony : 'analogous';
-		const offsets = HARMONY_OFFSETS[harmony];
+	function getBaseHsla(config) {
 		const baseHex = resolveColorValue(
 			currentTheme,
 			config?.base_color,
 			resolveColorValue(currentTheme, currentTheme.logo_hover_color, '#96f021')
 		);
-		const base = parseColorHsla(baseHex, '#96f021');
-		const totalLetters = logoLetterCount;
-		const sets = [];
-		for (let index = 0; index < totalLetters; index += 1) {
-			const colors = [];
-			for (let step = 0; step < count; step += 1) {
-				const offset = offsets[(step + index * 3) % offsets.length];
-				const jitter = ((index * 17 + step * 29) % 11) - 5;
-				const hue = (((base.h + offset + jitter) % 360) + 360) % 360;
-				const sat = clamp01((base.s + (((step * 7 + index * 5) % 5) - 2) * 7) / 100, 0.3, 1);
-				const light = clamp01((base.l + (((step * 11 + index * 3) % 5) - 2) * 6) / 100, 0.22, 0.82);
-				const rgb = hslToRgb(hue, sat * 100, light * 100);
-				const alpha = base.a ?? 1;
-				colors.push(
-					alpha < 0.995
-						? hslaToHex({ ...normalizeHsla({ h: hue, s: sat * 100, l: light * 100, a: alpha }) })
-						: `#${[rgb.r, rgb.g, rgb.b].map((v) => v.toString(16).padStart(2, '0')).join('')}`
-				);
-			}
-			sets.push(colors);
-		}
-		return sets;
+		return parseColorHsla(baseHex, '#96f021');
 	}
 
-	function killLetterTimelines(reset = true) {
-		for (const tl of letterTimelines) tl.kill();
-		letterTimelines = [];
-		if (reset && logoEl) {
-			const letters = logoEl.querySelectorAll('.cem-logo-letter:not(.is-space)');
-			if (letters.length) {
-				gsap.killTweensOf(letters);
-				gsap.to(letters, {
-					color: '',
-					rotation: 0,
-					y: 0,
-					duration: 0.35,
-					ease: 'power2.out',
-					clearProps: 'color,transform'
-				});
-			}
+	// Couleur aléatoire calculée à partir de la couleur de base et du mode
+	// harmonique choisi (analogues, complémentaires, triadiques, etc.).
+	function randomHarmonyColor(base, offsets) {
+		const offset = offsets[Math.floor(Math.random() * offsets.length)] ?? 0;
+		const hue = (((base.h + offset + (Math.random() * 14 - 7)) % 360) + 360) % 360;
+		const sat = clamp01((base.s + (Math.random() * 14 - 7)) / 100, 0.3, 1);
+		const light = clamp01((base.l + (Math.random() * 16 - 8)) / 100, 0.24, 0.82);
+		const alpha = base.a ?? 1;
+		if (alpha < 0.995) {
+			return hslaToHex({ ...normalizeHsla({ h: hue, s: sat * 100, l: light * 100, a: alpha }) });
+		}
+		const rgb = hslToRgb(hue, sat * 100, light * 100);
+		return `#${[rgb.r, rgb.g, rgb.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+	}
+
+	function getAnimLetters(rootEl) {
+		if (!rootEl) return [];
+		return Array.from(rootEl.querySelectorAll('.cem-anim-letter:not(.is-space)'));
+	}
+
+	function resetAnimLetters(rootEl, animate = false) {
+		const letters = getAnimLetters(rootEl);
+		if (!letters.length) return;
+		gsap.killTweensOf(letters);
+		if (animate) {
+			gsap.to(letters, {
+				color: '',
+				rotation: 0,
+				y: 0,
+				duration: 0.35,
+				ease: 'power2.out',
+				clearProps: 'color,transform'
+			});
+		} else {
+			gsap.set(letters, { clearProps: 'color,transform' });
 		}
 	}
 
-	function runLetterAnimation({ infinite = false, cycles = 2 } = {}) {
-		if (!browser || destroyed || !logoEl) return;
+	function stopRun(rootEl, { reset = true, animate = false } = {}) {
+		if (!rootEl) return;
+		const run = activeRuns.get(rootEl);
+		if (run) {
+			run.timelines.forEach((tl) => tl.kill());
+			activeRuns.delete(rootEl);
+		}
+		if (reset) resetAnimLetters(rootEl, animate);
+	}
+
+	function stopAllRuns(reset = true) {
+		for (const rootEl of Array.from(activeRuns.keys())) {
+			stopRun(rootEl, { reset, animate: false });
+		}
+		hoverActive = false;
+		hoveredMenuLink = null;
+	}
+
+	function runLetterAnimationOn(rootEl, { infinite = false, cycles = 2 } = {}) {
+		if (!browser || destroyed || !rootEl) return;
 		if (editor.active && !editor.settingsOpen) return;
 		const config = currentTheme?.logo_animation || {};
 		const dynamic = resolveDynamic(currentTheme, config.dynamic);
@@ -140,19 +162,26 @@
 		const stagger = dynamic.stagger / 1000;
 		const ampRot = Math.max(0, Number(config.rotation_amplitude) || 0);
 		const ampY = Math.max(0, Number(config.vertical_amplitude) || 0);
-		const sets = letterColorSets(config);
-		const letters = Array.from(logoEl.querySelectorAll('.cem-logo-letter:not(.is-space)'));
+		const count = Math.max(2, Math.min(12, Math.round(Number(config.colors_per_letter) || 4)));
+		const offsets = HARMONY_OFFSETS[config.harmony] || HARMONY_OFFSETS.analogous;
+		const base = getBaseHsla(config);
+		const letters = getAnimLetters(rootEl);
 		if (!letters.length) return;
 
-		killLetterTimelines(false);
+		stopRun(rootEl, { reset: false });
 		gsap.killTweensOf(letters);
 
+		const timelines = [];
+		let remaining = letters.length;
+
 		letters.forEach((el, index) => {
-			const colors = sets[index] || sets[0] || ['#96f021'];
+			// Couleur immédiate précédant l'animation : aléatoire dans l'harmonie.
+			const initialColor = randomHarmonyColor(base, offsets);
+			gsap.set(el, { color: initialColor, rotation: 0, y: 0, transformOrigin: '50% 50%' });
+			const colors = Array.from({ length: count }, () => randomHarmonyColor(base, offsets));
 			const stepDuration = duration / Math.max(1, colors.length);
 			const tl = gsap.timeline({
 				repeat: infinite ? -1 : Math.max(0, cycles - 1),
-				repeatRefresh: infinite,
 				delay: delay + index * stagger,
 				onComplete: infinite
 					? null
@@ -165,9 +194,12 @@
 								ease: 'power2.out',
 								clearProps: 'color,transform'
 							});
+							remaining -= 1;
+							if (remaining <= 0 && activeRuns.get(rootEl)?.timelines === timelines) {
+								activeRuns.delete(rootEl);
+							}
 						}
 			});
-			tl.set(el, { transformOrigin: '50% 50%' }, 0);
 			colors.forEach((color, colorIndex) => {
 				tl.to(
 					el,
@@ -181,8 +213,9 @@
 					colorIndex * stepDuration
 				);
 			});
-			letterTimelines.push(tl);
+			timelines.push(tl);
 		});
+		activeRuns.set(rootEl, { timelines });
 	}
 
 	function clearAutoTimer() {
@@ -206,7 +239,7 @@
 		}
 		autoTimer = setTimeout(() => {
 			if (!destroyed && !hoverActive && !(editor.active && !editor.settingsOpen)) {
-				runLetterAnimation({ infinite: false, cycles: 2 });
+				runLetterAnimationOn(logoEl, { infinite: false, cycles: 2 });
 			}
 			scheduleAuto();
 		}, Math.max(1000, seconds * 1000));
@@ -217,13 +250,36 @@
 		const config = currentTheme?.logo_animation || {};
 		if (config.hover_enabled === false) return;
 		hoverActive = true;
-		runLetterAnimation({ infinite: true });
+		runLetterAnimationOn(logoEl, { infinite: true });
 	}
 
 	function onLogoLeave() {
 		if (!hoverActive) return;
 		hoverActive = false;
-		killLetterTimelines(true);
+		stopRun(logoEl, { reset: true, animate: true });
+	}
+
+	// Les liens du menu réutilisent exactement les mêmes paramètres que le logo
+	// (couleurs, harmonie, mouvement, dynamique). Seul le lancement automatique
+	// est ignoré pour les menus : seule l'animation au survol s'applique.
+	function onMenuEnter(event) {
+		if (editor.active && !editor.settingsOpen) return;
+		const config = currentTheme?.logo_animation || {};
+		if (config.hover_enabled === false) return;
+		const link = event.currentTarget;
+		if (!(link instanceof HTMLElement)) return;
+		if (hoveredMenuLink && hoveredMenuLink !== link) {
+			stopRun(hoveredMenuLink, { reset: true, animate: true });
+		}
+		hoveredMenuLink = link;
+		runLetterAnimationOn(link, { infinite: true });
+	}
+
+	function onMenuLeave(event) {
+		const link = event.currentTarget;
+		if (!(link instanceof HTMLElement) || hoveredMenuLink !== link) return;
+		hoveredMenuLink = null;
+		stopRun(link, { reset: true, animate: true });
 	}
 
 	function updateHeaderOffset(state = null) {
@@ -318,22 +374,43 @@
 		]);
 		const configChanged = lastLogoSignature !== null && signature !== lastLogoSignature;
 		lastLogoSignature = signature;
+
+		const contextKey = `${editor.active ? 1 : 0}-${editor.settingsOpen ? 1 : 0}`;
+		if (lastEditorContext !== null && contextKey !== lastEditorContext) {
+			stopAllRuns(true);
+		}
+		lastEditorContext = contextKey;
+
 		if (editor.active && !editor.settingsOpen) {
 			clearAutoTimer();
-			hoverActive = false;
-			killLetterTimelines(true);
+			stopAllRuns(true);
 			return;
 		}
 		if (config.hover_enabled === false) {
-			hoverActive = false;
-			killLetterTimelines(true);
-		} else if (hoverActive) {
-			// Paramètres modifiés pendant un survol : aperçu mis à jour aussitôt.
-			runLetterAnimation({ infinite: true });
-		} else if (configChanged && editor.active && editor.settingsOpen) {
-			// Modification en direct dans le panneau : un cycle d'aperçu est joué
-			// immédiatement, sans attendre un nouveau survol.
-			runLetterAnimation({ infinite: false, cycles: 1 });
+			stopAllRuns(true);
+		} else {
+			if (hoverActive && logoEl) {
+				// Paramètres modifiés pendant un survol : aperçu mis à jour aussitôt.
+				runLetterAnimationOn(logoEl, { infinite: true });
+			}
+			if (hoveredMenuLink) {
+				if (hoveredMenuLink.isConnected) {
+					runLetterAnimationOn(hoveredMenuLink, { infinite: true });
+				} else {
+					hoveredMenuLink = null;
+				}
+			}
+			if (
+				configChanged &&
+				editor.active &&
+				editor.settingsOpen &&
+				!hoverActive &&
+				logoEl
+			) {
+				// Modification en direct dans le panneau : un cycle d'aperçu est joué
+				// immédiatement, sans attendre un nouveau survol.
+				runLetterAnimationOn(logoEl, { infinite: false, cycles: 1 });
+			}
 		}
 		scheduleAuto();
 	});
@@ -341,7 +418,10 @@
 	onDestroy(() => {
 		destroyed = true;
 		clearAutoTimer();
-		killLetterTimelines(false);
+		for (const rootEl of Array.from(activeRuns.keys())) {
+			stopRun(rootEl, { reset: false });
+		}
+		activeRuns.clear();
 		headerTween?.kill();
 		headerTween = null;
 	});
@@ -391,11 +471,11 @@
 							{#if token.type === 'word'}
 								<span class="cem-logo-word">
 									{#each token.letters as item (item.index)}
-										<span class="cem-logo-letter" aria-hidden="true">{item.char}</span>
+										<span class="cem-logo-letter cem-anim-letter" aria-hidden="true">{item.char}</span>
 									{/each}
 								</span>
 							{:else}
-								<span class="cem-logo-letter is-space" aria-hidden="true">&#160;</span>
+								<span class="cem-logo-letter cem-anim-letter is-space" aria-hidden="true">&#160;</span>
 							{/if}
 						{/each}
 					{/each}
@@ -498,7 +578,24 @@
 						/>
 					</a>
 				{:else}
-					<a href={item.href}>{item.label}</a>
+					<a
+						href={item.href}
+						aria-label={item.label}
+						onpointerenter={onMenuEnter}
+						onpointerleave={onMenuLeave}
+					>
+						{#each menuTokens[index] || [] as token, tokenIndex (tokenIndex)}
+							{#if token.type === 'word'}
+								<span class="cem-menu-word">
+									{#each token.letters as letter (letter.index)}
+										<span class="cem-menu-letter cem-anim-letter" aria-hidden="true">{letter.char}</span>
+									{/each}
+								</span>
+							{:else}
+								<span class="cem-menu-letter cem-anim-letter is-space" aria-hidden="true">&#160;</span>
+							{/if}
+						{/each}
+					</a>
 				{/if}
 			</li>
 		{/each}
