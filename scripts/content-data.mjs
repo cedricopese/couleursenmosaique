@@ -120,7 +120,7 @@ export const DEFAULT_SITE_DATA = {
 		menu_width: 0,
 		menu_gap: 0,
 		menu_font_size: 0,
-		menu_font_weight: 400,
+		menu_font_weight: 700,
 		menu_letter_spacing: 0,
 		menu_align: 'left',
 		menu_align_mobile: 'center',

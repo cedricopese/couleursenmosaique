@@ -1062,7 +1062,7 @@ html.rolly-active .background-objects {
 	max-width: 100%;
 	gap: var(--cem-menu-gap, 1.75rem);
 	font-size: var(--cem-menu-font-size, 1.75rem);
-	font-weight: var(--cem-menu-font-weight, 400);
+	font-weight: var(--cem-menu-font-weight, 700);
 	letter-spacing: var(--cem-menu-letter-spacing, normal);
 	align-items: var(--cem-menu-align-mobile, center);
 	text-align: var(--cem-menu-text-align-mobile, center);
@@ -1127,7 +1127,12 @@ html.rolly-active .background-objects {
 		font-size: var(--cem-body-font-size, 12px);
 	}
 	.cem-site > header {
-		width: var(--cem-header-width, clamp(200px, 25%, 500px));
+		/* L'en-tête occupe toute la largeur de sa colonne et reste calé à gauche. */
+		width: 100%;
+		max-width: 100%;
+		justify-self: stretch;
+		align-self: start;
+		margin: 0;
 		padding-left: var(--cem-header-padding-left, var(--cem-site-padding-left, clamp(40px, 4vw, 150px)));
 		padding-right: var(--cem-header-padding-right, var(--cem-site-padding-right, clamp(40px, 4vw, 150px)));
 		padding-top: var(--cem-header-padding-top, var(--cem-site-padding-top, 8vh));
