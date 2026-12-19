@@ -4150,3 +4150,38 @@ html.cem-page-exiting .cem-site main {
 		display: none;
 	}
 }
+
+/* -------------------------------------------------------------------------- */
+/* Page d'accueil mobile : uniquement le contenu du header (logo, identité,    */
+/* menu) sur toute la hauteur de l'écran ; le contenu de la page et le footer  */
+/* ne sont pas affichés sur mobile. En édition (panneau fermé), le contenu     */
+/* reste visible pour pouvoir être modifié ; panneau ouvert = rendu normal.    */
+/* -------------------------------------------------------------------------- */
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	html:not(.cem-editing) .cem-site.cem-mobile-home > main,
+	html:not(.cem-editing) .cem-site.cem-mobile-home > footer,
+	html.cem-settings-open .cem-site.cem-mobile-home > main,
+	html.cem-settings-open .cem-site.cem-mobile-home > footer {
+		display: none;
+	}
+	.cem-site.cem-mobile-home {
+		min-height: 100vh;
+		min-height: 100dvh;
+	}
+	html:not(.cem-editing) .cem-site.cem-mobile-home > header,
+	html.cem-settings-open .cem-site.cem-mobile-home > header {
+		min-height: 100vh;
+		min-height: 100dvh;
+		justify-content: center;
+		align-items: center;
+	}
+}
+
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	/* Page d'accueil mobile (header seul) : pas d'objets de fond derrière le menu.
+	   En édition à panneau fermé, ils restent visibles pour le paramétrage. */
+	html:not(.cem-editing) .background-objects.is-mobile-home,
+	html.cem-settings-open .background-objects.is-mobile-home {
+		display: none;
+	}
+}

@@ -1,6 +1,7 @@
 <script>
 	import { onMount, onDestroy } from 'svelte';
 	import { browser } from '$app/environment';
+	import { page as pageState } from '$app/state';
 	import gsap from 'gsap';
 	import { onRollyChange } from '$lib/scroll/rolly-store.js';
 	import { editor, computePageEntrySchedule } from '$lib/edit/editor.svelte.js';
@@ -13,6 +14,9 @@
 	let object4 = $state(null);
 
 	const currentTheme = $derived(editor.active && editor.site?.theme ? editor.site.theme : theme);
+	// Sur mobile, la page d'accueil n'affiche que le header : les objets de fond
+	// (visibles sur les pages de contenu) sont masqués sur cette page.
+	const isHomeRoute = $derived((pageState.url?.pathname || '/') === '/');
 
 	let unsubscribe = null;
 	let setters = [];
@@ -114,7 +118,7 @@
 </script>
 
 {#if browser}
-	<div class="background-objects" aria-hidden="true">
+	<div class="background-objects" class:is-mobile-home={isHomeRoute} aria-hidden="true">
 		<div id="object-1" class="objects" bind:this={object1}>
 			<span class="object-shape"></span>
 		</div>

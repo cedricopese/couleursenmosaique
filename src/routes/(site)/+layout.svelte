@@ -185,7 +185,12 @@
 <BackgroundObjects theme={data.site?.theme || {}} />
 
 <div class="site-shell" use:rollyScene={rollyParams}>
-	<div class="cem-site" class:cem-mobile-content={!isHomeRoute} data-rolly-scene>
+	<div
+		class="cem-site"
+		class:cem-mobile-content={!isHomeRoute}
+		class:cem-mobile-home={isHomeRoute}
+		data-rolly-scene
+	>
 		<Header site={data.site} user={data.user} isHome={isHomeRoute} />
 		<main id="contenu">
 			{@render children()}
