@@ -186,6 +186,7 @@ export const DEFAULT_SITE_DATA = {
 		input_text_color: 'palette:input-text',
 		// Objets décoratifs et parallaxe
 		objects_opacity: 1,
+		objects_opacity_mobile: 0.3,
 		objects_scale: 1,
 		object_1_x: 0,
 		object_1_y: 0,
@@ -211,6 +212,7 @@ export const DEFAULT_SITE_DATA = {
 		rolly_parallax_list: 0,
 		rolly_parallax_buttons: 0,
 		scrollbar_width: 12,
+		scrollbar_width_mobile: 2,
 		scrollbar_hover_width: 20,
 		scrollbar_color: 'palette:scrollbar',
 		// Dynamiques d'animations (durée, délai, stagger, easing)
@@ -258,6 +260,7 @@ export const DEFAULT_SITE_DATA = {
 			hover_enabled: true,
 			links_enabled: true,
 			links_amplitude_divisor: 2,
+			mobile_continuous: true,
 			dynamic: 'fluid',
 			colors_per_letter: 4,
 			harmony: 'analogous',

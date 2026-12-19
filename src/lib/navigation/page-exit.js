@@ -1,10 +1,11 @@
 import { browser } from '$app/environment';
 import { goto, preloadData } from '$app/navigation';
 import gsap from 'gsap';
-import { computePageExitSchedule } from '$lib/edit/editor.svelte.js';
+import { computePageExitSchedule, HEADER_INTRO_SELECTOR } from '$lib/edit/editor.svelte.js';
 
 const CONTENT_SELECTOR =
 	'h1, h2, h3, h4, p, figure.wp-block-image, .wp-block-gallery, ul.wp-block-list, ol.wp-block-list, .wp-block-buttons';
+const MOBILE_MEDIA = '(max-width: 1023px), (max-height: 767px)';
 
 function collectContentItems(main) {
 	if (!main) return [];
@@ -67,7 +68,19 @@ export function createPageExitController({ getTheme, isBlocked }) {
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
 		const main = document.querySelector('.cem-site main');
-		const items = collectContentItems(main);
+		// Sur mobile, si le header est visible (page d'accueil ou header ouvert en
+		// superposition via le hamburger), ce sont le header et ses éléments qui se
+		// cachent avant le chargement de la page demandée. Sinon, le contenu sort.
+		const isMobile = window.matchMedia(MOBILE_MEDIA).matches;
+		const header = document.querySelector('.cem-site > header');
+		const headerVisible = Boolean(
+			isMobile &&
+				header &&
+				(location.pathname === '/' || header.classList.contains('is-mobile-open'))
+		);
+		const items = headerVisible
+			? Array.from(header.querySelectorAll(HEADER_INTRO_SELECTOR))
+			: collectContentItems(main);
 		if (!items.length) return;
 		// Les éléments disparaissent de haut en bas.
 		items.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);

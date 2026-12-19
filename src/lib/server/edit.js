@@ -142,6 +142,7 @@ const THEME_NUMBER_KEYS = {
 	parallax_speed_2: [0, 0.95],
 	parallax_speed_3: [0, 0.95],
 	parallax_speed_4: [0, 0.95],
+	scrollbar_width_mobile: [0, 60],
 	rolly_ease: [0.02, 0.6],
 	rolly_mouse_multiplier: [0.2, 4],
 	rolly_touch_multiplier: [0.2, 4],
@@ -190,6 +191,64 @@ const THEME_BOX_KEYS = {
 	faq_item_margin: 200,
 	faq_item_padding: 200
 };
+
+// Surcharges mobiles des paramètres numériques et de boîte : mêmes bornes que
+// leur équivalent desktop, stockées sous la clé `<clé>_mobile`.
+const MOBILE_NUMBER_BASES = [
+	'logo_font_size',
+	'menu_width',
+	'menu_gap',
+	'menu_font_size',
+	'menu_item_radius',
+	'body_font_size',
+	'h1_font_size',
+	'h2_font_size',
+	'h3_font_size',
+	'paragraph_font_size',
+	'footer_font_size',
+	'button_font_size',
+	'image_radius',
+	'main_gap',
+	'content_gap',
+	'header_gap',
+	'brand_info_gap',
+	'gallery_gap',
+	'objects_opacity',
+	'objects_scale'
+];
+const MOBILE_OBJECT_POSITION_BASES = [
+	'object_1_x',
+	'object_1_y',
+	'object_2_x',
+	'object_2_y',
+	'object_3_x',
+	'object_3_y',
+	'object_4_x',
+	'object_4_y'
+];
+const MOBILE_BOX_BASES = [
+	'header_padding',
+	'brand_info_margin',
+	'brand_info_padding',
+	'menu_item_padding',
+	'button_padding',
+	'button_border_width',
+	'paragraph_margin',
+	'paragraph_padding',
+	'heading_margin',
+	'heading_padding',
+	'faq_item_margin',
+	'faq_item_padding'
+];
+for (const key of MOBILE_OBJECT_POSITION_BASES) {
+	THEME_NUMBER_KEYS[`${key}_mobile`] = [-1000, 1000];
+}
+for (const key of MOBILE_NUMBER_BASES) {
+	if (THEME_NUMBER_KEYS[key]) THEME_NUMBER_KEYS[`${key}_mobile`] = THEME_NUMBER_KEYS[key];
+}
+for (const key of MOBILE_BOX_BASES) {
+	THEME_BOX_KEYS[`${key}_mobile`] = THEME_BOX_KEYS[key] || 400;
+}
 
 function cleanBox(value, min = 0, max = 500) {
 	let arr = [0, 0, 0, 0];
@@ -343,6 +402,7 @@ function sanitizeTheme(input) {
 			hover_enabled: cleanBool(la.hover_enabled, true),
 			links_enabled: cleanBool(la.links_enabled, true),
 			links_amplitude_divisor: cleanNumber(la.links_amplitude_divisor, 1, 20, 2),
+			mobile_continuous: cleanBool(la.mobile_continuous, true),
 			dynamic: cleanString(la.dynamic, 60) || 'fluid',
 			colors_per_letter: Math.round(cleanNumber(la.colors_per_letter, 2, 12, 4)),
 			harmony: HARMONY_MODES.includes(la.harmony) ? la.harmony : 'analogous',

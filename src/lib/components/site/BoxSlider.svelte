@@ -9,7 +9,10 @@
 		max = 200,
 		step = 1,
 		unit = 'px',
-		oninput = null
+		oninput = null,
+		mobileToggle = false,
+		mobileActive = false,
+		onmobile = null
 	} = $props();
 
 	const SIDES = [
@@ -77,31 +80,45 @@
 	}
 </script>
 
-<div class="cem-param cem-box-param">
+<div class="cem-param cem-box-param" class:is-mobile-mode={mobileActive}>
 	<div class="cem-param-head cem-box-head">
 		<span class="cem-param-label">{label}</span>
-		<button
-			type="button"
-			class="cem-chain-btn"
-			class:is-linked={linked}
-			aria-pressed={linked}
-			aria-label={linked ? 'Délier les quatre côtés' : 'Lier les quatre côtés'}
-			title={linked ? 'Délier les quatre côtés' : 'Lier les quatre côtés'}
-			onclick={toggleLinked}
-		>
-			{#if linked}
-				<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-					<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-					<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-				</svg>
-			{:else}
-				<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-					<path d="M15 7h3a5 5 0 0 1 0 10h-3" />
-					<path d="M9 17H6a5 5 0 0 1 0-10h3" />
-					<line x1="8" y1="12" x2="16" y2="12" stroke-dasharray="2 3" />
-				</svg>
+		<span class="cem-head-actions">
+			{#if mobileToggle}
+				<button
+					type="button"
+					class="cem-mobile-toggle"
+					class:is-active={mobileActive}
+					aria-pressed={mobileActive}
+					title={mobileActive ? 'Valeur mobile active — revenir au réglage desktop' : 'Régler ce paramètre pour mobile (0 partout = valeur desktop / automatique)'}
+					onclick={() => onmobile?.()}
+				>
+					Mobile
+				</button>
 			{/if}
-		</button>
+			<button
+				type="button"
+				class="cem-chain-btn"
+				class:is-linked={linked}
+				aria-pressed={linked}
+				aria-label={linked ? 'Délier les quatre côtés' : 'Lier les quatre côtés'}
+				title={linked ? 'Délier les quatre côtés' : 'Lier les quatre côtés'}
+				onclick={toggleLinked}
+			>
+				{#if linked}
+					<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+						<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+					</svg>
+				{:else}
+					<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M15 7h3a5 5 0 0 1 0 10h-3" />
+						<path d="M9 17H6a5 5 0 0 1 0-10h3" />
+						<line x1="8" y1="12" x2="16" y2="12" stroke-dasharray="2 3" />
+					</svg>
+				{/if}
+			</button>
+		</span>
 	</div>
 	{#if linked}
 		<div class="cem-slider-row">

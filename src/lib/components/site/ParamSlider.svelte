@@ -9,7 +9,10 @@
 		step = 1,
 		unit = '',
 		help = '',
-		oninput = null
+		oninput = null,
+		mobileToggle = false,
+		mobileActive = false,
+		onmobile = null
 	} = $props();
 
 	const num = $derived(Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -30,8 +33,22 @@
 	}
 </script>
 
-<div class="cem-param">
-	<span class="cem-param-label">{label}</span>
+<div class="cem-param" class:is-mobile-mode={mobileActive}>
+	<div class="cem-param-head">
+		<span class="cem-param-label">{label}</span>
+		{#if mobileToggle}
+			<button
+				type="button"
+				class="cem-mobile-toggle"
+				class:is-active={mobileActive}
+				aria-pressed={mobileActive}
+				title={mobileActive ? 'Valeur mobile active — revenir au réglage desktop' : 'Régler ce paramètre pour mobile (0 = valeur desktop / automatique)'}
+				onclick={() => onmobile?.()}
+			>
+				Mobile
+			</button>
+		{/if}
+	</div>
 	<div class="cem-slider-row">
 		<input
 			class="cem-range"

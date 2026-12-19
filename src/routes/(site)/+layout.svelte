@@ -144,6 +144,9 @@
 	});
 
 	const liveTheme = () => (editor.active && editor.site?.theme) || pageState.data?.site?.theme || {};
+	// Sur mobile, la page d'accueil (/) affiche le header complet ; les autres
+	// pages affichent une barre compacte (logo + hamburger) et masquent le header.
+	const isHomeRoute = $derived((pageState.url?.pathname || '/') === '/');
 
 	let stopLinkFx = null;
 	let pageExit = null;
@@ -182,8 +185,8 @@
 <BackgroundObjects theme={data.site?.theme || {}} />
 
 <div class="site-shell" use:rollyScene={rollyParams}>
-	<div class="cem-site" data-rolly-scene>
-		<Header site={data.site} user={data.user} />
+	<div class="cem-site" class:cem-mobile-content={!isHomeRoute} data-rolly-scene>
+		<Header site={data.site} user={data.user} isHome={isHomeRoute} />
 		<main id="contenu">
 			{@render children()}
 		</main>

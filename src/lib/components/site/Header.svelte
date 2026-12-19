@@ -1,8 +1,9 @@
 <script>
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { browser } from '$app/environment';
+	import { page as pageState } from '$app/state';
 	import gsap from 'gsap';
-	import { onRollyChange } from '$lib/scroll/rolly-store.js';
+	import { onRollyChange, setRollyPaused } from '$lib/scroll/rolly-store.js';
 	import {
 		editor,
 		resolveDynamic,
@@ -19,11 +20,17 @@
 	} from '$lib/edit/harmony.js';
 	import EditableText from './EditableText.svelte';
 
-	let { site, user = null } = $props();
+	let { site, user = null, isHome = false } = $props();
 
 	let headerEl = $state(null);
 	let logoEl = $state(null);
+	let barLogoEl = $state(null);
+	let mobileHeaderOpen = $state(false);
+	let isMobileViewport = $state(false);
 	let headerTween = null;
+	let mobileContinuousActive = false;
+	let lastHeaderPathname = null;
+	const MOBILE_MEDIA = '(max-width: 1023px), (max-height: 767px)';
 	const currentSite = $derived(editor.active && editor.site ? editor.site : site);
 	const currentTheme = $derived((editor.active && editor.site?.theme) || site?.theme || {});
 	const editable = $derived(Boolean(editor.active && !editor.settingsOpen));
@@ -143,8 +150,10 @@
 		const delay = dynamic.delay / 1000;
 		const stagger = dynamic.stagger / 1000;
 		// Les liens (menu) utilisent les mêmes réglages que le logo, mais avec des
-		// amplitudes divisées par le nombre configuré (2 par défaut).
-		const amplitudeDivisor = rootEl === logoEl ? 1 : linksAmplitudeDivisor(currentTheme, config);
+		// amplitudes divisées par le nombre configuré (2 par défaut). Le petit logo
+		// de la barre mobile est un logo (amplitude pleine).
+		const isLogoRoot = rootEl === logoEl || rootEl === barLogoEl;
+		const amplitudeDivisor = isLogoRoot ? 1 : linksAmplitudeDivisor(currentTheme, config);
 		const ampRot = Math.max(0, Number(config.rotation_amplitude) || 0) / amplitudeDivisor;
 		const ampY = Math.max(0, Number(config.vertical_amplitude) || 0) / amplitudeDivisor;
 		const count = Math.max(2, Math.min(12, Math.round(Number(config.colors_per_letter) || 4)));
@@ -210,10 +219,36 @@
 		}
 	}
 
+	function shouldRunMobileContinuous() {
+		if (!browser || destroyed || !isMobileViewport) return false;
+		if (editor.active && !editor.settingsOpen) return false;
+		const config = currentTheme?.logo_animation || {};
+		if (config.mobile_continuous === false) return false;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+		return true;
+	}
+
+	function startContinuousLogos() {
+		mobileContinuousActive = true;
+		hoverActive = false;
+		for (const root of [logoEl, barLogoEl]) {
+			if (root) runLetterAnimationOn(root, { infinite: true });
+		}
+	}
+
+	function stopContinuousLogos() {
+		if (!mobileContinuousActive) return;
+		mobileContinuousActive = false;
+		for (const root of [logoEl, barLogoEl]) {
+			if (root) stopRun(root, { reset: true, animate: true });
+		}
+	}
+
 	function scheduleAuto() {
 		clearAutoTimer();
 		if (!browser || destroyed) return;
 		if (editor.active && !editor.settingsOpen) return;
+		if (mobileContinuousActive) return;
 		const config = currentTheme?.logo_animation || {};
 		if (!config.auto_enabled) return;
 		let seconds = Number(config.auto_interval) || 6;
@@ -232,6 +267,7 @@
 
 	function onLogoEnter() {
 		if (editor.active && !editor.settingsOpen) return;
+		if (mobileContinuousActive) return;
 		const config = currentTheme?.logo_animation || {};
 		if (config.hover_enabled === false) return;
 		hoverActive = true;
@@ -239,6 +275,7 @@
 	}
 
 	function onLogoLeave() {
+		if (mobileContinuousActive) return;
 		if (!hoverActive) return;
 		hoverActive = false;
 		stopRun(logoEl, { reset: true, animate: true });
@@ -319,6 +356,66 @@
 		);
 	}
 
+	// Joue l'entrée du header seul (ouverture du header en superposition sur
+	// mobile, retour sur la page d'accueil) sans laisser la classe d'intro active.
+	function playStandaloneHeaderIntro() {
+		playHeaderIntro(true);
+		const tween = headerTween;
+		if (!tween) return;
+		tween.eventCallback('onComplete', () => {
+			if (!document.documentElement._cemIntroOwner) {
+				document.documentElement.classList.remove('cem-intro-running');
+			}
+		});
+	}
+
+	async function openMobileHeader() {
+		if (!headerEl || mobileHeaderOpen) return;
+		mobileHeaderOpen = true;
+		await tick();
+		playStandaloneHeaderIntro();
+	}
+
+	function closeMobileHeader() {
+		if (!mobileHeaderOpen) return;
+		if (!headerEl) {
+			mobileHeaderOpen = false;
+			return;
+		}
+		headerTween?.kill();
+		headerTween = null;
+		const items = headerEl.querySelectorAll(HEADER_INTRO_SELECTOR);
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (!items.length || reduce) {
+			if (items.length) gsap.set(items, { clearProps: 'transform,opacity' });
+			mobileHeaderOpen = false;
+			return;
+		}
+		headerTween = gsap.to(items, {
+			y: -18,
+			opacity: 0,
+			duration: 0.24,
+			stagger: 0.025,
+			ease: 'power2.in',
+			onComplete: () => {
+				gsap.set(items, { clearProps: 'transform,opacity' });
+				mobileHeaderOpen = false;
+				headerTween = null;
+			}
+		});
+	}
+
+	function toggleMobileHeader() {
+		if (mobileHeaderOpen) closeMobileHeader();
+		else openMobileHeader();
+	}
+
+	function onMobileMenuClick() {
+		// Si la sortie de page a intercepté le clic (navigation), ce gestionnaire
+		// n'est pas appelé ; sinon (même page ou ancre) on referme le header.
+		if (mobileHeaderOpen && !isHome && isMobileViewport) closeMobileHeader();
+	}
+
 	onMount(() => {
 		const unsub = onRollyChange((state) => updateHeaderOffset(state));
 		const onResize = () => updateHeaderOffset(null);
@@ -327,6 +424,14 @@
 			if (editor.active && editor.settingsOpen) playHeaderIntro(true);
 		};
 		window.addEventListener('cem:preview-page-entry', onPreviewEntry);
+
+		const mq = window.matchMedia(MOBILE_MEDIA);
+		const updateMobileViewport = () => {
+			isMobileViewport = mq.matches;
+		};
+		updateMobileViewport();
+		if (mq.addEventListener) mq.addEventListener('change', updateMobileViewport);
+		else mq.addListener?.(updateMobileViewport);
 
 		playHeaderIntro();
 		scheduleAuto();
@@ -337,7 +442,39 @@
 			unsub?.();
 			window.removeEventListener('resize', onResize);
 			window.removeEventListener('cem:preview-page-entry', onPreviewEntry);
+			if (mq.removeEventListener) mq.removeEventListener('change', updateMobileViewport);
+			else mq.removeListener?.(updateMobileViewport);
+			setRollyPaused(false, 'mobile-header');
+			document.documentElement.classList.remove('cem-mobile-header-open');
 		};
+	});
+
+	// Changement de page : referme le header en superposition ; en arrivant sur
+	// la page d'accueil en mobile, le header (en flux) rejoue son entrée.
+	$effect(() => {
+		if (!browser) return;
+		const pathname = pageState.url?.pathname || '/';
+		if (lastHeaderPathname === null) {
+			lastHeaderPathname = pathname;
+			return;
+		}
+		if (pathname === lastHeaderPathname) return;
+		lastHeaderPathname = pathname;
+		mobileHeaderOpen = false;
+		if (isHome && isMobileViewport) {
+			tick().then(() => {
+				if (isHome) playStandaloneHeaderIntro();
+			});
+		}
+	});
+
+	// Header en superposition ouvert sur mobile : le scroll de la page sous-jacente
+	// (Rolly) est mis en pause et la poignée de scroll est masquée.
+	$effect(() => {
+		if (!browser) return;
+		const overlayOpen = Boolean(mobileHeaderOpen && !isHome && isMobileViewport);
+		setRollyPaused(overlayOpen, 'mobile-header');
+		document.documentElement.classList.toggle('cem-mobile-header-open', overlayOpen);
 	});
 
 	$effect(() => {
@@ -377,30 +514,38 @@
 
 		if (editor.active && !editor.settingsOpen) {
 			clearAutoTimer();
+			mobileContinuousActive = false;
 			stopAllRuns(true);
 			return;
 		}
-		// Animation du logo (survol / lancement automatique).
-		if (config.hover_enabled === false) {
-			if (hoverActive) {
-				hoverActive = false;
-				stopRun(logoEl, { reset: true, animate: true });
-			}
+		// Sur mobile, le logo (et le petit logo de la barre) peut être animé en
+		// continu, sans attendre le survol ni le lancement automatique.
+		if (shouldRunMobileContinuous()) {
+			startContinuousLogos();
 		} else {
-			if (hoverActive && logoEl) {
-				// Paramètres modifiés pendant un survol : aperçu mis à jour aussitôt.
-				runLetterAnimationOn(logoEl, { infinite: true });
-			}
-			if (
-				configChanged &&
-				editor.active &&
-				editor.settingsOpen &&
-				!hoverActive &&
-				logoEl
-			) {
-				// Modification en direct dans le panneau : un cycle d'aperçu est joué
-				// immédiatement, sans attendre un nouveau survol.
-				runLetterAnimationOn(logoEl, { infinite: false, cycles: 1 });
+			if (mobileContinuousActive) stopContinuousLogos();
+			// Animation du logo (survol / lancement automatique).
+			if (config.hover_enabled === false) {
+				if (hoverActive) {
+					hoverActive = false;
+					stopRun(logoEl, { reset: true, animate: true });
+				}
+			} else {
+				if (hoverActive && logoEl) {
+					// Paramètres modifiés pendant un survol : aperçu mis à jour aussitôt.
+					runLetterAnimationOn(logoEl, { infinite: true });
+				}
+				if (
+					configChanged &&
+					editor.active &&
+					editor.settingsOpen &&
+					!hoverActive &&
+					logoEl
+				) {
+					// Modification en direct dans le panneau : un cycle d'aperçu est joué
+					// immédiatement, sans attendre un nouveau survol.
+					runLetterAnimationOn(logoEl, { infinite: false, cycles: 1 });
+				}
 			}
 		}
 
@@ -423,7 +568,12 @@
 
 	onDestroy(() => {
 		destroyed = true;
+		mobileContinuousActive = false;
 		clearAutoTimer();
+		if (browser) {
+			setRollyPaused(false, 'mobile-header');
+			document.documentElement.classList.remove('cem-mobile-header-open');
+		}
 		if (hoveredMenuLink) clearRandomMenuColor(hoveredMenuLink);
 		for (const rootEl of Array.from(activeRuns.keys())) {
 			stopRun(rootEl, { reset: false });
@@ -442,8 +592,44 @@
 	}
 </script>
 
+<div class="cem-mobile-bar" data-no-link-fx>
+	<a class="cem-mobile-bar-logo" href="/" aria-label={`${logoLines[0]} ${logoLines[1]} — Accueil`}>
+		<span class="cem-logo-text cem-mobile-logo-text" bind:this={barLogoEl} aria-hidden="true">
+			{#each logoLinesTokens as line, lineIndex}
+				{#if lineIndex > 0}<br />{/if}
+				{#each line as token, tokenIndex (tokenIndex)}
+					{#if token.type === 'word'}
+						<span class="cem-logo-word">
+							{#each token.letters as item (item.index)}
+								<span class="cem-logo-letter cem-anim-letter" aria-hidden="true">{item.char}</span>
+							{/each}
+						</span>
+					{:else}
+						<span class="cem-logo-letter cem-anim-letter is-space" aria-hidden="true">&#160;</span>
+					{/if}
+				{/each}
+			{/each}
+		</span>
+	</a>
+	<button
+		type="button"
+		class="cem-mobile-burger"
+		class:is-open={mobileHeaderOpen}
+		aria-label={mobileHeaderOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+		aria-expanded={mobileHeaderOpen}
+		aria-controls="cem-site-header"
+		onclick={toggleMobileHeader}
+	>
+		<span></span>
+		<span></span>
+		<span></span>
+	</button>
+</div>
+
 <header
 	bind:this={headerEl}
+	id="cem-site-header"
+	class:is-mobile-open={mobileHeaderOpen}
 	data-header-layout={currentTheme.header_layout || 'grid'}
 	data-header-justify={currentTheme.header_justify || 'auto'}
 	data-header-editable={editable ? 'true' : 'false'}
@@ -591,6 +777,7 @@
 						aria-label={item.label}
 						onpointerenter={onMenuEnter}
 						onpointerleave={onMenuLeave}
+						onclick={onMobileMenuClick}
 					>
 						{#each menuTokens[index] || [] as token, tokenIndex (tokenIndex)}
 							{#if token.type === 'word'}

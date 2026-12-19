@@ -1246,7 +1246,10 @@ html.rolly-active .background-objects {
 		var(--cem-button-border-width-bottom, 0px) var(--cem-button-border-width-left, 0px);
 	padding: var(--cem-button-padding-top, 15px) var(--cem-button-padding-right, 20px)
 		var(--cem-button-padding-bottom, 15px) var(--cem-button-padding-left, 20px);
-	font-size: var(--cem-button-font-size, inherit);
+	/* Même charte typographique que les liens-boutons (.wp-block-button__link) :
+	   le bouton « Envoyer » des formulaires n'hérite plus de la taille du texte. */
+	font-size: var(--cem-button-font-size, 12px);
+	line-height: 1;
 	transition:
 		background-color var(--cem-button-transition, 250ms) var(--cem-button-transition-easing, ease),
 		color var(--cem-button-transition, 250ms) var(--cem-button-transition-easing, ease),
@@ -3618,7 +3621,8 @@ html.cem-panel-dragging .cem-admin-launcher {
 
 /* Animation de sortie de page : neutralise les transitions CSS pendant que
    GSAP fait disparaître les éléments du contenu de haut en bas. */
-html.cem-page-exiting .cem-site main * {
+html.cem-page-exiting .cem-site main *,
+html.cem-page-exiting .cem-site header * {
 	transition: none !important;
 }
 html.cem-page-exiting .cem-site main {
@@ -3797,5 +3801,352 @@ html.cem-page-exiting .cem-site main {
 		margin-left: auto;
 		margin-right: auto;
 		overflow-wrap: break-word;
+	}
+}
+
+/* -------------------------------------------------------------------------- */
+/* Panneau : petit bouton « Mobile » à côté des paramètres concernés          */
+/* -------------------------------------------------------------------------- */
+.cem-head-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex: 0 0 auto;
+}
+.cem-mobile-toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 3px 8px;
+	border: 1px solid #d1d5db;
+	border-radius: 999px;
+	background: #ffffff;
+	color: #6b7280;
+	font-family: Poppins, sans-serif;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: 0;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.cem-mobile-toggle:hover {
+	border-color: #9ca3af;
+	color: #111827;
+}
+.cem-mobile-toggle.is-active {
+	background: #2563eb;
+	border-color: #2563eb;
+	color: #ffffff;
+}
+
+/* Barre mobile compacte (logo réduit à gauche + menu hamburger à droite).
+   Masquée sur desktop ; visible uniquement sur les pages de contenu en mobile. */
+.cem-mobile-bar {
+	display: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile : poignée de scroll, barre compacte + header en superposition,      */
+/* surcharges mobiles des tailles / espacements / padding / objets de fond.   */
+/* -------------------------------------------------------------------------- */
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	.cem-site {
+		--cem-mobile-gutter: clamp(35px, 7vw, 150px);
+		font-size: var(--cem-body-font-size-mobile, var(--cem-body-font-size, 14px));
+	}
+
+	/* Poignée de scroll mobile : 2px par défaut, 0 = cachée (rail toujours invisible). */
+	.rolly-scroll-bar.y-scroll {
+		visibility: var(--cem-scrollbar-mobile-visibility, visible);
+		pointer-events: var(--cem-scrollbar-mobile-pointer, auto);
+	}
+	.rolly-scroll-bar-thumb {
+		width: var(--cem-scrollbar-width-mobile, 2px);
+		border-radius: 0;
+	}
+	.rolly-scroll-bar-thumb::after {
+		display: none;
+	}
+	.rolly-scroll-bar:hover .rolly-scroll-bar-thumb,
+	.is-dragging-scroll-bar .rolly-scroll-bar-thumb {
+		width: var(--cem-scrollbar-width-mobile, 2px);
+	}
+
+	/* Barre compacte fixe en haut des pages de contenu. */
+	.cem-mobile-bar {
+		display: flex;
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		z-index: 70;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		height: 56px;
+		padding: 0 10px 0 22px;
+		box-sizing: border-box;
+		background: var(--cem-bg, #ffffff);
+		border-bottom: 1px solid rgb(0 0 0 / 0.05);
+		pointer-events: none;
+	}
+	.cem-mobile-bar > * {
+		pointer-events: auto;
+	}
+	.cem-mobile-bar-logo {
+		display: inline-flex;
+		align-items: center;
+		max-width: calc(100% - 64px);
+		color: var(--cem-text, #000000);
+		text-decoration: none;
+		line-height: 1.05;
+		text-align: left;
+		font-family: var(--cem-font-accent, var(--cem-font-body, Poppins, sans-serif));
+		font-size: 17px;
+		font-weight: 800;
+		letter-spacing: -0.02em;
+	}
+	.cem-mobile-bar-logo:hover,
+	.cem-mobile-bar-logo:focus {
+		color: var(--cem-text, #000000);
+		text-decoration: none;
+	}
+	.cem-mobile-bar-logo .cem-logo-text {
+		display: inline-block;
+		text-align: left;
+	}
+	.cem-site .cem-mobile-burger {
+		display: inline-flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 5px;
+		width: 44px;
+		height: 44px;
+		flex: 0 0 auto;
+		padding: 0;
+		margin: 0;
+		background: transparent;
+		border: 0;
+		border-radius: 8px;
+		color: var(--cem-text, #000000);
+		font-family: inherit;
+		cursor: pointer;
+		box-shadow: none;
+	}
+	.cem-site .cem-mobile-burger:hover,
+	.cem-site .cem-mobile-burger:focus {
+		background: transparent;
+		border: 0;
+		color: var(--cem-text, #000000);
+	}
+	.cem-site .cem-mobile-burger span {
+		display: block;
+		width: 22px;
+		height: 2px;
+		border-radius: 2px;
+		background: currentColor;
+		transition: transform 0.25s ease, opacity 0.2s ease;
+	}
+	.cem-site .cem-mobile-burger.is-open span:nth-child(1) {
+		transform: translateY(7px) rotate(45deg);
+	}
+	.cem-site .cem-mobile-burger.is-open span:nth-child(2) {
+		opacity: 0;
+	}
+	.cem-site .cem-mobile-burger.is-open span:nth-child(3) {
+		transform: translateY(-7px) rotate(-45deg);
+	}
+
+	/* Sur mobile, la page d'accueil (/) affiche le header complet en flux.
+	   Sur les autres pages, le header complet est masqué et remplacé par la
+	   barre compacte ; le hamburger l'affiche en superposition plein écran. */
+	.cem-site.cem-mobile-content > main {
+		padding-top: 76px;
+	}
+	.cem-site.cem-mobile-content > header {
+		display: none;
+	}
+	.cem-site.cem-mobile-content > header.is-mobile-open {
+		display: flex;
+		position: fixed;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		width: 100%;
+		max-width: 100%;
+		height: 100vh;
+		height: 100dvh;
+		min-height: 0;
+		margin: 0;
+		z-index: 60;
+		overflow-y: auto;
+		background: var(--cem-bg, #ffffff);
+		justify-content: center;
+		justify-content: safe center;
+		padding-top: 72px;
+		padding-bottom: 35px;
+	}
+	html.cem-mobile-header-open .rolly-scroll-bar {
+		display: none !important;
+	}
+
+	/* En-tête mobile : tailles, espacements et paddings surchargeables. */
+	.cem-site > header {
+		gap: var(--cem-header-gap-mobile, var(--cem-header-gap, 0px));
+		padding-top: var(--cem-header-padding-mobile-top, var(--cem-header-padding-top, var(--cem-site-padding-mobile-top, var(--cem-site-padding-top, clamp(35px, 7vw, 150px)))));
+		padding-right: var(--cem-header-padding-mobile-right, var(--cem-header-padding-right, var(--cem-site-padding-mobile-right, var(--cem-site-padding-right, var(--cem-mobile-gutter)))));
+		padding-bottom: var(--cem-header-padding-mobile-bottom, var(--cem-header-padding-bottom, var(--cem-site-padding-mobile-bottom, var(--cem-site-padding-bottom, clamp(35px, 7vw, 150px)))));
+		padding-left: var(--cem-header-padding-mobile-left, var(--cem-header-padding-left, var(--cem-site-padding-mobile-left, var(--cem-site-padding-left, var(--cem-mobile-gutter)))));
+	}
+	.cem-site > header .site-logo {
+		font-size: var(--cem-logo-font-size-mobile, min(var(--cem-logo-font-size, 2.15rem), 9.5vw));
+	}
+	.cem-site > header > ul.site-menu {
+		width: var(--cem-menu-width-mobile, 100%);
+		gap: var(--cem-menu-gap-mobile, var(--cem-menu-gap, 1.1rem));
+		font-size: var(--cem-menu-font-size-mobile, min(var(--cem-menu-font-size, 1.35rem), 8vw));
+	}
+	.cem-site .site-menu a {
+		padding-top: var(--cem-menu-item-padding-mobile-top, var(--cem-menu-item-padding-top, 0px));
+		padding-right: var(--cem-menu-item-padding-mobile-right, var(--cem-menu-item-padding-right, 0px));
+		padding-bottom: var(--cem-menu-item-padding-mobile-bottom, var(--cem-menu-item-padding-bottom, 0px));
+		padding-left: var(--cem-menu-item-padding-mobile-left, var(--cem-menu-item-padding-left, 0px));
+		border-radius: var(--cem-menu-item-radius-mobile, var(--cem-menu-item-radius, 0px));
+	}
+	.cem-site > header .site-infos {
+		gap: var(--cem-brand-info-gap-mobile, var(--cem-brand-info-gap, 20px));
+		margin-top: var(--cem-brand-info-margin-mobile-top, var(--cem-brand-info-margin-top, 0px));
+		margin-right: var(--cem-brand-info-margin-mobile-right, var(--cem-brand-info-margin-right, 0px));
+		margin-bottom: var(--cem-brand-info-margin-mobile-bottom, var(--cem-brand-info-margin-bottom, 0px));
+		margin-left: var(--cem-brand-info-margin-mobile-left, var(--cem-brand-info-margin-left, 0px));
+		padding-top: var(--cem-brand-info-padding-mobile-top, var(--cem-brand-info-padding-top, 10vh));
+		padding-right: var(--cem-brand-info-padding-mobile-right, var(--cem-brand-info-padding-right, 0px));
+		padding-bottom: var(--cem-brand-info-padding-mobile-bottom, var(--cem-brand-info-padding-bottom, 10vh));
+		padding-left: var(--cem-brand-info-padding-mobile-left, var(--cem-brand-info-padding-left, 0px));
+	}
+
+	/* Typographie mobile surchargeable (0 = comportement responsive actuel). */
+	.cem-site h1 {
+		font-size: var(--cem-h1-font-size-mobile, min(var(--cem-h1-font-size, 44px), 11.5vw));
+	}
+	.cem-site h2 {
+		font-size: var(--cem-h2-font-size-mobile, min(var(--cem-h2-font-size, 24px), 7vw));
+	}
+	.cem-site h3 {
+		font-size: var(--cem-h3-font-size-mobile, min(var(--cem-h3-font-size, 16px), 5.5vw));
+	}
+	.cem-site main p {
+		font-size: var(--cem-paragraph-font-size-mobile, var(--cem-paragraph-font-size, inherit));
+	}
+	.cem-site > footer p {
+		font-size: var(--cem-footer-font-size-mobile, var(--cem-footer-font-size, 10px));
+	}
+	.cem-site .wp-block-image img,
+	.cem-site .cem-holo-overlay {
+		border-radius: var(--cem-image-radius-mobile, var(--cem-image-radius, clamp(10px, 2vw, 20px)));
+	}
+
+	/* Boutons (mêmes règles mobiles sur les liens-boutons et boutons de formulaire). */
+	.cem-site button,
+	.cem-site input[type='submit'],
+	.cem-site .wpcf7-submit,
+	.cem-site .wp-block-button__link {
+		border-width: var(--cem-button-border-width-mobile-top, var(--cem-button-border-width-top, 0px))
+			var(--cem-button-border-width-mobile-right, var(--cem-button-border-width-right, 0px))
+			var(--cem-button-border-width-mobile-bottom, var(--cem-button-border-width-bottom, 0px))
+			var(--cem-button-border-width-mobile-left, var(--cem-button-border-width-left, 0px));
+		padding: var(--cem-button-padding-mobile-top, var(--cem-button-padding-top, 15px))
+			var(--cem-button-padding-mobile-right, var(--cem-button-padding-right, 20px))
+			var(--cem-button-padding-mobile-bottom, var(--cem-button-padding-bottom, 15px))
+			var(--cem-button-padding-mobile-left, var(--cem-button-padding-left, 20px));
+		font-size: var(--cem-button-font-size-mobile, var(--cem-button-font-size, 12px));
+	}
+
+	/* Espacements et boîtes mobiles surchargeables. */
+	.cem-site > main {
+		gap: var(--cem-main-gap-mobile, var(--cem-main-gap, 10vh));
+	}
+	.cem-site .wp-block-group__inner-container {
+		gap: var(--cem-content-gap-mobile, var(--cem-content-gap, 10px));
+	}
+	.cem-site .wp-block-gallery {
+		gap: var(--cem-gallery-gap-mobile, var(--cem-gallery-gap, 8px));
+	}
+	.cem-site .wp-block-group.images-x2 {
+		gap: var(--cem-gallery-gap-mobile, var(--cem-gallery-gap, 10px));
+	}
+	.cem-site main p {
+		margin-top: var(--cem-paragraph-margin-mobile-top, var(--cem-paragraph-margin-top, 0px));
+		margin-right: var(--cem-paragraph-margin-mobile-right, var(--cem-paragraph-margin-right, 0px));
+		margin-bottom: var(--cem-paragraph-margin-mobile-bottom, var(--cem-paragraph-margin-bottom, 0px));
+		margin-left: var(--cem-paragraph-margin-mobile-left, var(--cem-paragraph-margin-left, 0px));
+		padding-top: var(--cem-paragraph-padding-mobile-top, var(--cem-paragraph-padding-top, 0px));
+		padding-right: var(--cem-paragraph-padding-mobile-right, var(--cem-paragraph-padding-right, 0px));
+		padding-bottom: var(--cem-paragraph-padding-mobile-bottom, var(--cem-paragraph-padding-bottom, 0px));
+		padding-left: var(--cem-paragraph-padding-mobile-left, var(--cem-paragraph-padding-left, 0px));
+	}
+	.cem-site main h1,
+	.cem-site main h2,
+	.cem-site main h3,
+	.cem-site main h4,
+	.cem-site main h5,
+	.cem-site main h6 {
+		margin-top: var(--cem-heading-margin-mobile-top, var(--cem-heading-margin-top, 0px));
+		margin-right: var(--cem-heading-margin-mobile-right, var(--cem-heading-margin-right, 0px));
+		margin-bottom: var(--cem-heading-margin-mobile-bottom, var(--cem-heading-margin-bottom, 0px));
+		margin-left: var(--cem-heading-margin-mobile-left, var(--cem-heading-margin-left, 0px));
+		padding-top: var(--cem-heading-padding-mobile-top, var(--cem-heading-padding-top, 0px));
+		padding-right: var(--cem-heading-padding-mobile-right, var(--cem-heading-padding-right, 0px));
+		padding-bottom: var(--cem-heading-padding-mobile-bottom, var(--cem-heading-padding-bottom, 0px));
+		padding-left: var(--cem-heading-padding-mobile-left, var(--cem-heading-padding-left, 0px));
+	}
+	.cem-site main .cem-faq-row {
+		margin-top: var(--cem-faq-item-margin-mobile-top, var(--cem-faq-item-margin-top, 0px));
+		margin-right: var(--cem-faq-item-margin-mobile-right, var(--cem-faq-item-margin-right, 0px));
+		margin-bottom: var(--cem-faq-item-margin-mobile-bottom, var(--cem-faq-item-margin-bottom, 0px));
+		margin-left: var(--cem-faq-item-margin-mobile-left, var(--cem-faq-item-margin-left, 0px));
+		padding-top: var(--cem-faq-item-padding-mobile-top, var(--cem-faq-item-padding-top, 0px));
+		padding-right: var(--cem-faq-item-padding-mobile-right, var(--cem-faq-item-padding-right, 0px));
+		padding-bottom: var(--cem-faq-item-padding-mobile-bottom, var(--cem-faq-item-padding-bottom, 0px));
+		padding-left: var(--cem-faq-item-padding-mobile-left, var(--cem-faq-item-padding-left, 0px));
+	}
+
+	/* Objets décoratifs de fond : visibles sur mobile et positionnables pour mobile. */
+	.background-objects {
+		display: block;
+		opacity: var(--cem-objects-opacity-mobile, var(--cem-objects-opacity, 1));
+		transform: scale(var(--cem-objects-scale-mobile, var(--cem-objects-scale, 1)));
+		transform-origin: center center;
+	}
+	.background-objects #object-1 {
+		translate: var(--cem-object-1-x-mobile, var(--cem-object-1-x, 0px))
+			var(--cem-object-1-y-mobile, var(--cem-object-1-y, 0px));
+	}
+	.background-objects #object-2 {
+		translate: var(--cem-object-2-x-mobile, var(--cem-object-2-x, 0px))
+			var(--cem-object-2-y-mobile, var(--cem-object-2-y, 0px));
+	}
+	.background-objects #object-3 {
+		translate: var(--cem-object-3-x-mobile, var(--cem-object-3-x, 0px))
+			var(--cem-object-3-y-mobile, var(--cem-object-3-y, 0px));
+	}
+	.background-objects #object-4 {
+		translate: var(--cem-object-4-x-mobile, var(--cem-object-4-x, 0px))
+			var(--cem-object-4-y-mobile, var(--cem-object-4-y, 0px));
+	}
+}
+@media only screen and (max-width: 600px) {
+	.cem-site {
+		--cem-mobile-gutter: 22px;
+	}
+}
+
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	/* La barre compacte n'apparaît pas sur la page d'accueil (header complet en flux). */
+	.cem-site:not(.cem-mobile-content) > .cem-mobile-bar {
+		display: none;
 	}
 }

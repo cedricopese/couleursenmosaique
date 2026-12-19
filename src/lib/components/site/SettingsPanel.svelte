@@ -34,6 +34,69 @@
 	let stateName = $state('normal');
 	let newDynamicName = $state('');
 	let openDynamicId = $state(null);
+	// Mode mobile par paramètre : true = le contrôle édite la valeur `_mobile`.
+	let mobileEditing = $state({});
+
+	const MOBILE_NUMBER_KEYS = new Set([
+		'logo_font_size',
+		'menu_width',
+		'menu_gap',
+		'menu_font_size',
+		'menu_item_radius',
+		'body_font_size',
+		'h1_font_size',
+		'h2_font_size',
+		'h3_font_size',
+		'paragraph_font_size',
+		'footer_font_size',
+		'button_font_size',
+		'image_radius',
+		'main_gap',
+		'content_gap',
+		'header_gap',
+		'brand_info_gap',
+		'gallery_gap',
+		'objects_opacity',
+		'objects_scale',
+		'object_1_x',
+		'object_1_y',
+		'object_2_x',
+		'object_2_y',
+		'object_3_x',
+		'object_3_y',
+		'object_4_x',
+		'object_4_y'
+	]);
+	const MOBILE_BOX_KEYS = new Set([
+		'site_padding',
+		'header_padding',
+		'brand_info_margin',
+		'brand_info_padding',
+		'menu_item_padding',
+		'button_padding',
+		'button_border_width',
+		'paragraph_margin',
+		'paragraph_padding',
+		'heading_margin',
+		'heading_padding',
+		'faq_item_margin',
+		'faq_item_padding'
+	]);
+
+	function fieldSupportsMobile(field) {
+		if (!field || !field.key) return false;
+		if (field.kind === 'number') return MOBILE_NUMBER_KEYS.has(field.key);
+		if (field.kind === 'box') return MOBILE_BOX_KEYS.has(field.key);
+		return false;
+	}
+
+	function mobileKeyFor(key) {
+		return key === 'site_padding' ? 'site_padding_mobile' : `${key}_mobile`;
+	}
+
+	function toggleMobileField(key) {
+		mobileEditing[key] = !mobileEditing[key];
+	}
 
 	const currentTheme = $derived(editor.site?.theme || {});
 	const palette = $derived(Array.isArray(currentTheme.theme_colors) ? currentTheme.theme_colors : []);
@@ -572,6 +635,7 @@
 		rolly_parallax_list: 'Décalage des éléments (parallaxe)',
 		rolly_parallax_buttons: 'Décalage des éléments (parallaxe)',
 		scrollbar_width: 'Barre de défilement',
+		scrollbar_width_mobile: 'Barre de défilement',
 		scrollbar_hover_width: 'Barre de défilement',
 		scrollbar_color: 'Barre de défilement',
 		enabled: 'Séquence',
@@ -678,7 +742,6 @@
 			showIf: (t) => t.site_width_mode === 'fixed'
 		},
 		{ key: 'site_padding', label: 'Marges intérieures du site (padding)', kind: 'box', min: 0, max: 300, step: 2, unit: 'px' },
-		{ key: 'site_padding_mobile', label: 'Marges intérieures mobile', kind: 'box', min: 0, max: 160, step: 2, unit: 'px' },
 		{ key: 'main_gap', label: 'Espace entre les blocs', kind: 'number', min: 0, max: 600, step: 5, unit: 'px' },
 		{
 			key: 'header_width_mode',
@@ -992,6 +1055,16 @@
 		{ key: 'rolly_parallax_list', label: 'Listes', kind: 'number', min: -0.6, max: 0.6, step: 0.02 },
 		{ key: 'rolly_parallax_buttons', label: 'Boutons', kind: 'number', min: -0.6, max: 0.6, step: 0.02 },
 		{ key: 'scrollbar_width', label: 'Largeur de la poignée de scroll', kind: 'number', min: 4, max: 40, step: 1, unit: 'px' },
+		{
+			key: 'scrollbar_width_mobile',
+			label: 'Largeur de la poignée sur mobile (0 = cachée)',
+			kind: 'number',
+			min: 0,
+			max: 40,
+			step: 1,
+			unit: 'px',
+			default: 2
+		},
 		{ key: 'scrollbar_hover_width', label: 'Largeur au survol', kind: 'number', min: 4, max: 60, step: 1, unit: 'px' },
 		{ key: 'scrollbar_color', label: 'Couleur de la poignée de scroll', kind: 'color', fallback: '#32373c' }
 	];
@@ -1103,6 +1176,7 @@
 		{ key: 'hover_enabled', label: 'Animation au survol activée', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
 		{ key: 'links_enabled', label: 'Animer tous les liens comme le logo', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
 		{ key: 'links_amplitude_divisor', label: 'Diviseur d’amplitude pour les liens', kind: 'number', min: 1, max: 10, step: 0.5, default: 2 },
+		{ key: 'mobile_continuous', label: 'Logo animé en continu sur mobile', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
 		{ key: 'dynamic', label: 'Dynamique (durée, délai, stagger, easing)', kind: 'dynamic' },
 		{ key: 'colors_per_letter', label: 'Nombre de couleurs par lettre', kind: 'number', min: 2, max: 12, step: 1 },
 		{ key: 'harmony', label: 'Mode harmonique', kind: 'choice', options: HARMONY_OPTIONS },
@@ -1430,6 +1504,7 @@
 			hover_enabled: 'Survol du logo',
 			links_enabled: 'Liens du site',
 			links_amplitude_divisor: 'Liens du site',
+			mobile_continuous: 'Mobile',
 			dynamic: 'Dynamique',
 			colors_per_letter: 'Couleurs & harmonie',
 			harmony: 'Couleurs & harmonie',
@@ -1535,25 +1610,34 @@
 </script>
 
 {#snippet renderFieldControl(field, currentValue, onSet)}
+	{@const supportsMobile = fieldSupportsMobile(field)}
+	{@const mobileActive = supportsMobile && Boolean(mobileEditing[field.key])}
+	{@const activeValue = mobileActive ? editor.site?.theme?.[mobileKeyFor(field.key)] : currentValue}
+	{@const activeSet = mobileActive ? (value) => setTheme(mobileKeyFor(field.key), value) : onSet}
+	{@const mobileProps = supportsMobile
+		? { mobileToggle: true, mobileActive, onmobile: () => toggleMobileField(field.key) }
+		: {}}
 	{#if field.kind === 'number'}
 		<ParamSlider
 			label={field.label}
-			value={Number(currentValue ?? field.default ?? 0)}
+			value={Number(activeValue ?? field.default ?? 0)}
 			min={field.min}
 			max={field.max}
 			step={field.step}
 			unit={field.unit || ''}
-			oninput={onSet}
+			oninput={activeSet}
+			{...mobileProps}
 		/>
 	{:else if field.kind === 'box'}
 		<BoxSlider
 			label={field.label}
-			value={currentValue ?? [0, 0, 0, 0]}
+			value={activeValue ?? [0, 0, 0, 0]}
 			min={field.min}
 			max={field.max}
 			step={field.step}
 			unit={field.unit || 'px'}
-			oninput={onSet}
+			oninput={activeSet}
+			{...mobileProps}
 		/>
 	{:else if field.kind === 'choice'}
 		{#if field.options?.length === 2}
@@ -2161,8 +2245,18 @@
 						{@render renderFields(buttonTransitionFields)}
 						{@render renderFields(formFields)}
 					{:else if themeSection === 'objects'}
+						<p class="cem-settings-note">
+							Les objets de fond sont visibles aussi sur mobile. Le bouton <strong>Mobile</strong> à côté
+							d'un paramètre permet de régler sa valeur spécifique pour mobile (0 = valeur desktop) :
+							position X/Y de chaque objet, opacité et échelle.
+						</p>
 						{@render renderFields(objectFields)}
 					{:else if themeSection === 'rolly'}
+						<p class="cem-settings-note">
+							Le bouton <strong>Mobile</strong> à côté des tailles, espacements, marges et padding permet
+							de régler leur valeur propre au mobile (0 ou 0 partout = valeur desktop / automatique). La
+							largeur de la poignée de scroll sur mobile est réglable séparément (0 = poignée cachée).
+						</p>
 						{@render renderFields(rollyFields)}
 					{/if}
 				{:else if tab === 'animations'}
@@ -2376,6 +2470,8 @@
 							désactivé, chaque lien prend au survol une couleur aléatoire issue de l'harmonie choisie
 							ci-dessous. Les boutons (ex. « Réserver ») n'ont jamais d'animation de texte : leur fond
 							prend uniquement une couleur aléatoire selon cette même harmonie, différente à chaque survol.
+							Sur mobile, le logo (et le petit logo de la barre supérieure) peut être animé en continu
+							grâce à l'option « Logo animé en continu sur mobile ».
 						</p>
 						{@render renderSectionFields('logo_animation', logoAnim, logoAnimationFields)}
 					{:else if animSection === 'halo'}

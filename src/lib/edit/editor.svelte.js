@@ -89,6 +89,58 @@ export const BOX_VAR_BASES = {
 };
 const BOX_SIDES = ['top', 'right', 'bottom', 'left'];
 
+// Paramètres numériques surchargeables pour mobile : la clé theme[key + '_mobile']
+// génère la variable CSS `<base>-mobile` (0 ou absente = valeur desktop / auto).
+export const MOBILE_NUMBER_VAR_BASES = {
+	logo_font_size: '--cem-logo-font-size',
+	menu_width: '--cem-menu-width',
+	menu_gap: '--cem-menu-gap',
+	menu_font_size: '--cem-menu-font-size',
+	menu_item_radius: '--cem-menu-item-radius',
+	body_font_size: '--cem-body-font-size',
+	h1_font_size: '--cem-h1-font-size',
+	h2_font_size: '--cem-h2-font-size',
+	h3_font_size: '--cem-h3-font-size',
+	paragraph_font_size: '--cem-paragraph-font-size',
+	footer_font_size: '--cem-footer-font-size',
+	button_font_size: '--cem-button-font-size',
+	image_radius: '--cem-image-radius',
+	main_gap: '--cem-main-gap',
+	content_gap: '--cem-content-gap',
+	header_gap: '--cem-header-gap',
+	brand_info_gap: '--cem-brand-info-gap',
+	gallery_gap: '--cem-gallery-gap',
+	objects_opacity: '--cem-objects-opacity',
+	objects_scale: '--cem-objects-scale'
+};
+const MOBILE_NUMBER_UNITLESS = new Set(['objects_opacity', 'objects_scale']);
+export const MOBILE_OBJECT_POSITION_KEYS = [
+	'object_1_x',
+	'object_1_y',
+	'object_2_x',
+	'object_2_y',
+	'object_3_x',
+	'object_3_y',
+	'object_4_x',
+	'object_4_y'
+];
+// Paramètres de boîte surchargeables pour mobile : theme[key + '_mobile'] génère
+// les variables `<base>-mobile-<côté>` (0 partout = valeur desktop / auto).
+export const MOBILE_BOX_VAR_BASES = {
+	header_padding: '--cem-header-padding',
+	brand_info_margin: '--cem-brand-info-margin',
+	brand_info_padding: '--cem-brand-info-padding',
+	menu_item_padding: '--cem-menu-item-padding',
+	button_padding: '--cem-button-padding',
+	button_border_width: '--cem-button-border-width',
+	paragraph_margin: '--cem-paragraph-margin',
+	paragraph_padding: '--cem-paragraph-padding',
+	heading_margin: '--cem-heading-margin',
+	heading_padding: '--cem-heading-padding',
+	faq_item_margin: '--cem-faq-item-margin',
+	faq_item_padding: '--cem-faq-item-padding'
+};
+
 export function boxValues(value) {
 	if (Array.isArray(value)) return [0, 1, 2, 3].map((i) => Number(value[i]) || 0);
 	if (value && typeof value === 'object') {
@@ -151,10 +203,19 @@ const ALL_THEME_VARS = [
 	'--cem-font-body',
 	'--cem-font-accent',
 	...Object.values(BOX_VAR_BASES).flatMap((base) => BOX_SIDES.map((side) => `${base}-${side}`)),
+	...Object.values(MOBILE_NUMBER_VAR_BASES).map((base) => `${base}-mobile`),
+	...Object.values(MOBILE_BOX_VAR_BASES).flatMap((base) =>
+		BOX_SIDES.map((side) => `${base}-mobile-${side}`)
+	),
 	...Array.from({ length: 4 }, (_, index) => [
 		`--cem-object-${index + 1}-x`,
-		`--cem-object-${index + 1}-y`
+		`--cem-object-${index + 1}-y`,
+		`--cem-object-${index + 1}-x-mobile`,
+		`--cem-object-${index + 1}-y-mobile`
 	]).flat(),
+	'--cem-scrollbar-width-mobile',
+	'--cem-scrollbar-mobile-visibility',
+	'--cem-scrollbar-mobile-pointer',
 	'--cem-button-transition',
 	'--cem-button-transition-easing',
 	'--cem-header-justify',
@@ -538,12 +599,40 @@ export function buildThemeVars(theme = {}) {
 			BOX_SIDES.forEach((side, index) => set(`${base}-${side}`, `${values[index]}px`));
 		}
 	}
-	// Position X/Y des objets de fond (décalage ajouté à leur position d'origine)
+	// Surcharges mobile des paramètres numériques (0 ou absent = valeur desktop).
+	for (const [key, base] of Object.entries(MOBILE_NUMBER_VAR_BASES)) {
+		const value = Number(theme[`${key}_mobile`]);
+		if (!Number.isFinite(value) || value <= 0) continue;
+		set(`${base}-mobile`, MOBILE_NUMBER_UNITLESS.has(key) ? value : `${value}px`);
+	}
+	// Surcharges mobile des paramètres de boîte (0 partout = valeur desktop).
+	for (const [key, base] of Object.entries(MOBILE_BOX_VAR_BASES)) {
+		const values = boxValues(theme[`${key}_mobile`]);
+		if (values.some((item) => item !== 0)) {
+			BOX_SIDES.forEach((side, index) => set(`${base}-mobile-${side}`, `${values[index]}px`));
+		}
+	}
+	// Position X/Y des objets de fond (décalage ajouté à leur position d'origine),
+	// avec une position spécifique pour mobile (0 = reprend la position desktop).
 	for (let index = 1; index <= 4; index += 1) {
 		const x = Number(theme[`object_${index}_x`]) || 0;
 		const y = Number(theme[`object_${index}_y`]) || 0;
 		if (x !== 0) set(`--cem-object-${index}-x`, `${x}px`);
 		if (y !== 0) set(`--cem-object-${index}-y`, `${y}px`);
+		const mobileX = Number(theme[`object_${index}_x_mobile`]) || 0;
+		const mobileY = Number(theme[`object_${index}_y_mobile`]) || 0;
+		if (mobileX !== 0) set(`--cem-object-${index}-x-mobile`, `${mobileX}px`);
+		if (mobileY !== 0) set(`--cem-object-${index}-y-mobile`, `${mobileY}px`);
+	}
+	// Largeur de la poignée de scroll sur mobile (0 = cachée).
+	const scrollbarWidthMobile = Number(theme.scrollbar_width_mobile);
+	if (Number.isFinite(scrollbarWidthMobile)) {
+		const width = Math.max(0, Math.min(60, scrollbarWidthMobile));
+		set('--cem-scrollbar-width-mobile', `${width}px`);
+		if (width <= 0) {
+			set('--cem-scrollbar-mobile-visibility', 'hidden');
+			set('--cem-scrollbar-mobile-pointer', 'none');
+		}
 	}
 	const buttonTransition = Number(theme.button_transition);
 	if (Number.isFinite(buttonTransition) && buttonTransition >= 0) {
