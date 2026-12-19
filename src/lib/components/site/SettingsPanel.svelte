@@ -1,5 +1,6 @@
 <script>
 	import { onMount, onDestroy, tick } from 'svelte';
+	import { slide } from 'svelte/transition';
 	import { browser } from '$app/environment';
 	import { invalidateAll, goto } from '$app/navigation';
 	import {
@@ -26,12 +27,13 @@
 
 	let tab = $state('themes');
 	let panelView = $state('menu');
-	let themeSection = $state('layout');
+	let themeSection = $state('');
 	let buttonState = $state('normal');
-	let animSection = $state('elements');
+	let animSection = $state('');
 	let elementType = $state('menu');
 	let stateName = $state('normal');
 	let newDynamicName = $state('');
+	let openDynamicId = $state(null);
 
 	const currentTheme = $derived(editor.site?.theme || {});
 	const palette = $derived(Array.isArray(currentTheme.theme_colors) ? currentTheme.theme_colors : []);
@@ -427,6 +429,14 @@
 		['buttons', 'Boutons'],
 		['objects', 'Objets'],
 		['rolly', 'Rolly']
+	];
+
+	const animSections = [
+		['elements', 'Survol'],
+		['dynamics', 'Dynamiques'],
+		['page', 'Entrée de page'],
+		['logo', 'Logo'],
+		['halo', 'Images']
 	];
 
 	// Groupes de paramètres : séparateurs uniquement entre les groupes.
@@ -1180,6 +1190,7 @@
 			easing: 'fluid'
 		});
 		newDynamicName = '';
+		openDynamicId = id;
 		touch();
 	}
 
@@ -1418,6 +1429,46 @@
 		}
 		return groups;
 	}
+
+	const isSubmenuTab = $derived(tab === 'theme' || tab === 'animations');
+	const activeSubSection = $derived(
+		tab === 'theme' ? themeSection : tab === 'animations' ? animSection : ''
+	);
+	const submenuVisible = $derived(isSubmenuTab && !activeSubSection);
+	const contentVisible = $derived(!isSubmenuTab || Boolean(activeSubSection));
+	const submenuItems = $derived(
+		tab === 'theme' ? themeSections : tab === 'animations' ? animSections : []
+	);
+	const paneBackLabel = $derived(isSubmenuTab && activeSubSection ? TAB_LABELS[tab] : 'Menu');
+	const paneTitle = $derived.by(() => {
+		if (isSubmenuTab && activeSubSection) {
+			return (
+				submenuItems.find(([id]) => id === activeSubSection)?.[1] || TAB_LABELS[tab] || ''
+			);
+		}
+		return TAB_LABELS[tab] || '';
+	});
+
+	function selectTopTab(id) {
+		tab = id;
+		panelView = 'content';
+		if (id === 'theme') themeSection = '';
+		if (id === 'animations') animSection = '';
+	}
+
+	function selectSubSection(id) {
+		if (tab === 'theme') themeSection = id;
+		else if (tab === 'animations') animSection = id;
+	}
+
+	function paneBack() {
+		if (isSubmenuTab && activeSubSection) {
+			if (tab === 'theme') themeSection = '';
+			else animSection = '';
+			return;
+		}
+		panelView = 'menu';
+	}
 </script>
 
 {#snippet renderFieldControl(field, currentValue, onSet)}
@@ -1581,10 +1632,7 @@
 							type="button"
 							class="cem-settings-tab"
 							class:active={tab === id}
-							onclick={() => {
-								tab = id;
-								panelView = 'content';
-							}}
+							onclick={() => selectTopTab(id)}
 						>
 							<span class="cem-menu-item-index">{String(index + 1).padStart(2, '0')}</span>
 							<span class="cem-menu-item-label">{label}</span>
@@ -1602,16 +1650,45 @@
 						<button
 							type="button"
 							class="cem-pane-back"
-							onclick={() => (panelView = 'menu')}
-							aria-label="Retour au menu des réglages"
+							onclick={paneBack}
+							aria-label={`Retour : ${paneBackLabel}`}
 						>
 							<span aria-hidden="true">←</span>
-							<span>Menu</span>
+							<span>{paneBackLabel}</span>
 						</button>
-						<span class="cem-pane-title">{TAB_LABELS[tab] || ''}</span>
+						<span class="cem-pane-title">{paneTitle}</span>
 					</div>
 
-					<div class="cem-settings-content">
+					<div class="cem-settings-pane-body">
+						<div
+							class="cem-settings-submenu-layer"
+							class:is-hidden={!submenuVisible}
+							inert={!submenuVisible}
+						>
+							<div class="cem-settings-content">
+								<nav class="cem-settings-submenu" aria-label={paneTitle}>
+									{#each submenuItems as [id, label], index (id)}
+										<button
+											type="button"
+											class="cem-settings-tab cem-settings-subtab"
+											class:active={activeSubSection === id}
+											onclick={() => selectSubSection(id)}
+										>
+											<span class="cem-menu-item-index">{String(index + 1).padStart(2, '0')}</span>
+											<span class="cem-menu-item-label">{label}</span>
+											<span class="cem-menu-item-arrow" aria-hidden="true">→</span>
+										</button>
+									{/each}
+								</nav>
+							</div>
+						</div>
+
+						<div
+							class="cem-settings-content-layer"
+							class:is-active={contentVisible}
+							inert={!contentVisible}
+						>
+							<div class="cem-settings-content">
 				{#if tab === 'themes'}
 					<div class="cem-theme-save">
 						<p class="cem-settings-note">
@@ -1917,19 +1994,6 @@
 						{/if}
 					</div>
 				{:else if tab === 'theme'}
-					<div class="cem-settings-subtabs">
-						{#each themeSections as [id, label]}
-							<button
-								type="button"
-								class="cem-settings-subtab"
-								class:active={themeSection === id}
-								onclick={() => (themeSection = id)}
-							>
-								{label}
-							</button>
-						{/each}
-					</div>
-
 					{#if themeSection === 'layout'}
 						{@render renderFields(layoutFields)}
 					{:else if themeSection === 'menu'}
@@ -2039,19 +2103,6 @@
 						{@render renderFields(rollyFields)}
 					{/if}
 				{:else if tab === 'animations'}
-					<div class="cem-settings-subtabs">
-						{#each [['elements', 'Survol'], ['dynamics', 'Dynamiques'], ['page', 'Entrée de page'], ['logo', 'Logo'], ['halo', 'Images']] as [id, label]}
-							<button
-								type="button"
-								class="cem-settings-subtab"
-								class:active={animSection === id}
-								onclick={() => (animSection = id)}
-							>
-								{label}
-							</button>
-						{/each}
-					</div>
-
 					{#if animSection === 'elements'}
 						<div class="cem-setting-group">
 							<h4 class="cem-group-title">Élément</h4>
@@ -2130,76 +2181,96 @@
 						</p>
 						<div class="cem-dynamic-list">
 							{#each dynamics as dyn, index (dyn.id)}
-								<div class="cem-dynamic-card">
-									<div class="cem-dynamic-head">
-										<span class="cem-palette-id">{dyn.id}</span>
-										<input
-											class="cem-input cem-dynamic-name"
-											type="text"
-											value={dyn.name}
-											aria-label={`Nom de la dynamique ${dyn.id}`}
-											oninput={(event) => {
-												dyn.name = event.currentTarget.value;
-												touch();
-											}}
-										/>
+								{@const isOpen = openDynamicId === dyn.id}
+								<div class="cem-dynamic-accordion" class:is-open={isOpen}>
+									<div class="cem-dynamic-accordion-head">
+										<button
+											type="button"
+											class="cem-dynamic-toggle"
+											aria-expanded={isOpen}
+											onclick={() => (openDynamicId = isOpen ? null : dyn.id)}
+										>
+											<span class="cem-dynamic-chevron" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+											<span class="cem-dynamic-title">{dyn.name || dyn.id}</span>
+										</button>
 										<button
 											type="button"
 											class="cem-btn cem-btn-danger cem-btn-icon cem-btn-small"
 											disabled={dynamics.length <= 1}
 											title="Supprimer cette dynamique"
 											aria-label={`Supprimer la dynamique ${dyn.name}`}
-											onclick={() => removeDynamic(index)}
+											onclick={(event) => {
+												event.stopPropagation();
+												if (openDynamicId === dyn.id) openDynamicId = null;
+												removeDynamic(index);
+											}}
 										>
 											×
 										</button>
 									</div>
-									<ParamSlider
-										label="Durée"
-										value={Number(dyn.duration) || 0}
-										min={40}
-										max={4000}
-										step={10}
-										unit="ms"
-										oninput={(value) => {
-											dyn.duration = value;
-											touch();
-										}}
-									/>
-									<ParamSlider
-										label="Délai avant le lancement"
-										value={Number(dyn.delay) || 0}
-										min={0}
-										max={3000}
-										step={10}
-										unit="ms"
-										oninput={(value) => {
-											dyn.delay = value;
-											touch();
-										}}
-									/>
-									<ParamSlider
-										label="Stagger (décalage entre éléments)"
-										value={Number(dyn.stagger) || 0}
-										min={0}
-										max={1500}
-										step={5}
-										unit="ms"
-										oninput={(value) => {
-											dyn.stagger = value;
-											touch();
-										}}
-									/>
-									<ChoiceSlider
-										label="Easing / courbe"
-										value={dyn.easing || 'fluid'}
-										options={ANIM_EASING_OPTIONS}
-										compact
-										oninput={(value) => {
-											dyn.easing = value;
-											touch();
-										}}
-									/>
+									{#if isOpen}
+										<div class="cem-dynamic-panel" transition:slide={{ duration: 220 }}>
+											<label class="cem-dynamic-field">
+												<span class="cem-param-label">Nom</span>
+												<input
+													class="cem-input cem-dynamic-name"
+													type="text"
+													value={dyn.name}
+													aria-label={`Nom de la dynamique ${dyn.id}`}
+													oninput={(event) => {
+														dyn.name = event.currentTarget.value;
+														touch();
+													}}
+												/>
+											</label>
+											<ParamSlider
+												label="Durée"
+												value={Number(dyn.duration) || 0}
+												min={40}
+												max={4000}
+												step={10}
+												unit="ms"
+												oninput={(value) => {
+													dyn.duration = value;
+													touch();
+												}}
+											/>
+											<ParamSlider
+												label="Délai avant le lancement"
+												value={Number(dyn.delay) || 0}
+												min={0}
+												max={3000}
+												step={10}
+												unit="ms"
+												oninput={(value) => {
+													dyn.delay = value;
+													touch();
+												}}
+											/>
+											<ParamSlider
+												label="Stagger (décalage entre éléments)"
+												value={Number(dyn.stagger) || 0}
+												min={0}
+												max={1500}
+												step={5}
+												unit="ms"
+												oninput={(value) => {
+													dyn.stagger = value;
+													touch();
+												}}
+											/>
+											<ChoiceSlider
+												label="Easing / courbe"
+												value={dyn.easing || 'fluid'}
+												options={ANIM_EASING_OPTIONS}
+												compact
+												oninput={(value) => {
+													dyn.easing = value;
+													touch();
+												}}
+											/>
+										</div>
+									{/if}
 								</div>
 							{/each}
 						</div>
@@ -2348,6 +2419,8 @@
 						/>
 					</div>
 				{/if}
+							</div>
+						</div>
 					</div>
 				</section>
 			</div>
