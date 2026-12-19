@@ -27,9 +27,7 @@ export function rollyScene(node, params = {}) {
 	let instance = null;
 	let cancelled = false;
 	let resizeObserver = null;
-	let resizeFrame = 0;
-	let resizeTimer = 0;
-	let lastHeight = 0;
+	let heightSyncFrame = 0;
 
 	// Largeur de la barre de défilement native avant que Rolly ne prenne la main.
 	// On réserve exactement cette largeur sur la scène virtuelle (à droite) pour
@@ -41,35 +39,72 @@ export function rollyScene(node, params = {}) {
 		window.innerWidth - document.documentElement.offsetWidth
 	);
 
-	const refresh = () => {
-		if (!instance) return;
+	const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+	// Synchronise la hauteur de la scène (FAQ qui s'ouvre/se ferme, contenu
+	// ajouté en direct, images chargées…) SANS appeler `instance.update()` :
+	// - `update()` clampe la cible et relance une animation de scroll (la page
+	//   glisse alors vers un autre endroit, ce qui donnait l'impression que la
+	//   FAQ disparaissait) ;
+	// - il vide aussi le transform de la scène le temps de recalculer son cache.
+	// Ici on met à jour la borne et on clampe instantanément, sans easing ni
+	// flicker, en réappliquant immédiatement le transform de la scène.
+	const syncContentHeight = () => {
+		if (!instance || !instance.state) return;
+		const state = instance.state;
 		const scene = node.querySelector('[data-rolly-scene]');
-		const height = scene?.offsetHeight || 0;
-		if (Math.abs(height - lastHeight) < 2) return;
+		const sceneHeight = scene?.offsetHeight || 0;
+		const viewHeight = window.innerHeight || Number(state.height) || 0;
+		if (!sceneHeight || !viewHeight) return;
 
-		clearTimeout(resizeTimer);
-		resizeTimer = setTimeout(() => {
-			if (!instance) return;
-			// Never re-cache the scene while an eased scroll is running: doing so
-			// clears and re-applies transforms mid-gesture and causes a visible stall.
-			const moving =
-				Math.abs((instance.state.target ?? 0) - (instance.state.current ?? 0)) > 2 ||
-				instance.state.changing;
-			if (moving) {
-				refresh();
-				return;
+		const newBounding = Math.max(0, sceneHeight - viewHeight);
+		if (!Number.isFinite(newBounding)) return;
+
+		const previousBounding = Number(state.bounding || 0);
+		const previousCurrent = Number(state.current || 0);
+		const rawTarget = Number(state.target ?? previousCurrent);
+		const previousTarget = Number.isFinite(rawTarget) ? rawTarget : previousCurrent;
+
+		const nextCurrent = clamp(previousCurrent, 0, newBounding);
+		const nextTarget = clamp(previousTarget, 0, newBounding);
+		const moved =
+			Math.abs(nextCurrent - previousCurrent) > 0.01 ||
+			Math.abs(nextTarget - previousTarget) > 0.01;
+		const resized = Math.abs(newBounding - previousBounding) > 0.01;
+		if (!moved && !resized) return;
+
+		state.height = viewHeight;
+		state.width = window.innerWidth || state.width;
+		state.bounding = newBounding;
+		if (moved) {
+			state.current = nextCurrent;
+			state.target = nextTarget;
+			state.previous = nextCurrent;
+			if (Math.abs(nextTarget - nextCurrent) < 0.1) state.changing = false;
+		}
+
+		instance.scrollBar?.cache(state);
+		instance.scrollBar?.change(state);
+		instance.scenes?.forEach((sceneItem) => {
+			try {
+				sceneItem.change(state);
+			} catch {
+				// scène sans cache prêt : ignorée
 			}
-
-			lastHeight = height;
-			cancelAnimationFrame(resizeFrame);
-			resizeFrame = requestAnimationFrame(() => {
-				if (!instance) return;
-				instance.update();
-				setRollyState(instance.state);
-				refreshMotion();
-			});
-		}, 140);
+		});
+		setRollyState(state);
+		refreshMotion();
 	};
+
+	const scheduleHeightSync = () => {
+		if (heightSyncFrame) return;
+		heightSyncFrame = requestAnimationFrame(() => {
+			heightSyncFrame = 0;
+			syncContentHeight();
+		});
+	};
+
+	const refresh = () => scheduleHeightSync();
 
 	function onKeydown(event) {
 		if (!instance || isRollyPaused()) return;
@@ -189,8 +224,7 @@ export function rollyScene(node, params = {}) {
 			setRollyState(instance.state);
 			if (isRollyPaused()) instance.off(true);
 
-			lastHeight = node.querySelector('[data-rolly-scene]')?.offsetHeight || 0;
-			resizeObserver = new ResizeObserver(refresh);
+			resizeObserver = new ResizeObserver(scheduleHeightSync);
 			resizeObserver.observe(node.querySelector('[data-rolly-scene]') || node);
 
 			window.addEventListener('load', refresh, { once: true });
@@ -203,8 +237,8 @@ export function rollyScene(node, params = {}) {
 	return {
 		destroy() {
 			cancelled = true;
-			cancelAnimationFrame(resizeFrame);
-			clearTimeout(resizeTimer);
+			cancelAnimationFrame(heightSyncFrame);
+			heightSyncFrame = 0;
 			resizeObserver?.disconnect();
 			window.removeEventListener('load', refresh);
 			document.body?.style.removeProperty('--cem-native-gutter');

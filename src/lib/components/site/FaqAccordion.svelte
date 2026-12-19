@@ -1,18 +1,19 @@
 <script>
 	let { items = [], blockId = 'faq' } = $props();
 
-	// Premier élément ouvert par défaut ; un clic sur une question ouvre/ferme
-	// son panneau avec une animation fluide (hauteur + fondu).
-	let openIndex = $state(0);
+	// Premier élément ouvert par défaut. Chaque question s'ouvre/se referme
+	// indépendamment : ouvrir une réponse ne referme pas les autres et ne décale
+	// donc jamais la question cliquée ni le reste de la FAQ.
+	let openItems = $state({ 0: true });
 
 	function toggle(index) {
-		openIndex = openIndex === index ? null : index;
+		openItems = { ...openItems, [index]: !openItems[index] };
 	}
 </script>
 
 <div class="cem-faq-accordion">
 	{#each items || [] as item, index (index)}
-		{@const open = openIndex === index}
+		{@const open = Boolean(openItems[index])}
 		<div class="cem-faq-item" class:is-open={open}>
 			<div class="cem-faq-heading">
 				<button
