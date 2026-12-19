@@ -1,6 +1,7 @@
 <script>
 	import { editor, openMedia, touch } from '$lib/edit/editor.svelte.js';
 	import EditableText from './EditableText.svelte';
+	import ParagraphText from './ParagraphText.svelte';
 	import EditableImage from './EditableImage.svelte';
 	import ContactForm from './ContactForm.svelte';
 	import ReservationForm from './ReservationForm.svelte';
@@ -143,12 +144,11 @@
 				/>
 				{#each block.paragraphs || [] as paragraph, pIndex (pIndex)}
 					<div class="cem-paragraph-row">
-						<EditableText
+						<ParagraphText
 							as="p"
 							class="wp-block-paragraph"
 							bind:value={block.paragraphs[pIndex]}
 							placeholder="Paragraphe"
-							multiline
 						/>
 						{#if editor.active}
 							<button
@@ -394,12 +394,11 @@
 				/>
 				{#each block.paragraphs || [] as paragraph, pIndex (pIndex)}
 					<div class="cem-paragraph-row">
-						<EditableText
+						<ParagraphText
 							as="p"
 							class="wp-block-paragraph"
 							bind:value={block.paragraphs[pIndex]}
 							placeholder="Paragraphe"
-							multiline
 						/>
 						{#if editor.active}
 							<button
@@ -437,12 +436,11 @@
 						/>
 						{#each subsection.paragraphs || [] as paragraph, pIndex (pIndex)}
 							<div class="cem-paragraph-row">
-								<EditableText
+								<ParagraphText
 									as="p"
 									class="wp-block-paragraph"
 									bind:value={block.subsections[sIndex].paragraphs[pIndex]}
 									placeholder="Paragraphe"
-									multiline
 								/>
 								{#if editor.active}
 									<button

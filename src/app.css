@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './legacy.css' layer(base);
+@import 'spotlight.js/dist/css/spotlight.min.css';
 
 @theme {
 	--color-black-50: #fafafa;
@@ -2465,7 +2466,8 @@ html.cem-intro-running .background-objects .objects {
 	width: 100%;
 	isolation: isolate;
 }
-.cem-holo-image > img {
+.cem-holo-image > img,
+.cem-holo-image .cem-zoom-btn img {
 	display: block;
 }
 .cem-holo-overlay {
@@ -3510,4 +3512,99 @@ html.cem-panel-dragging .cem-admin-launcher {
 	flex: 0 0 auto;
 	flex-wrap: nowrap;
 	white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Identité de l'atelier (bloc sous le logo), crédits, visionneuse, sortie    */
+/* -------------------------------------------------------------------------- */
+
+/* Positionnement, espacement, marges et padding du bloc d'identité (accroche,
+   auteure, adresse, téléphone) situé après le logo. */
+.cem-site > header .site-infos {
+	gap: var(--cem-brand-info-gap, 20px);
+	margin-top: var(--cem-brand-info-margin-top, 0px);
+	margin-right: var(--cem-brand-info-margin-right, 0px);
+	margin-bottom: var(--cem-brand-info-margin-bottom, 0px);
+	margin-left: var(--cem-brand-info-margin-left, 0px);
+	padding-top: var(--cem-brand-info-padding-top, 10vh);
+	padding-right: var(--cem-brand-info-padding-right, 0px);
+	padding-bottom: var(--cem-brand-info-padding-bottom, 10vh);
+	padding-left: var(--cem-brand-info-padding-left, 0px);
+	align-items: var(--cem-brand-info-align, normal);
+}
+.cem-site > header .site-branding .site-infos,
+.cem-site > header .site-branding .site-infos * {
+	text-align: var(--cem-brand-info-text-align, inherit);
+}
+
+/* Liens du pied de page (crédit agence, mentions légales) soulignés comme le
+   lien « Florence Sagnard », et liens dans les paragraphes de contenu. */
+.cem-site > footer .cem-site-author-link,
+.cem-site > footer .cem-footer-legal,
+.cem-site main .cem-rich-paragraph a {
+	border-bottom: 1px solid var(--cem-link-underline, currentColor);
+	padding-bottom: 0;
+}
+.cem-site > footer .cem-site-author-link,
+.cem-site > footer .cem-footer-legal {
+	color: inherit;
+}
+.cem-site > footer a:hover,
+.cem-site > footer a:focus {
+	color: var(--cem-link-hover-color, var(--cem-link-color, var(--cem-text)));
+}
+.cem-site main .cem-rich-paragraph {
+	white-space: pre-line;
+}
+
+/* Lettres animées des liens (hors logo et menu). */
+.cem-link-word {
+	display: inline-block;
+	white-space: nowrap;
+}
+.cem-link-letter {
+	display: inline-block;
+	transform-origin: 50% 50%;
+	will-change: transform, color;
+}
+.cem-link-letter.is-space {
+	pointer-events: none;
+}
+
+/* Visionneuse d'images (Spotlight.js) : l'image est enveloppée d'un bouton
+   transparent qui ouvre la visionneuse au clic ou au clavier. */
+.cem-site .cem-zoom-btn,
+.cem-site .cem-zoom-btn:hover,
+.cem-site .cem-zoom-btn:focus {
+	all: unset;
+	display: block;
+	width: 100%;
+	cursor: default;
+	border-radius: inherit;
+	box-sizing: border-box;
+}
+.cem-site .cem-zoom-btn.is-zoomable,
+.cem-site .cem-zoom-btn.is-zoomable:hover,
+.cem-site .cem-zoom-btn.is-zoomable:focus {
+	cursor: zoom-in;
+}
+.cem-site .cem-zoom-btn:focus-visible {
+	outline: 2px solid #2563eb;
+	outline-offset: 3px;
+}
+.cem-holo-image .cem-zoom-btn img {
+	display: block;
+}
+#spotlight .spl-title {
+	font-family: var(--cem-font-body, Poppins, sans-serif);
+	font-size: 14px;
+}
+
+/* Animation de sortie de page : neutralise les transitions CSS pendant que
+   GSAP fait disparaître les éléments du contenu de haut en bas. */
+html.cem-page-exiting .cem-site main * {
+	transition: none !important;
+}
+html.cem-page-exiting .cem-site main {
+	cursor: progress;
 }

@@ -102,11 +102,15 @@ Toutes les couleurs du site (fond, textes, en-tête, menu, boutons, champs, scro
 
 ### Animation d'entrée de page
 
-Séquence complète à chaque chargement de page : l'en-tête apparaît lentement élément par élément, puis tous les éléments du contenu se dévoilent séquentiellement (les champs de formulaire apparaissent rapidement un par un, dans l'ordre du DOM), pendant que les objets mosaïques du fond arrivent presque simultanément avec le contenu (léger délai configurable). Un masque anti-flash et la désactivation des transitions CSS pendant l'entrée évitent tout clignotement. Lors des navigations internes, SvelteKit ne recharge pas la vue : le layout, l'en-tête et les objets de fond persistent sans rejouer leur animation, et le contenu de la nouvelle page est monté et animé **à chaque arrivée sur une page** (composant PageView remonté à chaque changement de route). L'ensemble est entièrement désactivé avec `prefers-reduced-motion: reduce`.
+Séquence complète à chaque chargement de page : l'en-tête apparaît lentement élément par élément, puis tous les éléments du contenu se dévoilent séquentiellement (les champs de formulaire apparaissent rapidement un par un, dans l'ordre du DOM), pendant que les objets mosaïques du fond arrivent presque simultanément avec le contenu (léger délai configurable). Le contenu possède ses propres réglages de durée et de décalage entre éléments, comme l'en-tête (onglet **Animations > Entrée de page**, groupes Contenu, Sortie de page, Objets de fond). Un masque anti-flash et la désactivation des transitions CSS pendant l'entrée évitent tout clignotement.
+
+**Sortie de page** : lors d'un clic sur un lien interne, les éléments du contenu disparaissent de haut en bas (durée et décalage réglables), la page cible est préchargée pendant cette sortie, puis seulement la nouvelle page est affichée et son contenu est animé à l'entrée. L'en-tête et les objets de fond ne sont jamais rejoués lors des navigations internes (SvelteKit conserve le layout ; PageView est remonté à chaque changement de route). L'ensemble est désactivé avec `prefers-reduced-motion: reduce` ou via les options correspondantes.
 
 ### Animation du logo et des menus
 
 Le logo et chaque lien du menu sont découpés en lettres (en mode public et panneau de réglages ouvert). Au survol, chaque lettre reçoit immédiatement une couleur aléatoire calculée à partir de la couleur de base et du mode harmonique choisi (la couleur n'est donc plus un simple vert fixe avant l'animation), puis clignote avec plusieurs couleurs harmoniques (2 à 12 par lettre) et tourne aléatoirement autour de son centre avec un déplacement vertical aléatoire. Modes harmoniques disponibles : Analogues, Complémentaires, Complémentaires divisées, Triadiques, Tétradiques, Carrées. La dynamique choisie (durée, délai, stagger entre lettres, easing fluide ou stop motion) s'applique à chaque lettre, pour le logo comme pour les menus. Les menus réutilisent exactement les mêmes réglages que le logo ; seul le lancement automatique ne s'applique qu'au logo (les menus s'animent uniquement au survol).
+
+**Tous les liens du site** (menu, liens du contenu, boutons-liens, pied de page) peuvent être animés comme le logo grâce à l'option **« Animer tous les liens comme le logo »** (Animations > Logo > Liens du site) : au survol, leurs lettres reçoivent les mêmes couleurs harmoniques, rotations et déplacements que le logo. Lorsque cette option est désactivée, chaque lien (y compris les liens du menu) prend au survol une couleur aléatoire calculée selon la même couleur de base et le même mode harmonique que le logo, puis retrouve sa couleur d'origine à la sortie du survol. Le lancement automatique ne s'applique jamais aux liens.
 
 ### Effet Halo Mosaic sur les images
 
@@ -137,7 +141,10 @@ Les polices choisies (Google Fonts, Fontshare, polices système) sont téléchar
 - Quand l'objet est « Réserver un cours », des champs date, créneau, cours et nombre de personnes apparaissent ; l'envoi crée un message et un **rendez-vous en attente** dans PocketBase.
 - La page **/reservation** (bouton « Réserver » de Cours & Stages) propose un formulaire de réservation dédié.
 - Capacité contrôlée côté serveur : maximum `reservation.max_participants` (5 par défaut) par date et créneau.
-- L'administration `/admin` est volontairement limitée au **gestionnaire de rendez-vous** : tableau de bord, filtres/recherche, création, modification, changement de statut (en attente, confirmé, terminé, annulé), suppression, notes internes.
+- L'administration `/admin` comporte deux onglets : **Rendez-vous** (tableau de bord, filtres/recherche, création, modification, changement de statut, suppression, notes internes) et **Images** (gestionnaire de médias : recherche par nom/alt/dossier, filtre par dossier, téléversement multiple ou glisser-déposer, aperçu plein écran Spotlight, copie d'URL, modification du nom, du texte alternatif, de la légende et du dossier, suppression). Les images téléversées ici sont immédiatement disponibles dans la médiathèque de l'éditeur du site.
+- **Visionneuse d'images (Spotlight.js)** : un clic (ou Entrée/Espace au clavier) sur une image du contenu l'ouvre en grand ; dans une galerie ou un duo, les flèches permettent de parcourir les autres images du même bloc.
+- Page **Mentions légales** (`/mentions-legales`, liée depuis le pied de page) : éditeur, responsable de la publication (Cédric Opese — lien vers cedricopese.com), hébergeur, propriété intellectuelle, données personnelles, cookies et crédits (agence Attractives). Les paragraphes de contenu acceptent des liens au format `[libellé](url)`.
+- Le pied de page par défaut affiche `© 2026`, le crédit « Réalisation agence [Attractives](https://attractives.fr) » (souligné comme le lien Florence Sagnard) et le lien vers les mentions légales ; ces textes et liens sont modifiables dans l'onglet **Identité**.
 
 ## Scroll Rolly, GSAP et parallaxe
 
@@ -146,7 +153,9 @@ Les polices choisies (Google Fonts, Fontshare, polices système) sont téléchar
 - **Panneau ouvert = rendu normal** : les guides pointillés, boutons de remplacement d'image, ajouts/suppressions de blocs et textes contenteditables sont masqués ; les survols, le logo et l'effet Halo Mosaic se comportent comme sur le site public.
 - **Boutons d'administration** : les boutons « Éditer le site » et « Admin - rendez-vous » sont placés dans le coin inférieur droit. La barre d'outils d'édition et ces boutons suivent la position réelle du panneau de réglages (fermé, ouvert ou en cours de glissement) grâce à la variable `--cem-panel-offset`.
 - Les quatre objets de mosaïque en fond (`BackgroundObjects.svelte`) sont animés avec **GSAP** en fonction de la position de scroll Rolly ; chacun a une vitesse de parallaxe propre, strictement sur l'axe vertical (translation Y uniquement). Leur orientation décorative est portée par un élément enfant distinct afin que la rotation CSS ne transforme jamais la translation verticale en déplacement diagonal.
-- GSAP gère l'animation d'entrée complète (en-tête, contenu, objets de fond), les révélations et l'animation des lettres du logo.
+- **Décalage des éléments du contenu (parallaxe Rolly)** : dans **Thème & mise en page > Rolly**, un réglage par famille d'éléments (Titres, Paragraphes, Images, Galeries, Listes, Boutons) module la vitesse verticale de chaque élément en fonction de la position de scroll Rolly (0 = normal, positif = plus lent, négatif = plus rapide). La translation utilise la propriété CSS `translate`, distincte de `transform`, pour ne pas perturber les états de survol ni l'animation d'entrée.
+- L'en-tête propose aussi des réglages dédiés au bloc **Identité de l'atelier (sous le logo)** : alignement, espace entre les lignes, marges extérieures et intérieures.
+- GSAP gère l'animation d'entrée complète (en-tête, contenu, objets de fond), l'animation de sortie de page, les révélations et l'animation des lettres du logo et des liens.
 - `prefers-reduced-motion` est respecté (scroll natif, animations désactivées).
 - Le rendu reprend les CSS historiques du site (`src/lib/styles/legacy.css`) pour conserver l'apparence d'origine, complétées par les composants Tailwind pour l'admin et l'éditeur.
 
@@ -169,4 +178,6 @@ Le dossier `deploy/` contient des exemples de fichiers `.htaccess` pour une appl
 - PocketBase isolé sur `/pb` avec accès superuser restreint au serveur ;
 - redémarrage Passenger via `touch tmp/restart.txt`.
 
-Le déploiement en production n'est pas encore effectué : l'ancien site reste en ligne tant que la nouvelle version n'est pas validée.
+Le proxy PocketBase pour Passenger est fourni dans `pb-proxy/` (`app.js` + `package.json`) : PocketBase est chargé via Bun FFI dans le processus Passenger, l'admin `/_/` n'est pas exposée et l'authentification superuser exige l'en-tête `x-cem-pb-key` correspondant à `PB_PROXY_KEY` (fichier `proxy.key` côté proxy). En production, renseigner `PB_URL=https://couleursenmosaique.fr/pb` et `PB_PROXY_KEY` dans l'application site, puis `node scripts/pb-schema.mjs` et `node scripts/pb-seed.mjs` avec ces mêmes variables. Le thème enregistré « Thème 1 » est conservé dans la collection `site_themes` et appliqué dans `site_data.theme`.
+
+Le déploiement est effectué sur o2switch (`/home/hrgp5158/couleursenmosaique-app`, `/home/hrgp5158/couleursenmosaique-pb`, docroot `/home/hrgp5158/couleursenmosaique.fr`).

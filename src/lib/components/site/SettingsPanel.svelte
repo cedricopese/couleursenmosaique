@@ -128,8 +128,13 @@
 			dynamic: pa.dynamic || '',
 			header_duration: Number(pa.header_duration) || 0,
 			header_stagger: Number(pa.header_stagger) || 0,
+			content_duration: Number(pa.content_duration) || 0,
+			content_stagger: pa.content_stagger ?? null,
 			background_delay: Number(pa.background_delay) || 0,
 			background_stagger: Number(pa.background_stagger) || 0,
+			exit_enabled: pa.exit_enabled !== false,
+			exit_duration: Number(pa.exit_duration) || 0,
+			exit_stagger: Number(pa.exit_stagger) || 0,
 			dyn: activeDyn
 				? [activeDyn.duration, activeDyn.delay, activeDyn.stagger, activeDyn.easing]
 				: null
@@ -416,7 +421,12 @@
 		['footer_copyright', 'Pied de page — copyright'],
 		['footer_activity', 'Pied de page — activité'],
 		['footer_address', 'Pied de page — adresse'],
-		['footer_phone', 'Pied de page — téléphone']
+		['footer_phone', 'Pied de page — téléphone'],
+		['footer_credit_prefix', 'Pied de page — préfixe crédit (« Réalisation agence »)'],
+		['footer_credit_name', 'Pied de page — nom de l’agence'],
+		['footer_credit_href', 'Pied de page — lien de l’agence'],
+		['footer_legal_label', 'Pied de page — libellé mentions légales'],
+		['footer_legal_href', 'Pied de page — lien mentions légales']
 	];
 
 	const themeSections = [
@@ -469,6 +479,10 @@
 		menu_align_mobile: 'Liens du menu',
 		menu_item_padding: 'Liens du menu',
 		menu_item_radius: 'Liens du menu',
+		brand_info_align: "Identité de l'atelier (sous le logo)",
+		brand_info_gap: "Identité de l'atelier (sous le logo)",
+		brand_info_margin: "Identité de l'atelier (sous le logo)",
+		brand_info_padding: "Identité de l'atelier (sous le logo)",
 		list_layout: 'Listes à puces',
 		list_columns: 'Listes à puces',
 		list_justify: 'Listes à puces',
@@ -551,6 +565,12 @@
 		rolly_ease: 'Scroll Rolly',
 		rolly_mouse_multiplier: 'Scroll Rolly',
 		rolly_touch_multiplier: 'Scroll Rolly',
+		rolly_parallax_heading: 'Décalage des éléments (parallaxe)',
+		rolly_parallax_paragraph: 'Décalage des éléments (parallaxe)',
+		rolly_parallax_image: 'Décalage des éléments (parallaxe)',
+		rolly_parallax_gallery: 'Décalage des éléments (parallaxe)',
+		rolly_parallax_list: 'Décalage des éléments (parallaxe)',
+		rolly_parallax_buttons: 'Décalage des éléments (parallaxe)',
 		scrollbar_width: 'Barre de défilement',
 		scrollbar_hover_width: 'Barre de défilement',
 		scrollbar_color: 'Barre de défilement',
@@ -773,7 +793,30 @@
 			]
 		},
 		{ key: 'menu_item_padding', label: 'Marges intérieures des liens (padding)', kind: 'box', min: 0, max: 80, step: 1, unit: 'px' },
-		{ key: 'menu_item_radius', label: 'Arrondi des liens du menu', kind: 'number', min: 0, max: 100, step: 1, unit: 'px' }
+		{ key: 'menu_item_radius', label: 'Arrondi des liens du menu', kind: 'number', min: 0, max: 100, step: 1, unit: 'px' },
+		{
+			key: 'brand_info_align',
+			label: 'Alignement du bloc identité',
+			kind: 'choice',
+			options: [
+				['auto', 'Automatique'],
+				['left', 'Gauche'],
+				['center', 'Centré'],
+				['right', 'Droite']
+			]
+		},
+		{
+			key: 'brand_info_gap',
+			label: 'Espace entre les lignes (gap)',
+			kind: 'number',
+			min: 0,
+			max: 200,
+			step: 2,
+			unit: 'px',
+			help: '0 = automatique (20 px)'
+		},
+		{ key: 'brand_info_margin', label: 'Marges extérieures (margin)', kind: 'box', min: 0, max: 300, step: 2, unit: 'px' },
+		{ key: 'brand_info_padding', label: 'Marges intérieures (padding)', kind: 'box', min: 0, max: 400, step: 2, unit: 'px' }
 	];
 
 	const spacingFields = [
@@ -942,6 +985,12 @@
 		{ key: 'rolly_ease', label: 'Douceur du scroll (ease)', kind: 'number', min: 0.02, max: 0.4, step: 0.01 },
 		{ key: 'rolly_mouse_multiplier', label: 'Sensibilité souris / molette', kind: 'number', min: 0.2, max: 3, step: 0.1 },
 		{ key: 'rolly_touch_multiplier', label: 'Sensibilité tactile', kind: 'number', min: 0.5, max: 4, step: 0.1 },
+		{ key: 'rolly_parallax_heading', label: 'Titres', kind: 'number', min: -0.6, max: 0.6, step: 0.02 },
+		{ key: 'rolly_parallax_paragraph', label: 'Paragraphes', kind: 'number', min: -0.6, max: 0.6, step: 0.02 },
+		{ key: 'rolly_parallax_image', label: 'Images', kind: 'number', min: -0.6, max: 0.6, step: 0.02 },
+		{ key: 'rolly_parallax_gallery', label: 'Galeries', kind: 'number', min: -0.6, max: 0.6, step: 0.02 },
+		{ key: 'rolly_parallax_list', label: 'Listes', kind: 'number', min: -0.6, max: 0.6, step: 0.02 },
+		{ key: 'rolly_parallax_buttons', label: 'Boutons', kind: 'number', min: -0.6, max: 0.6, step: 0.02 },
 		{ key: 'scrollbar_width', label: 'Largeur de la poignée de scroll', kind: 'number', min: 4, max: 40, step: 1, unit: 'px' },
 		{ key: 'scrollbar_hover_width', label: 'Largeur au survol', kind: 'number', min: 4, max: 60, step: 1, unit: 'px' },
 		{ key: 'scrollbar_color', label: 'Couleur de la poignée de scroll', kind: 'color', fallback: '#32373c' }
@@ -1041,12 +1090,18 @@
 		{ key: 'dynamic', label: 'Dynamique', kind: 'dynamic' },
 		{ key: 'header_duration', label: 'Durée d’apparition du header', kind: 'number', min: 100, max: 3000, step: 10, unit: 'ms' },
 		{ key: 'header_stagger', label: 'Décalage entre éléments du header', kind: 'number', min: 0, max: 800, step: 10, unit: 'ms' },
+		{ key: 'content_duration', label: 'Durée d’apparition du contenu', kind: 'number', min: 40, max: 4000, step: 10, unit: 'ms' },
+		{ key: 'content_stagger', label: 'Décalage entre éléments du contenu', kind: 'number', min: 0, max: 800, step: 10, unit: 'ms' },
+		{ key: 'exit_enabled', label: 'Animation de sortie de page activée', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'exit_duration', label: 'Durée de disparition d’un élément', kind: 'number', min: 80, max: 2000, step: 10, unit: 'ms' },
+		{ key: 'exit_stagger', label: 'Décalage entre éléments (haut → bas)', kind: 'number', min: 0, max: 400, step: 5, unit: 'ms' },
 		{ key: 'background_delay', label: 'Délai des images de fond après le contenu', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms' },
 		{ key: 'background_stagger', label: 'Décalage entre images de fond', kind: 'number', min: 0, max: 800, step: 10, unit: 'ms' }
 	];
 
 	const logoAnimationFields = [
 		{ key: 'hover_enabled', label: 'Animation au survol activée', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'links_enabled', label: 'Animer tous les liens comme le logo', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
 		{ key: 'dynamic', label: 'Dynamique (durée, délai, stagger, easing)', kind: 'dynamic' },
 		{ key: 'colors_per_letter', label: 'Nombre de couleurs par lettre', kind: 'number', min: 2, max: 12, step: 1 },
 		{ key: 'harmony', label: 'Mode harmonique', kind: 'choice', options: HARMONY_OPTIONS },
@@ -1362,11 +1417,17 @@
 			dynamic: 'Dynamique',
 			header_duration: 'Durée du header',
 			header_stagger: 'Durée du header',
+			content_duration: 'Contenu',
+			content_stagger: 'Contenu',
+			exit_enabled: 'Sortie de page',
+			exit_duration: 'Sortie de page',
+			exit_stagger: 'Sortie de page',
 			background_delay: 'Objets de fond',
 			background_stagger: 'Objets de fond'
 		},
 		logo_animation: {
-			hover_enabled: 'Survol',
+			hover_enabled: 'Survol du logo',
+			links_enabled: 'Liens du site',
 			dynamic: 'Dynamique',
 			colors_per_letter: 'Couleurs & harmonie',
 			harmony: 'Couleurs & harmonie',
@@ -2291,9 +2352,11 @@
 					{:else if animSection === 'page'}
 						<p class="cem-settings-note">
 							Séquence d'entrée complète : l'en-tête apparaît lentement élément par élément, puis le contenu
-							de la page se dévoile dans l'ordre, puis les objets mosaïques du fond arrivent presque
-							simultanément avec le contenu. Désactivée automatiquement si « réduire les animations » est
-							actif sur l'appareil.
+							de la page se dévoile dans l'ordre (durée et décalage réglables pour le contenu), puis les
+							objets mosaïques du fond arrivent presque simultanément avec le contenu. À la navigation
+							interne, le contenu de la page sort de haut en bas avant que la nouvelle page ne s'affiche
+							(préchargée pendant la sortie), sans rejouer l'en-tête ni le fond. Désactivée automatiquement
+							si « réduire les animations » est actif sur l'appareil.
 						</p>
 						<button type="button" class="cem-btn cem-btn-primary cem-preview-btn" onclick={previewPageEntry}>
 							Rejouer l'aperçu de l'animation d'entrée
@@ -2304,7 +2367,11 @@
 							Au survol du logo, chaque lettre clignote avec plusieurs couleurs harmoniques et tourne
 							aléatoirement autour de son centre de gravité avec un déplacement vertical aléatoire. La
 							dynamique choisie s'applique à chaque lettre (stagger entre lettres, durée, easing, stop
-							motion ou fluide). Le lancement automatique peut être régulier ou irrégulier.
+							motion ou fluide). Le lancement automatique (jamais appliqué aux liens) peut être régulier ou
+							irrégulier. Lorsque « Animer tous les liens comme le logo » est activé, tous les liens du
+							site (menu, contenu, pied de page) reprennent exactement ces réglages au survol ; lorsqu'il
+							est désactivé, chaque lien prend au survol une couleur aléatoire issue de l'harmonie choisie
+							ci-dessous.
 						</p>
 						{@render renderSectionFields('logo_animation', logoAnim, logoAnimationFields)}
 					{:else if animSection === 'halo'}

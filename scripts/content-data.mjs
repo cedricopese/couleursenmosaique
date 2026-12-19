@@ -48,10 +48,15 @@ export const DEFAULT_SITE_DATA = {
 		phone: '06 52 24 15 73',
 		phone_href: 'tel:+33652241573',
 		email: 'contact@couleursenmosaique.fr',
-		footer_copyright: '© 2024 Couleurs En Mosaïque',
+		footer_copyright: '© 2026 Couleurs En Mosaïque',
 		footer_activity: 'Ateliers de mosaïque sur Lille par',
 		footer_address: '103 rue Pasteur, 59110 La Madeleine',
 		footer_phone: 'Réservation au 06 52 24 15 73',
+		footer_credit_prefix: 'Réalisation agence',
+		footer_credit_name: 'Attractives',
+		footer_credit_href: 'https://attractives.fr',
+		footer_legal_label: 'Mentions légales',
+		footer_legal_href: '/mentions-legales',
 		page_title: 'Atelier de mosaïque'
 	},
 	theme: {
@@ -133,6 +138,11 @@ export const DEFAULT_SITE_DATA = {
 		menu_item_bg: '',
 		menu_item_padding: [0, 0, 0, 0],
 		menu_item_radius: 0,
+		// Identité de l'atelier (bloc sous le logo : accroche, auteure, adresse, téléphone)
+		brand_info_align: 'auto',
+		brand_info_gap: 0,
+		brand_info_margin: [0, 0, 0, 0],
+		brand_info_padding: [0, 0, 0, 0],
 		// Typographie
 		font_display: 'google:Poppins',
 		font_body: 'google:Poppins',
@@ -193,6 +203,13 @@ export const DEFAULT_SITE_DATA = {
 		rolly_ease: 0.12,
 		rolly_mouse_multiplier: 1,
 		rolly_touch_multiplier: 1.7,
+		// Décalage parallaxe des éléments du contenu (0 = normal, positif = plus lent, négatif = plus rapide)
+		rolly_parallax_heading: 0,
+		rolly_parallax_paragraph: 0,
+		rolly_parallax_image: 0,
+		rolly_parallax_gallery: 0,
+		rolly_parallax_list: 0,
+		rolly_parallax_buttons: 0,
 		scrollbar_width: 12,
 		scrollbar_hover_width: 20,
 		scrollbar_color: 'palette:scrollbar',
@@ -228,12 +245,18 @@ export const DEFAULT_SITE_DATA = {
 			dynamic: 'fluid',
 			header_duration: 900,
 			header_stagger: 140,
+			content_duration: 650,
+			content_stagger: 110,
 			background_delay: 180,
-			background_stagger: 90
+			background_stagger: 90,
+			exit_enabled: true,
+			exit_duration: 420,
+			exit_stagger: 50
 		},
 		// Animation du logo au survol / automatique
 		logo_animation: {
 			hover_enabled: true,
+			links_enabled: true,
 			dynamic: 'fluid',
 			colors_per_letter: 4,
 			harmony: 'analogous',
@@ -485,6 +508,86 @@ export const PAGES = [
 							]
 						}
 					]
+				}
+			]
+		}
+	},
+	{
+		slug: 'mentions-legales',
+		label: 'Mentions légales',
+		title: 'Mentions légales',
+		doc: {
+			title: 'Mentions légales',
+			seo: {
+				title: 'Mentions légales — Couleurs En Mosaïque',
+				description:
+					'Mentions légales du site Couleurs En Mosaïque : éditeur, responsable de la publication, hébergeur, propriété intellectuelle et données personnelles.',
+				robots: 'index'
+			},
+			blocks: [
+				{
+					id: 'editeur',
+					type: 'section',
+					heading: 'Éditeur du site',
+					paragraphs: [
+						'Le site couleursenmosaique.fr est édité par l’atelier Couleurs En Mosaïque, activité de Florence Sagnard, artiste mosaïste.',
+						'Adresse : 103 rue Pasteur, 59110 La Madeleine, France\nTéléphone : [06 52 24 15 73](tel:+33652241573)\nE-mail : [contact@couleursenmosaique.fr](mailto:contact@couleursenmosaique.fr)'
+					],
+					images: []
+				},
+				{
+					id: 'publication',
+					type: 'section',
+					heading: 'Responsable de la publication',
+					paragraphs: ['Le responsable de la publication est [Cédric Opese](https://cedricopese.com).'],
+					images: []
+				},
+				{
+					id: 'hebergement',
+					type: 'section',
+					heading: 'Hébergement',
+					paragraphs: [
+						'Le site est hébergé par o2switch, chemin des Pardiaux, 63000 Clermont-Ferrand, France — téléphone : 04 44 44 60 40 — [o2switch.fr](https://www.o2switch.fr).'
+					],
+					images: []
+				},
+				{
+					id: 'propriete',
+					type: 'section',
+					heading: 'Propriété intellectuelle',
+					paragraphs: [
+						'L’ensemble des contenus de ce site (textes, photographies, créations et images de mosaïques) est protégé par le droit d’auteur. Toute reproduction, même partielle, est interdite sans autorisation écrite préalable de Florence Sagnard — Couleurs En Mosaïque.'
+					],
+					images: []
+				},
+				{
+					id: 'donnees',
+					type: 'section',
+					heading: 'Données personnelles',
+					paragraphs: [
+						'Les informations transmises via les formulaires de contact et de réservation sont utilisées uniquement pour répondre à votre demande et gérer votre rendez-vous. Elles ne sont ni vendues ni cédées à des tiers.',
+						'Conformément au Règlement général sur la protection des données (RGPD), vous disposez d’un droit d’accès, de rectification, d’effacement et d’opposition sur vos données. Pour l’exercer, écrivez à [contact@couleursenmosaique.fr](mailto:contact@couleursenmosaique.fr).'
+					],
+					images: []
+				},
+				{
+					id: 'cookies',
+					type: 'section',
+					heading: 'Cookies et mesure d’audience',
+					paragraphs: [
+						'Le site peut utiliser Google Tag Manager pour mesurer l’audience et améliorer ses contenus. Vous pouvez à tout moment configurer votre navigateur pour refuser les cookies.'
+					],
+					images: []
+				},
+				{
+					id: 'credits',
+					type: 'section',
+					heading: 'Conception et réalisation',
+					paragraphs: [
+						'Conception et réalisation du site : agence [Attractives](https://attractives.fr).\nResponsable de la publication : [Cédric Opese](https://cedricopese.com).',
+						'Portrait et créations : [Florence Sagnard](/florence-sagnard).'
+					],
+					images: []
 				}
 			]
 		}

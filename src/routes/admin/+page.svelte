@@ -3,10 +3,12 @@
 	import { COURSES, SLOTS, STATUS_LABELS, SLOT_LABELS } from '$lib/config.js';
 	import { formatDateShort, isoDate } from '$lib/utils.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
+	import MediaManager from '$lib/components/admin/MediaManager.svelte';
 	import { notify } from '$lib/ui/toast.svelte.js';
 
 	let { data } = $props();
 
+	let section = $state('appointments');
 	let search = $state('');
 	let statusFilter = $state('all');
 	let periodFilter = $state('upcoming');
@@ -207,7 +209,7 @@
 </script>
 
 <svelte:head>
-	<title>Rendez-vous — Administration Couleurs En Mosaïque</title>
+	<title>{section === 'media' ? 'Images' : 'Rendez-vous'} — Administration Couleurs En Mosaïque</title>
 	<meta name="robots" content="noindex,nofollow" />
 </svelte:head>
 
@@ -220,10 +222,32 @@
 						Couleurs En Mosaïque
 					</p>
 					<h1 class="!m-0 text-lg font-semibold" style="font-size:1.05rem;line-height:1.2">
-						Gestion des rendez-vous
+						{section === 'appointments' ? 'Gestion des rendez-vous' : 'Gestion des images'}
 					</h1>
 				</div>
 			</div>
+			<nav class="flex items-center gap-1 rounded-full bg-black-50 p-1 ring-1 ring-black/10" aria-label="Sections de l’administration">
+				<button
+					type="button"
+					class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition {section === 'appointments'
+						? 'bg-white text-black-950 shadow-sm ring-1 ring-black/10'
+						: 'bg-transparent text-black-600 hover:bg-white/70 hover:text-black-900'}"
+					aria-current={section === 'appointments' ? 'page' : undefined}
+					onclick={() => (section = 'appointments')}
+				>
+					<Icon name="calendar" size={14} /> Rendez-vous
+				</button>
+				<button
+					type="button"
+					class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition {section === 'media'
+						? 'bg-white text-black-950 shadow-sm ring-1 ring-black/10'
+						: 'bg-transparent text-black-600 hover:bg-white/70 hover:text-black-900'}"
+					aria-current={section === 'media' ? 'page' : undefined}
+					onclick={() => (section = 'media')}
+				>
+					<Icon name="image" size={14} /> Images
+				</button>
+			</nav>
 			<div class="flex flex-wrap items-center gap-2 text-xs">
 				<a
 					href="/"
@@ -247,6 +271,9 @@
 	</header>
 
 	<main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+		{#if section === 'media'}
+			<MediaManager />
+		{:else}
 		<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
 			<div class="rounded-2xl border border-black/10 bg-white p-4">
 				<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-black-500">À venir</p>
@@ -511,6 +538,7 @@
 				</div>
 			{/if}
 		</div>
+		{/if}
 	</main>
 </div>
 

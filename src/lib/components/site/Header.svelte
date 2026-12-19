@@ -5,12 +5,17 @@
 	import { onRollyChange } from '$lib/scroll/rolly-store.js';
 	import {
 		editor,
-		resolveColorValue,
 		resolveDynamic,
 		computePageEntrySchedule,
 		HEADER_INTRO_SELECTOR
 	} from '$lib/edit/editor.svelte.js';
-	import { parseColorHsla, hslToRgb, hslaToHex, normalizeHsla } from '$lib/edit/color.js';
+	import {
+		HARMONY_OFFSETS,
+		harmonyBaseHsla,
+		linksAnimationEnabled,
+		randomHarmonyColor,
+		randomHarmonyColorForTheme
+	} from '$lib/edit/harmony.js';
 	import EditableText from './EditableText.svelte';
 
 	let { site, user = null } = $props();
@@ -66,15 +71,6 @@
 		});
 	});
 
-	const HARMONY_OFFSETS = {
-		analogous: [0, 20, -20, 40, -40, 60, -60],
-		complementary: [0, 180, 15, 195, -15, 165],
-		split: [0, 150, 210, 165, 195],
-		triadic: [0, 120, 240],
-		tetradic: [0, 60, 180, 240],
-		square: [0, 90, 180, 270]
-	};
-
 	let autoTimer = null;
 	let hoverActive = false;
 	let hoveredMenuLink = null;
@@ -82,34 +78,6 @@
 	let lastLogoSignature = null;
 	let lastEditorContext = null;
 	const activeRuns = new Map();
-
-	function clamp01(value, min = 0, max = 1) {
-		return Math.max(min, Math.min(max, value));
-	}
-
-	function getBaseHsla(config) {
-		const baseHex = resolveColorValue(
-			currentTheme,
-			config?.base_color,
-			resolveColorValue(currentTheme, currentTheme.logo_hover_color, '#96f021')
-		);
-		return parseColorHsla(baseHex, '#96f021');
-	}
-
-	// Couleur aléatoire calculée à partir de la couleur de base et du mode
-	// harmonique choisi (analogues, complémentaires, triadiques, etc.).
-	function randomHarmonyColor(base, offsets) {
-		const offset = offsets[Math.floor(Math.random() * offsets.length)] ?? 0;
-		const hue = (((base.h + offset + (Math.random() * 14 - 7)) % 360) + 360) % 360;
-		const sat = clamp01((base.s + (Math.random() * 14 - 7)) / 100, 0.3, 1);
-		const light = clamp01((base.l + (Math.random() * 16 - 8)) / 100, 0.24, 0.82);
-		const alpha = base.a ?? 1;
-		if (alpha < 0.995) {
-			return hslaToHex({ ...normalizeHsla({ h: hue, s: sat * 100, l: light * 100, a: alpha }) });
-		}
-		const rgb = hslToRgb(hue, sat * 100, light * 100);
-		return `#${[rgb.r, rgb.g, rgb.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
-	}
 
 	function getAnimLetters(rootEl) {
 		if (!rootEl) return [];
@@ -144,7 +112,20 @@
 		if (reset) resetAnimLetters(rootEl, animate);
 	}
 
+	function clearRandomMenuColor(link) {
+		if (!(link instanceof HTMLElement)) return;
+		link.style.removeProperty('color');
+		link.style.removeProperty('transition');
+	}
+
+	function applyRandomMenuColor(link) {
+		if (!(link instanceof HTMLElement)) return;
+		link.style.setProperty('transition', 'color 0.25s ease', 'important');
+		link.style.setProperty('color', randomHarmonyColorForTheme(currentTheme), 'important');
+	}
+
 	function stopAllRuns(reset = true) {
+		if (hoveredMenuLink) clearRandomMenuColor(hoveredMenuLink);
 		for (const rootEl of Array.from(activeRuns.keys())) {
 			stopRun(rootEl, { reset, animate: false });
 		}
@@ -164,7 +145,7 @@
 		const ampY = Math.max(0, Number(config.vertical_amplitude) || 0);
 		const count = Math.max(2, Math.min(12, Math.round(Number(config.colors_per_letter) || 4)));
 		const offsets = HARMONY_OFFSETS[config.harmony] || HARMONY_OFFSETS.analogous;
-		const base = getBaseHsla(config);
+		const base = harmonyBaseHsla(currentTheme, config);
 		const letters = getAnimLetters(rootEl);
 		if (!letters.length) return;
 
@@ -260,18 +241,24 @@
 	}
 
 	// Les liens du menu réutilisent exactement les mêmes paramètres que le logo
-	// (couleurs, harmonie, mouvement, dynamique). Seul le lancement automatique
-	// est ignoré pour les menus : seule l'animation au survol s'applique.
+	// (couleurs, harmonie, mouvement, dynamique) lorsque l'animation de tous les
+	// liens est activée. Sinon, au survol, ils prennent une couleur aléatoire
+	// issue de l'harmonie choisie dans les paramètres d'animation du logo.
 	function onMenuEnter(event) {
 		if (editor.active && !editor.settingsOpen) return;
-		const config = currentTheme?.logo_animation || {};
-		if (config.hover_enabled === false) return;
 		const link = event.currentTarget;
 		if (!(link instanceof HTMLElement)) return;
 		if (hoveredMenuLink && hoveredMenuLink !== link) {
+			clearRandomMenuColor(hoveredMenuLink);
 			stopRun(hoveredMenuLink, { reset: true, animate: true });
 		}
 		hoveredMenuLink = link;
+		if (!linksAnimationEnabled(currentTheme)) {
+			stopRun(link, { reset: true, animate: false });
+			applyRandomMenuColor(link);
+			return;
+		}
+		clearRandomMenuColor(link);
 		runLetterAnimationOn(link, { infinite: true });
 	}
 
@@ -279,6 +266,7 @@
 		const link = event.currentTarget;
 		if (!(link instanceof HTMLElement) || hoveredMenuLink !== link) return;
 		hoveredMenuLink = null;
+		clearRandomMenuColor(link);
 		stopRun(link, { reset: true, animate: true });
 	}
 
@@ -356,6 +344,7 @@
 		const dynamic = resolveDynamic(currentTheme || {}, config.dynamic);
 		const signature = JSON.stringify([
 			config.hover_enabled !== false,
+			config.links_enabled !== false,
 			config.dynamic || '',
 			config.colors_per_letter,
 			config.harmony,
@@ -386,19 +375,16 @@
 			stopAllRuns(true);
 			return;
 		}
+		// Animation du logo (survol / lancement automatique).
 		if (config.hover_enabled === false) {
-			stopAllRuns(true);
+			if (hoverActive) {
+				hoverActive = false;
+				stopRun(logoEl, { reset: true, animate: true });
+			}
 		} else {
 			if (hoverActive && logoEl) {
 				// Paramètres modifiés pendant un survol : aperçu mis à jour aussitôt.
 				runLetterAnimationOn(logoEl, { infinite: true });
-			}
-			if (hoveredMenuLink) {
-				if (hoveredMenuLink.isConnected) {
-					runLetterAnimationOn(hoveredMenuLink, { infinite: true });
-				} else {
-					hoveredMenuLink = null;
-				}
 			}
 			if (
 				configChanged &&
@@ -412,12 +398,28 @@
 				runLetterAnimationOn(logoEl, { infinite: false, cycles: 1 });
 			}
 		}
+
+		// Liens du menu : animation des lettres ou couleur aléatoire selon l'option.
+		if (hoveredMenuLink) {
+			if (hoveredMenuLink.isConnected) {
+				if (linksAnimationEnabled(currentTheme)) {
+					clearRandomMenuColor(hoveredMenuLink);
+					runLetterAnimationOn(hoveredMenuLink, { infinite: true });
+				} else {
+					stopRun(hoveredMenuLink, { reset: true, animate: false });
+					applyRandomMenuColor(hoveredMenuLink);
+				}
+			} else {
+				hoveredMenuLink = null;
+			}
+		}
 		scheduleAuto();
 	});
 
 	onDestroy(() => {
 		destroyed = true;
 		clearAutoTimer();
+		if (hoveredMenuLink) clearRandomMenuColor(hoveredMenuLink);
 		for (const rootEl of Array.from(activeRuns.keys())) {
 			stopRun(rootEl, { reset: false });
 		}

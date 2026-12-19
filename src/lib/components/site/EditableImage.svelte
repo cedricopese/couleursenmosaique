@@ -26,6 +26,44 @@
 	const haloColor = $derived(resolveColorValue(theme, halo?.color, '#14110e'));
 	const haloMetal = $derived(resolveColorValue(theme, halo?.metal_color, '#e8ebf1'));
 	const fadeDuration = $derived(Math.max(0, Number(halo?.fade_duration) || 350));
+	// Un clic sur une image du contenu l'ouvre en grand dans Spotlight.
+	// En mode édition (panneau fermé), le clic reste réservé à l'édition.
+	const canZoom = $derived(Boolean(!editor.active || editor.settingsOpen));
+
+	async function openViewer(event) {
+		if (!canZoom) return;
+		const current = event?.currentTarget;
+		const img =
+			current instanceof HTMLImageElement ? current : current?.querySelector?.('img') || null;
+		if (!(img instanceof HTMLImageElement)) return;
+		const wrapper = img.closest('.cem-holo-image') || img.parentElement;
+		const scope = wrapper?.closest('.wp-block-gallery, .images-x2, .wp-block-group') || wrapper?.parentElement;
+		if (!scope) return;
+		const seen = new Set();
+		const slides = [];
+		let startIndex = 0;
+		for (const node of Array.from(scope.querySelectorAll('img'))) {
+			const src = node.currentSrc || node.src;
+			if (!src) continue;
+			const key = `${src}|${node.alt || ''}`;
+			if (seen.has(key)) continue;
+			seen.add(key);
+			if (node === img) startIndex = slides.length;
+			slides.push({ src, title: node.alt || '', alt: node.alt || '' });
+		}
+		if (!slides.length) return;
+		// L'image cliquée est placée en premier pour s'afficher immédiatement en grand.
+		const ordered = slides.slice(startIndex).concat(slides.slice(0, startIndex));
+		try {
+			// Module ES source : le bundle navigateur de spotlight.js expose window.Spotlight
+			// mais aucun export, ce qui ne convient pas aux imports dynamiques Vite.
+			const { default: Spotlight } = await import('spotlight.js/src/js/spotlight.js');
+			Spotlight.show(ordered, { infinite: true, theme: 'dark', title: true, preload: true });
+		} catch {
+			// La visionneuse est un enrichissement : en cas d'échec, on ouvre l'image seule.
+			window.open(img.currentSrc || img.src, '_blank', 'noopener');
+		}
+	}
 
 	function replace() {
 		openMedia((item) => {
@@ -72,6 +110,36 @@
 >
 	{#if editor.active}
 		<span class="cem-image-edit">
+			<button
+				type="button"
+				class="cem-zoom-btn"
+				class:is-zoomable={canZoom}
+				aria-label={canZoom ? `Agrandir l’image${image.alt ? ' : ' + image.alt : ''}` : undefined}
+				tabindex={canZoom ? 0 : -1}
+				onclick={openViewer}
+			>
+				<img
+					src={image.src}
+					alt={image.alt || ''}
+					class={imgClass}
+					{style}
+					{loading}
+					{width}
+					{height}
+					decoding="async"
+					onpointerenter={enter}
+					onpointerleave={leave}
+				/>
+			</button>
+			<button type="button" class="cem-image-replace" onclick={replace}>Remplacer l’image</button>
+		</span>
+	{:else}
+		<button
+			type="button"
+			class="cem-zoom-btn is-zoomable"
+			aria-label={`Agrandir l’image${image.alt ? ' : ' + image.alt : ''}`}
+			onclick={openViewer}
+		>
 			<img
 				src={image.src}
 				alt={image.alt || ''}
@@ -84,21 +152,7 @@
 				onpointerenter={enter}
 				onpointerleave={leave}
 			/>
-			<button type="button" class="cem-image-replace" onclick={replace}>Remplacer l’image</button>
-		</span>
-	{:else}
-		<img
-			src={image.src}
-			alt={image.alt || ''}
-			class={imgClass}
-			{style}
-			{loading}
-			{width}
-			{height}
-			decoding="async"
-			onpointerenter={enter}
-			onpointerleave={leave}
-		/>
+		</button>
 	{/if}
 
 	{#if haloEnabled && activated && halo}

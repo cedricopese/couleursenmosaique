@@ -34,9 +34,13 @@ export async function adminToken(force = false) {
 	if (!force && s.token && s.expires > Date.now() + 20_000) return s.token;
 	if (!s.pending) {
 		s.pending = (async () => {
+			const proxyKey = env.PB_PROXY_KEY ? String(env.PB_PROXY_KEY).trim() : '';
 			const res = await fetch(`${BASE}/api/collections/_superusers/auth-with-password`, {
 				method: 'POST',
-				headers: { 'content-type': 'application/json' },
+				headers: {
+					'content-type': 'application/json',
+					...(proxyKey ? { 'x-cem-pb-key': proxyKey } : {})
+				},
 				body: JSON.stringify({ identity: EMAIL, password: PASSWORD })
 			});
 			const data = await res.json().catch(() => ({}));
@@ -78,6 +82,8 @@ export async function pbRequest(path, options = {}) {
 	}
 
 	const finalHeaders = { ...headers };
+	const proxyKey = env.PB_PROXY_KEY ? String(env.PB_PROXY_KEY).trim() : '';
+	if (proxyKey) finalHeaders['x-cem-pb-key'] = proxyKey;
 	if (auth) finalHeaders.authorization = await adminToken();
 	if (body !== undefined && !formData) finalHeaders['content-type'] = 'application/json';
 

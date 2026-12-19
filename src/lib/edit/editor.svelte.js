@@ -53,6 +53,7 @@ const AUTO_PX_VARS = {
 	main_gap: '--cem-main-gap',
 	content_gap: '--cem-content-gap',
 	logo_font_size: '--cem-logo-font-size',
+	brand_info_gap: '--cem-brand-info-gap',
 	menu_width: '--cem-menu-width',
 	menu_gap: '--cem-menu-gap',
 	menu_font_size: '--cem-menu-font-size',
@@ -74,6 +75,8 @@ export const BOX_VAR_BASES = {
 	site_padding: '--cem-site-padding',
 	site_padding_mobile: '--cem-site-padding-mobile',
 	header_padding: '--cem-header-padding',
+	brand_info_margin: '--cem-brand-info-margin',
+	brand_info_padding: '--cem-brand-info-padding',
 	menu_item_padding: '--cem-menu-item-padding',
 	button_padding: '--cem-button-padding',
 	button_border_width: '--cem-button-border-width',
@@ -160,6 +163,8 @@ const ALL_THEME_VARS = [
 	'--cem-header-text-align',
 	'--cem-header-text-align-mobile',
 	'--cem-header-gap',
+	'--cem-brand-info-align',
+	'--cem-brand-info-text-align',
 	'--cem-menu-display',
 	'--cem-menu-direction',
 	'--cem-menu-wrap',
@@ -276,6 +281,23 @@ export function computePageEntrySchedule(theme = {}, { navigation = false } = {}
 	const dynamic = resolveDynamic(theme, pa.dynamic);
 	const headerDuration = Math.max(0.05, numberOr(pa.header_duration, 900) / 1000);
 	const headerStagger = Math.max(0, numberOr(pa.header_stagger, 140) / 1000);
+	// Durée et décalage propres au contenu ; absents (anciens thèmes) = dynamique.
+	const contentDurationMs =
+		pa.content_duration !== undefined &&
+		pa.content_duration !== null &&
+		Number.isFinite(Number(pa.content_duration)) &&
+		Number(pa.content_duration) > 0
+			? Number(pa.content_duration)
+			: dynamic.duration;
+	const contentStaggerMs =
+		pa.content_stagger !== undefined &&
+		pa.content_stagger !== null &&
+		Number.isFinite(Number(pa.content_stagger)) &&
+		Number(pa.content_stagger) >= 0
+			? Number(pa.content_stagger)
+			: dynamic.stagger;
+	const contentDuration = Math.max(0.05, contentDurationMs / 1000);
+	const contentStagger = Math.max(0, contentStaggerMs / 1000);
 	let headerCount = 0;
 	if (typeof document !== 'undefined') {
 		headerCount = document.querySelectorAll(HEADER_INTRO_SCOPED_SELECTOR).length;
@@ -296,10 +318,27 @@ export function computePageEntrySchedule(theme = {}, { navigation = false } = {}
 		headerDuration,
 		headerStagger,
 		headerCount,
+		contentDuration,
+		contentStagger,
 		contentDelay,
 		backgroundDelay,
 		backgroundStagger,
 		navigation
+	};
+}
+
+/**
+ * Planning de l'animation de sortie de page (les éléments du contenu
+ * disparaissent de haut en bas avant que la nouvelle page ne soit affichée).
+ */
+export function computePageExitSchedule(theme = {}) {
+	const pa = theme.page_animation || {};
+	if (pa.enabled === false || pa.exit_enabled === false) return null;
+	const dynamic = resolveDynamic(theme, pa.dynamic);
+	return {
+		dynamic,
+		duration: Math.max(0.05, numberOr(pa.exit_duration, 420) / 1000),
+		stagger: Math.max(0, numberOr(pa.exit_stagger, 50) / 1000)
 	};
 }
 
@@ -389,6 +428,12 @@ export function buildThemeVars(theme = {}) {
 	}
 	const headerGap = Number(theme.header_gap);
 	if (Number.isFinite(headerGap) && headerGap > 0) set('--cem-header-gap', `${headerGap}px`);
+
+	// Positionnement du bloc d'identité de l'atelier (sous le logo)
+	if (['left', 'center', 'right'].includes(theme.brand_info_align)) {
+		set('--cem-brand-info-align', alignValue(theme.brand_info_align, 'flex-start'));
+		set('--cem-brand-info-text-align', textAlignValue(theme.brand_info_align, 'left'));
+	}
 
 	// Disposition et répartition du menu (liste verticale, liste horizontale ou grille)
 	const menuLayout =

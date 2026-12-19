@@ -4,6 +4,7 @@
 	import { page as pageState } from '$app/state';
 	import gsap from 'gsap';
 	import { editor, computePageEntrySchedule } from '$lib/edit/editor.svelte.js';
+	import { setupContentParallax } from '$lib/scroll/content-parallax.js';
 	import EditableText from './EditableText.svelte';
 	import PageBlocks from './PageBlocks.svelte';
 
@@ -12,6 +13,28 @@
 	let enterFrame = 0;
 	let finishTimer = 0;
 	let introOwner = null;
+	let parallaxCtl = null;
+
+	const PARALLAX_KEYS = [
+		'rolly_parallax_heading',
+		'rolly_parallax_paragraph',
+		'rolly_parallax_image',
+		'rolly_parallax_gallery',
+		'rolly_parallax_list',
+		'rolly_parallax_buttons'
+	];
+	const parallaxSignature = $derived.by(() => {
+		const theme = (editor.active && editor.site?.theme) || pageState.data?.site?.theme || {};
+		return JSON.stringify(PARALLAX_KEYS.map((key) => Number(theme[key]) || 0));
+	});
+
+	$effect(() => {
+		// Aperçu en direct : toute modification d'un décalage parallaxe est
+		// appliquée immédiatement (y compris pendant que le panneau est ouvert).
+		void parallaxSignature;
+		void (editor.active && editor.settingsOpen);
+		parallaxCtl?.refresh();
+	});
 
 	function beginIntroRunning() {
 		const html = document.documentElement;
@@ -117,8 +140,11 @@
 		beginIntroRunning();
 		gsap.killTweensOf(items);
 		gsap.set(items, { y: 26, opacity: 0 });
-		const baseDuration = Math.max(0.05, schedule.dynamic.duration / 1000);
-		const baseStagger = Math.max(0, schedule.dynamic.stagger / 1000);
+		const baseDuration = Math.max(
+			0.05,
+			schedule.contentDuration ?? schedule.dynamic.duration / 1000
+		);
+		const baseStagger = Math.max(0, schedule.contentStagger ?? schedule.dynamic.stagger / 1000);
 		// Formulaires : affichage rapide champ par champ (décalage court).
 		const formDuration = Math.max(0.18, Math.min(baseDuration, 0.42));
 		const formStagger = Math.max(0.025, Math.min(baseStagger || 0.06, 0.06));
@@ -175,6 +201,16 @@
 		html.dataset.cemBooted = '1';
 		window.addEventListener('cem:preview-page-entry', replayEntryPreview);
 
+		const main = document.querySelector('.cem-site main');
+
+		// Parallaxe des éléments du contenu pilotée par le scroll Rolly.
+		// Active aussi pendant l'aperçu du panneau de réglages (panneau ouvert).
+		parallaxCtl?.destroy();
+		parallaxCtl = setupContentParallax(main, {
+			getTheme: () => (editor.active && editor.site?.theme) || pageState.data?.site?.theme || {},
+			isActive: () => !editor.active || editor.settingsOpen
+		});
+
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (reduce || editor.active) {
 			if (isInitialLoad) clearIntroPending();
@@ -188,7 +224,6 @@
 			return;
 		}
 
-		const main = document.querySelector('.cem-site main');
 		const items = collectContentItems(main);
 
 		if (items.length) {
@@ -233,6 +268,8 @@
 			clearTimeout(finishTimer);
 			window.removeEventListener('cem:preview-page-entry', replayEntryPreview);
 		}
+		parallaxCtl?.destroy();
+		parallaxCtl = null;
 		introTween?.kill();
 		finishIntro();
 	});

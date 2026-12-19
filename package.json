@@ -27,6 +27,7 @@
     "nodemailer": "^7.0.0",
     "pocketbase": "^0.29.0",
     "rolly.js": "^0.4.0",
-    "sanitize-html": "^2.18.2"
+    "sanitize-html": "^2.18.2",
+    "spotlight.js": "^0.7.8"
   }
 }

@@ -1,6 +1,10 @@
 <script>
+	import { onMount, onDestroy } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { browser } from '$app/environment';
+	import { editor, themeStyleText, resolveColorValue } from '$lib/edit/editor.svelte.js';
+	import { initLinkFx } from '$lib/edit/link-fx.js';
+	import { createPageExitController } from '$lib/navigation/page-exit.js';
 	import Header from '$lib/components/site/Header.svelte';
 	import Footer from '$lib/components/site/Footer.svelte';
 	import BackgroundObjects from '$lib/components/site/BackgroundObjects.svelte';
@@ -8,7 +12,6 @@
 	import { rollyScene } from '$lib/actions/rolly.js';
 	import { refreshRolly, resetRollyScroll, updateRollySettings } from '$lib/scroll/rolly-store.js';
 	import { refreshMotion } from '$lib/scroll/motion.js';
-	import { themeStyleText, resolveColorValue } from '$lib/edit/editor.svelte.js';
 	import { page as pageState } from '$app/state';
 
 	let { data, children } = $props();
@@ -138,6 +141,25 @@
 			refreshRolly();
 			refreshMotion();
 		});
+	});
+
+	const liveTheme = () => (editor.active && editor.site?.theme) || pageState.data?.site?.theme || {};
+
+	let stopLinkFx = null;
+	let pageExit = null;
+	onMount(() => {
+		stopLinkFx = initLinkFx({
+			getTheme: liveTheme,
+			canPreview: () => !editor.active || Boolean(editor.settingsOpen)
+		});
+		pageExit = createPageExitController({
+			getTheme: liveTheme,
+			isBlocked: () => Boolean(editor.active)
+		});
+	});
+	onDestroy(() => {
+		stopLinkFx?.();
+		pageExit?.destroy();
 	});
 </script>
 

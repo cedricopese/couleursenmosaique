@@ -8,6 +8,8 @@ import 'dotenv/config';
 const BASE = (process.env.PB_URL || 'http://127.0.0.1:8090').replace(/\/$/, '');
 const EMAIL = process.env.PB_ADMIN_EMAIL || 'admin@couleursenmosaique.local';
 const PASSWORD = process.env.PB_ADMIN_PASSWORD || 'change-me';
+const PROXY_KEY = String(process.env.PB_PROXY_KEY || '').trim();
+const proxyHeaders = PROXY_KEY ? { 'x-cem-pb-key': PROXY_KEY } : {};
 
 const text = (name, opts = {}) => ({ name, type: 'text', ...opts });
 const num = (name, opts = {}) => ({ name, type: 'number', ...opts });
@@ -141,7 +143,7 @@ for (const collection of COLLECTIONS) {
 async function token() {
 	const res = await fetch(`${BASE}/api/collections/_superusers/auth-with-password`, {
 		method: 'POST',
-		headers: { 'content-type': 'application/json' },
+		headers: { 'content-type': 'application/json', ...proxyHeaders },
 		body: JSON.stringify({ identity: EMAIL, password: PASSWORD })
 	});
 	const data = await res.json();
@@ -154,6 +156,7 @@ async function api(path, { method = 'GET', body, auth } = {}) {
 		method,
 		headers: {
 			'content-type': 'application/json',
+			...proxyHeaders,
 			...(auth ? { authorization: auth } : {})
 		},
 		body: body ? JSON.stringify(body) : undefined

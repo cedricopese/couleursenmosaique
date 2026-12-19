@@ -1,0 +1,285 @@
+import { browser } from '$app/environment';
+import gsap from 'gsap';
+import { resolveDynamic } from '$lib/edit/editor.svelte.js';
+import {
+	HARMONY_OFFSETS,
+	harmonyBaseHsla,
+	linksAnimationEnabled,
+	logoAnimationConfig,
+	randomHarmonyColor,
+	randomHarmonyColorForTheme
+} from '$lib/edit/harmony.js';
+
+/**
+ * Effets de survol de tous les liens du site (hors menus de l'en-tête, gérés par
+ * Header.svelte avec les mêmes réglages) :
+ * - animation des lettres identique au logo lorsqu'elle est activée ;
+ * - couleur aléatoire issue de l'harmonie du logo lorsqu'elle est désactivée.
+ */
+
+function isExcluded(anchor) {
+	if (!anchor) return true;
+	if (!anchor.closest('.cem-site')) return true;
+	if (anchor.closest('.site-menu')) return true;
+	if (
+		anchor.closest(
+			'.cem-editor-toolbar, .cem-admin-launcher, .cem-settings-root, .cem-edit-controls, .cem-block-tools, [data-no-link-fx], .spl-scene, #spotlight'
+		)
+	) {
+		return true;
+	}
+	return false;
+}
+
+function tokenizeText(text) {
+	const fragment = document.createDocumentFragment();
+	const letters = [];
+	let word = null;
+	let wordLetters = [];
+	const flushWord = () => {
+		if (word && wordLetters.length) {
+			fragment.appendChild(word);
+			letters.push(...wordLetters);
+		}
+		word = null;
+		wordLetters = [];
+	};
+	for (const char of Array.from(String(text ?? ''))) {
+		if (/\s/.test(char)) {
+			flushWord();
+			const space = document.createElement('span');
+			space.className = 'cem-link-letter cem-link-space cem-anim-letter is-space';
+			space.setAttribute('aria-hidden', 'true');
+			space.textContent = '\u00A0';
+			fragment.appendChild(space);
+		} else {
+			if (!word) {
+				word = document.createElement('span');
+				word.className = 'cem-link-word';
+			}
+			const letter = document.createElement('span');
+			letter.className = 'cem-link-letter cem-anim-letter';
+			letter.setAttribute('aria-hidden', 'true');
+			letter.textContent = char;
+			word.appendChild(letter);
+			wordLetters.push(letter);
+		}
+	}
+	flushWord();
+	return { fragment, letters };
+}
+
+function letterizeAnchor(anchor) {
+	const originalNodes = Array.from(anchor.childNodes).map((node) => node.cloneNode(true));
+	const letters = [];
+
+	const walk = (node) => {
+		if (node.nodeType === Node.TEXT_NODE) {
+			if (!node.textContent || !node.textContent.trim()) return;
+			const { fragment, letters: added } = tokenizeText(node.textContent);
+			letters.push(...added);
+			node.parentNode.replaceChild(fragment, node);
+			return;
+		}
+		if (node.nodeType !== Node.ELEMENT_NODE) return;
+		const tag = node.tagName;
+		if (tag === 'BR' || tag === 'IMG' || tag === 'SVG' || tag === 'INPUT') return;
+		for (const child of Array.from(node.childNodes)) walk(child);
+	};
+
+	for (const child of Array.from(anchor.childNodes)) walk(child);
+
+	// Filet de sécurité : si le texte n'a pas pu être découpé, on restaure.
+	if (!letters.length) {
+		anchor.replaceChildren(...originalNodes.map((node) => node.cloneNode(true)));
+		return null;
+	}
+
+	const accessibleLabel = anchor.getAttribute('aria-label') || anchor.textContent.replace(/\u00A0/g, ' ').trim();
+	if (accessibleLabel) anchor.setAttribute('aria-label', accessibleLabel);
+
+	return { originalNodes, letters };
+}
+
+export function initLinkFx({ getTheme, canPreview }) {
+	if (!browser) return () => {};
+
+	const states = new WeakMap();
+
+	function getState(anchor) {
+		return states.get(anchor) || null;
+	}
+
+	function restoreAnchor(anchor, state) {
+		if (!state) return;
+		state.timelines?.forEach((tl) => tl.kill());
+		state.cleanupTimers?.forEach((timer) => clearTimeout(timer));
+		if (anchor.isConnected && state.originalNodes) {
+			anchor.replaceChildren(...state.originalNodes.map((node) => node.cloneNode(true)));
+			// Retire l'aria-label ajouté seulement pour l'animation décorative si nécessaire.
+		}
+		states.delete(anchor);
+	}
+
+	function stopLetterAnimation(anchor, state, { restore = true } = {}) {
+		if (!state) return;
+		state.timelines?.forEach((tl) => tl.kill());
+		state.timelines = [];
+		const letters = state.letters || [];
+		if (!letters.length) {
+			if (restore) restoreAnchor(anchor, state);
+			return;
+		}
+		if (!restore) return;
+		// Laisse les lettres revenir à leur état d'origine avant de restaurer le DOM.
+		const timer = setTimeout(() => {
+			if (states.get(anchor) === state) restoreAnchor(anchor, state);
+		}, 400);
+		state.cleanupTimers = state.cleanupTimers || [];
+		state.cleanupTimers.push(timer);
+		gsap.to(letters, {
+			color: '',
+			rotation: 0,
+			y: 0,
+			duration: 0.35,
+			ease: 'power2.out',
+			clearProps: 'color,transform'
+		});
+	}
+
+	function runLetters(anchor, state) {
+		const theme = getTheme() || {};
+		const config = logoAnimationConfig(theme);
+		const dynamic = resolveDynamic(theme, config.dynamic);
+		const duration = Math.max(0.05, dynamic.duration / 1000);
+		const delay = dynamic.delay / 1000;
+		const stagger = dynamic.stagger / 1000;
+		const ampRot = Math.max(0, Number(config.rotation_amplitude) || 0);
+		const ampY = Math.max(0, Number(config.vertical_amplitude) || 0);
+		const count = Math.max(2, Math.min(12, Math.round(Number(config.colors_per_letter) || 4)));
+		const offsets = HARMONY_OFFSETS[config.harmony] || HARMONY_OFFSETS.analogous;
+		const base = harmonyBaseHsla(theme, config);
+		const letters = state.letters || [];
+		if (!letters.length) return;
+
+		state.timelines?.forEach((tl) => tl.kill());
+		gsap.killTweensOf(letters);
+
+		const timelines = [];
+		letters.forEach((el, index) => {
+			const initialColor = randomHarmonyColor(base, offsets);
+			gsap.set(el, { color: initialColor, rotation: 0, y: 0, transformOrigin: '50% 50%' });
+			const colors = Array.from({ length: count }, () => randomHarmonyColor(base, offsets));
+			const stepDuration = duration / Math.max(1, colors.length);
+			const tl = gsap.timeline({ repeat: -1, delay: delay + index * stagger });
+			colors.forEach((color, colorIndex) => {
+				tl.to(
+					el,
+					{
+						color,
+						rotation: (Math.random() * 2 - 1) * ampRot,
+						y: (Math.random() * 2 - 1) * ampY,
+						duration: stepDuration,
+						ease: dynamic.gsapEase
+					},
+					colorIndex * stepDuration
+				);
+			});
+			timelines.push(tl);
+		});
+		state.timelines = timelines;
+	}
+
+	function enter(anchor) {
+		if (!canPreview()) return;
+		const theme = getTheme() || {};
+		const config = logoAnimationConfig(theme);
+		const state = getState(anchor);
+
+		// Animation désactivée : couleur aléatoire selon l'harmonie du logo.
+		if (!linksAnimationEnabled(theme)) {
+			if (state?.mode === 'letters') {
+				stopLetterAnimation(anchor, state, { restore: true });
+			}
+			const colorState = state || { mode: 'color' };
+			if (!colorState.color) {
+				colorState.previousColor = anchor.style.getPropertyValue('color');
+				colorState.previousColorPriority = anchor.style.getPropertyPriority('color');
+				colorState.color = randomHarmonyColorForTheme(theme, config);
+			}
+			anchor.style.setProperty('color', colorState.color, 'important');
+			anchor.style.setProperty('transition', 'color 0.25s ease', 'important');
+			states.set(anchor, colorState);
+			return;
+		}
+
+		// Animation des lettres activée.
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (reduce) return;
+		let letterState = state?.mode === 'letters' ? state : null;
+		if (!letterState) {
+			if (state?.mode === 'color') {
+				anchor.style.removeProperty('color');
+				anchor.style.removeProperty('transition');
+			}
+			const built = letterizeAnchor(anchor);
+			if (!built) return;
+			letterState = { mode: 'letters', ...built, timelines: [] };
+			states.set(anchor, letterState);
+		} else {
+			// Nouvelle entrée pendant le retour à l'état initial : on annule la restauration.
+			letterState.cleanupTimers?.forEach((timer) => clearTimeout(timer));
+			letterState.cleanupTimers = [];
+		}
+		runLetters(anchor, letterState);
+	}
+
+	function leave(anchor) {
+		const state = getState(anchor);
+		if (!state) return;
+		if (state.mode === 'color') {
+			if (state.previousColor) {
+				anchor.style.setProperty('color', state.previousColor, state.previousColorPriority || '');
+			} else {
+				anchor.style.removeProperty('color');
+			}
+			anchor.style.removeProperty('transition');
+			states.delete(anchor);
+			return;
+		}
+		stopLetterAnimation(anchor, state, { restore: true });
+	}
+
+	function onPointerOver(event) {
+		const anchor = event.target?.closest?.('a[href]');
+		if (!anchor || isExcluded(anchor)) return;
+		if (event.relatedTarget && anchor.contains(event.relatedTarget)) return;
+		enter(anchor);
+	}
+
+	function onPointerOut(event) {
+		const anchor = event.target?.closest?.('a[href]');
+		if (!anchor || isExcluded(anchor)) return;
+		if (event.relatedTarget && anchor.contains(event.relatedTarget)) return;
+		leave(anchor);
+	}
+
+	document.addEventListener('pointerover', onPointerOver, true);
+	document.addEventListener('pointerout', onPointerOut, true);
+
+	return () => {
+		document.removeEventListener('pointerover', onPointerOver, true);
+		document.removeEventListener('pointerout', onPointerOut, true);
+		for (const anchor of document.querySelectorAll('.cem-site a[href]')) {
+			const state = getState(anchor);
+			if (state) {
+				if (state.mode === 'letters') restoreAnchor(anchor, state);
+				else {
+					anchor.style.removeProperty('color');
+					anchor.style.removeProperty('transition');
+					states.delete(anchor);
+				}
+			}
+		}
+	};
+}

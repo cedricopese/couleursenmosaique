@@ -145,6 +145,13 @@ const THEME_NUMBER_KEYS = {
 	rolly_ease: [0.02, 0.6],
 	rolly_mouse_multiplier: [0.2, 4],
 	rolly_touch_multiplier: [0.2, 4],
+	rolly_parallax_heading: [-0.6, 0.6],
+	rolly_parallax_paragraph: [-0.6, 0.6],
+	rolly_parallax_image: [-0.6, 0.6],
+	rolly_parallax_gallery: [-0.6, 0.6],
+	rolly_parallax_list: [-0.6, 0.6],
+	rolly_parallax_buttons: [-0.6, 0.6],
+	brand_info_gap: [0, 200],
 	scrollbar_width: [4, 40],
 	scrollbar_hover_width: [4, 60],
 	object_1_x: [-1000, 1000],
@@ -171,6 +178,8 @@ const THEME_BOX_KEYS = {
 	site_padding: 400,
 	site_padding_mobile: 300,
 	header_padding: 400,
+	brand_info_margin: 300,
+	brand_info_padding: 400,
 	menu_item_padding: 100,
 	button_padding: 120,
 	button_border_width: 20,
@@ -200,6 +209,7 @@ const THEME_ENUM_KEYS = {
 	header_justify: ['auto', ...JUSTIFY_VALUES],
 	header_align: ['auto', ...ALIGN_VALUES],
 	header_text_align: ['auto', 'left', 'center', 'right'],
+	brand_info_align: ['auto', 'left', 'center', 'right'],
 	menu_align: ['left', 'center', 'right'],
 	menu_align_mobile: ['left', 'center', 'right'],
 	menu_layout: ['list', 'row', 'grid'],
@@ -317,8 +327,13 @@ function sanitizeTheme(input) {
 			dynamic: cleanString(pa.dynamic, 60) || 'fluid',
 			header_duration: Math.round(cleanNumber(pa.header_duration, 100, 4000, 900)),
 			header_stagger: Math.round(cleanNumber(pa.header_stagger, 0, 1000, 140)),
+			content_duration: Math.round(cleanNumber(pa.content_duration, 40, 4000, 650)),
+			content_stagger: Math.round(cleanNumber(pa.content_stagger, 0, 2000, 110)),
 			background_delay: Math.round(cleanNumber(pa.background_delay, 0, 2000, 180)),
-			background_stagger: Math.round(cleanNumber(pa.background_stagger, 0, 1000, 90))
+			background_stagger: Math.round(cleanNumber(pa.background_stagger, 0, 1000, 90)),
+			exit_enabled: cleanBool(pa.exit_enabled, true),
+			exit_duration: Math.round(cleanNumber(pa.exit_duration, 80, 3000, 420)),
+			exit_stagger: Math.round(cleanNumber(pa.exit_stagger, 0, 600, 50))
 		};
 	}
 
@@ -326,6 +341,7 @@ function sanitizeTheme(input) {
 		const la = input.logo_animation;
 		theme.logo_animation = {
 			hover_enabled: cleanBool(la.hover_enabled, true),
+			links_enabled: cleanBool(la.links_enabled, true),
 			dynamic: cleanString(la.dynamic, 60) || 'fluid',
 			colors_per_letter: Math.round(cleanNumber(la.colors_per_letter, 2, 12, 4)),
 			harmony: HARMONY_MODES.includes(la.harmony) ? la.harmony : 'analogous',
