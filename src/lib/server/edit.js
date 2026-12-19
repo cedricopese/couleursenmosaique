@@ -129,6 +129,9 @@ const THEME_NUMBER_KEYS = {
 	h1_font_size: [0, 300],
 	h2_font_size: [0, 200],
 	h3_font_size: [0, 150],
+	h4_font_size: [0, 150],
+	h5_font_size: [0, 150],
+	h6_font_size: [0, 150],
 	paragraph_font_size: [0, 80],
 	paragraph_line_height: [0, 3],
 	paragraph_weight: [100, 900],
@@ -244,6 +247,18 @@ const MOBILE_NUMBER_BASES = [
 	'rolly_mouse_multiplier',
 	'rolly_touch_multiplier'
 ];
+// Paramètres typographiques propres à chaque niveau de titre H1 à H6 (bureau + mobile).
+for (let level = 1; level <= 6; level += 1) {
+	THEME_NUMBER_KEYS[`h${level}_weight`] = [0, 900];
+	THEME_NUMBER_KEYS[`h${level}_letter_spacing`] = [-20, 40];
+	THEME_NUMBER_KEYS[`h${level}_line_height`] = [0, 3];
+	MOBILE_NUMBER_BASES.push(
+		`h${level}_font_size`,
+		`h${level}_weight`,
+		`h${level}_letter_spacing`,
+		`h${level}_line_height`
+	);
+}
 const MOBILE_OBJECT_POSITION_BASES = [
 	'object_1_x',
 	'object_1_y',
@@ -329,6 +344,9 @@ const THEME_ENUM_KEYS = {
 		'cubic-bezier(0.22, 1, 0.36, 1)'
 	]
 };
+for (let level = 1; level <= 6; level += 1) {
+	THEME_ENUM_KEYS[`h${level}_transform`] = ['', 'none', 'uppercase', 'lowercase', 'capitalize'];
+}
 
 const THEME_FONT_KEYS = ['font_display', 'font_body', 'font_accent'];
 

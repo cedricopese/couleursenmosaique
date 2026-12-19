@@ -9,7 +9,7 @@
 		class: className = '',
 		imgClass = '',
 		style = '',
-		loading = 'lazy',
+		loading = 'eager',
 		width = null,
 		height = null
 	} = $props();

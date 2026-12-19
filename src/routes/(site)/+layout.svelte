@@ -21,6 +21,14 @@
 
 	let { data, children } = $props();
 
+	// Images décoratives de fond (objets mosaïques) préchargées dès le HTML SSR.
+	const BACKGROUND_OBJECT_IMAGES = [
+		'/images/couleurs_mosaique_objets_1.png',
+		'/images/couleurs_mosaique_objets_2_croix_1.png',
+		'/images/couleurs_mosaique_objets_3_lezard.png',
+		'/images/couleurs_mosaique_objets_4_marie.png'
+	];
+
 	const themeCss = $derived(themeStyleText(data.site?.theme || {}));
 	const seo = $derived(data.site?.seo || {});
 	const identity = $derived(data.site?.identity || {});
@@ -178,6 +186,9 @@
 	{@html `<style id="cem-theme-vars">${themeCss}</style>`}
 	{#each data.themeFonts?.preloads || [] as preload (preload.href)}
 		<link rel="preload" as="font" type={preload.type} href={preload.href} crossorigin="anonymous" />
+	{/each}
+	{#each BACKGROUND_OBJECT_IMAGES as src (src)}
+		<link rel="preload" as="image" href={src} />
 	{/each}
 	{#each data.themeFonts?.cssUrls || [] as url (url)}
 		<link rel="stylesheet" href={url} data-cem-font={url} />

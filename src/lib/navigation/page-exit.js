@@ -2,6 +2,7 @@ import { browser } from '$app/environment';
 import { goto, preloadData } from '$app/navigation';
 import gsap from 'gsap';
 import { computePageExitSchedule, HEADER_INTRO_SELECTOR } from '$lib/edit/editor.svelte.js';
+import { collectDocImageUrls, preloadImages } from '$lib/navigation/image-preload.js';
 
 const CONTENT_SELECTOR =
 	'h1, h2, h3, h4, p, figure.wp-block-image, .wp-block-gallery, ul.wp-block-list, ol.wp-block-list, .wp-block-buttons';
@@ -29,6 +30,49 @@ export function createPageExitController({ getTheme, isBlocked }) {
 	if (!browser) return { destroy() {} };
 
 	let busy = false;
+	const warmedPages = new Set();
+
+	function internalNavigationUrl(anchor) {
+		if (!anchor) return null;
+		if (anchor.hasAttribute('download')) return null;
+		const anchorTarget = anchor.getAttribute('target');
+		if (anchorTarget && anchorTarget !== '_self') return null;
+		let url;
+		try {
+			url = new URL(anchor.getAttribute('href'), location.href);
+		} catch {
+			return null;
+		}
+		if (url.origin !== location.origin) return null;
+		if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+		if (/^\/(api|admin|auth|pb|fonts)(\/|$)/.test(url.pathname)) return null;
+		if (url.pathname === location.pathname && url.search === location.search) return null;
+		return url;
+	}
+
+	// Au survol (ou focus) d'un lien interne, les données de la page cible puis ses
+	// images sont préchargées : elles sont ainsi déjà en cache quand on clique.
+	function warmPageImages(event) {
+		if (isBlocked?.()) return;
+		const target = event.target instanceof Element ? event.target : null;
+		const anchor = target?.closest('a[href]');
+		if (!anchor || !anchor.closest('.cem-site')) return;
+		if (anchor.closest('.cem-edit-controls, .cem-block-tools, .cem-editor-toolbar, .cem-settings-root')) {
+			return;
+		}
+		const url = internalNavigationUrl(anchor);
+		if (!url) return;
+		const key = `${url.pathname}${url.search}`;
+		if (warmedPages.has(key)) return;
+		warmedPages.add(key);
+		preloadData(url)
+			.then((result) => {
+				if (result?.type !== 'loaded') return;
+				const urls = collectDocImageUrls(result.data?.page?.doc);
+				if (urls.length) preloadImages(urls, { timeout: 5000 });
+			})
+			.catch(() => {});
+	}
 
 	function onClick(event) {
 		if (busy || event.defaultPrevented) return;
@@ -93,9 +137,15 @@ export function createPageExitController({ getTheme, isBlocked }) {
 		root.classList.add('cem-page-exiting');
 		if (main) main.style.pointerEvents = 'none';
 
-		// Préchargement des données de la page cible pendant l'animation de sortie.
+		// Préchargement des données puis des images de la page cible pendant
+		// l'animation de sortie : la nouvelle page s'affiche avec ses images prêtes.
 		const preloadPromise = Promise.resolve()
 			.then(() => preloadData(url))
+			.then(async (result) => {
+				if (result?.type !== 'loaded') return;
+				const urls = collectDocImageUrls(result.data?.page?.doc);
+				if (urls.length) await preloadImages(urls, { timeout: 2600 });
+			})
 			.catch(() => {});
 
 		const totalMs = (plan.duration + plan.stagger * Math.max(0, items.length - 1)) * 1000 + 1200;
@@ -147,10 +197,14 @@ export function createPageExitController({ getTheme, isBlocked }) {
 	}
 
 	window.addEventListener('click', onClick, true);
+	window.addEventListener('pointerover', warmPageImages, { passive: true });
+	window.addEventListener('focusin', warmPageImages, { passive: true });
 
 	return {
 		destroy() {
 			window.removeEventListener('click', onClick, true);
+			window.removeEventListener('pointerover', warmPageImages);
+			window.removeEventListener('focusin', warmPageImages);
 		}
 	};
 }

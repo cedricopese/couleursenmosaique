@@ -1040,25 +1040,62 @@ html.rolly-active .background-objects {
 .cem-site h6 {
 	font-family: var(--cem-font-display, Poppins, sans-serif);
 	color: var(--cem-heading-color, var(--cem-text));
-	text-transform: var(--cem-heading-transform, none);
 }
 
+/* Typographie propre à chaque niveau de titre H1 à H6 (taille, graisse,
+   interligne, interlettrage, casse) avec repli sur les réglages communs. */
 .cem-site h1 {
+	--cem-h-level-ls: var(--cem-h1-letter-spacing, var(--cem-heading-letter-spacing, -0.12rem));
 	font-size: var(--cem-h1-font-size, 44px);
-	font-weight: var(--cem-heading-weight, 700);
-	letter-spacing: var(--cem-heading-letter-spacing, -0.12rem);
+	font-weight: var(--cem-h1-weight, var(--cem-heading-weight, 700));
+	letter-spacing: var(--cem-h-level-ls);
+	line-height: var(--cem-h1-line-height, inherit);
+	text-transform: var(--cem-h1-transform, var(--cem-heading-transform, none));
 }
 
 .cem-site h2 {
+	--cem-h-level-ls: var(--cem-h2-letter-spacing, var(--cem-heading-letter-spacing, -1px));
 	font-size: var(--cem-h2-font-size, 24px);
-	font-weight: var(--cem-heading-weight, 600);
-	letter-spacing: var(--cem-heading-letter-spacing, -1px);
+	font-weight: var(--cem-h2-weight, var(--cem-heading-weight, 600));
+	letter-spacing: var(--cem-h-level-ls);
+	line-height: var(--cem-h2-line-height, inherit);
+	text-transform: var(--cem-h2-transform, var(--cem-heading-transform, none));
 }
 
 .cem-site h3 {
+	--cem-h-level-ls: var(--cem-h3-letter-spacing, var(--cem-heading-letter-spacing, normal));
 	font-size: var(--cem-h3-font-size, 16px);
-	font-weight: var(--cem-heading-weight, 600);
-	letter-spacing: var(--cem-heading-letter-spacing, normal);
+	font-weight: var(--cem-h3-weight, var(--cem-heading-weight, 600));
+	letter-spacing: var(--cem-h-level-ls);
+	line-height: var(--cem-h3-line-height, inherit);
+	text-transform: var(--cem-h3-transform, var(--cem-heading-transform, none));
+}
+
+.cem-site h4 {
+	--cem-h-level-ls: var(--cem-h4-letter-spacing, var(--cem-heading-letter-spacing, normal));
+	font-size: var(--cem-h4-font-size, 1.15em);
+	font-weight: var(--cem-h4-weight, var(--cem-heading-weight, 600));
+	letter-spacing: var(--cem-h-level-ls);
+	line-height: var(--cem-h4-line-height, inherit);
+	text-transform: var(--cem-h4-transform, var(--cem-heading-transform, none));
+}
+
+.cem-site h5 {
+	--cem-h-level-ls: var(--cem-h5-letter-spacing, var(--cem-heading-letter-spacing, normal));
+	font-size: var(--cem-h5-font-size, 1em);
+	font-weight: var(--cem-h5-weight, var(--cem-heading-weight, 600));
+	letter-spacing: var(--cem-h-level-ls);
+	line-height: var(--cem-h5-line-height, inherit);
+	text-transform: var(--cem-h5-transform, var(--cem-heading-transform, none));
+}
+
+.cem-site h6 {
+	--cem-h-level-ls: var(--cem-h6-letter-spacing, var(--cem-heading-letter-spacing, normal));
+	font-size: var(--cem-h6-font-size, 0.9em);
+	font-weight: var(--cem-h6-weight, var(--cem-heading-weight, 600));
+	letter-spacing: var(--cem-h-level-ls);
+	line-height: var(--cem-h6-line-height, inherit);
+	text-transform: var(--cem-h6-transform, var(--cem-heading-transform, none));
 }
 
 .cem-site p {
@@ -1186,6 +1223,15 @@ html.rolly-active .background-objects {
 	}
 	.cem-site h3 {
 		font-size: var(--cem-h3-font-size, clamp(1.2em, 1.3vw, 1.6em));
+	}
+	.cem-site h4 {
+		font-size: var(--cem-h4-font-size, 1.15em);
+	}
+	.cem-site h5 {
+		font-size: var(--cem-h5-font-size, 1em);
+	}
+	.cem-site h6 {
+		font-size: var(--cem-h6-font-size, 0.9em);
 	}
 }
 
@@ -2569,7 +2615,7 @@ html.cem-intro-running .background-objects .objects {
 	opacity: var(--cem-state-heading-normal-opacity, 1);
 	color: var(--cem-state-heading-normal-color, var(--cem-heading-color, var(--cem-text)));
 	background-color: var(--cem-state-heading-normal-bg, transparent);
-	letter-spacing: var(--cem-state-heading-normal-ls, revert-layer);
+	letter-spacing: var(--cem-state-heading-normal-ls, var(--cem-h-level-ls, normal));
 	transition:
 		transform var(--cem-anim-heading-duration, 250ms) var(--cem-anim-heading-easing, ease)
 			var(--cem-anim-heading-delay, 0ms),
@@ -2593,7 +2639,7 @@ html.cem-intro-running .background-objects .objects {
 	opacity: var(--cem-state-heading-hover-opacity, 1);
 	color: var(--cem-state-heading-hover-color, var(--cem-heading-color, var(--cem-text)));
 	background-color: var(--cem-state-heading-hover-bg, transparent);
-	letter-spacing: var(--cem-state-heading-hover-ls, revert-layer);
+	letter-spacing: var(--cem-state-heading-hover-ls, var(--cem-h-level-ls, normal));
 }
 
 /* Paragraphes */
@@ -3744,6 +3790,15 @@ html.cem-page-exiting .cem-site main {
 	.cem-site h3 {
 		font-size: min(var(--cem-h3-font-size, 16px), 5.5vw);
 	}
+	.cem-site h4 {
+		font-size: min(var(--cem-h4-font-size, 1.15em), 7vw);
+	}
+	.cem-site h5 {
+		font-size: min(var(--cem-h5-font-size, 1em), 6.5vw);
+	}
+	.cem-site h6 {
+		font-size: min(var(--cem-h6-font-size, 0.9em), 6vw);
+	}
 	.cem-site > main {
 		overflow-wrap: break-word;
 	}
@@ -4038,6 +4093,15 @@ html.cem-page-exiting .cem-site main {
 	.cem-site h3 {
 		font-size: var(--cem-h3-font-size-mobile, min(var(--cem-h3-font-size, 16px), 5.5vw));
 	}
+	.cem-site h4 {
+		font-size: var(--cem-h4-font-size-mobile, min(var(--cem-h4-font-size, 1.15em), 7vw));
+	}
+	.cem-site h5 {
+		font-size: var(--cem-h5-font-size-mobile, min(var(--cem-h5-font-size, 1em), 6.5vw));
+	}
+	.cem-site h6 {
+		font-size: var(--cem-h6-font-size-mobile, min(var(--cem-h6-font-size, 0.9em), 6vw));
+	}
 	.cem-site main p {
 		font-size: var(--cem-paragraph-font-size-mobile, var(--cem-paragraph-font-size, inherit));
 	}
@@ -4218,22 +4282,40 @@ html.cem-page-exiting .cem-site main {
 		grid-template-columns: repeat(var(--cem-menu-columns-mobile, var(--cem-menu-columns, 2)), max-content);
 	}
 	.cem-site h1 {
-		font-weight: var(--cem-heading-weight-mobile, var(--cem-heading-weight, 700));
-		letter-spacing: var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, -0.12rem));
+		--cem-h-level-ls: var(--cem-h1-letter-spacing-mobile, var(--cem-h1-letter-spacing, var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, -0.12rem))));
+		font-weight: var(--cem-h1-weight-mobile, var(--cem-h1-weight, var(--cem-heading-weight-mobile, var(--cem-heading-weight, 700))));
+		letter-spacing: var(--cem-h-level-ls);
+		line-height: var(--cem-h1-line-height-mobile, var(--cem-h1-line-height, inherit));
 	}
 	.cem-site h2 {
-		font-weight: var(--cem-heading-weight-mobile, var(--cem-heading-weight, 600));
-		letter-spacing: var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, -1px));
+		--cem-h-level-ls: var(--cem-h2-letter-spacing-mobile, var(--cem-h2-letter-spacing, var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, -1px))));
+		font-weight: var(--cem-h2-weight-mobile, var(--cem-h2-weight, var(--cem-heading-weight-mobile, var(--cem-heading-weight, 600))));
+		letter-spacing: var(--cem-h-level-ls);
+		line-height: var(--cem-h2-line-height-mobile, var(--cem-h2-line-height, inherit));
 	}
 	.cem-site h3 {
-		font-weight: var(--cem-heading-weight-mobile, var(--cem-heading-weight, 600));
-		letter-spacing: var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, normal));
+		--cem-h-level-ls: var(--cem-h3-letter-spacing-mobile, var(--cem-h3-letter-spacing, var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, normal))));
+		font-weight: var(--cem-h3-weight-mobile, var(--cem-h3-weight, var(--cem-heading-weight-mobile, var(--cem-heading-weight, 600))));
+		letter-spacing: var(--cem-h-level-ls);
+		line-height: var(--cem-h3-line-height-mobile, var(--cem-h3-line-height, inherit));
 	}
-	.cem-site h4,
-	.cem-site h5,
+	.cem-site h4 {
+		--cem-h-level-ls: var(--cem-h4-letter-spacing-mobile, var(--cem-h4-letter-spacing, var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, normal))));
+		font-weight: var(--cem-h4-weight-mobile, var(--cem-h4-weight, var(--cem-heading-weight-mobile, var(--cem-heading-weight, 600))));
+		letter-spacing: var(--cem-h-level-ls);
+		line-height: var(--cem-h4-line-height-mobile, var(--cem-h4-line-height, inherit));
+	}
+	.cem-site h5 {
+		--cem-h-level-ls: var(--cem-h5-letter-spacing-mobile, var(--cem-h5-letter-spacing, var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, normal))));
+		font-weight: var(--cem-h5-weight-mobile, var(--cem-h5-weight, var(--cem-heading-weight-mobile, var(--cem-heading-weight, 600))));
+		letter-spacing: var(--cem-h-level-ls);
+		line-height: var(--cem-h5-line-height-mobile, var(--cem-h5-line-height, inherit));
+	}
 	.cem-site h6 {
-		font-weight: var(--cem-heading-weight-mobile, var(--cem-heading-weight, inherit));
-		letter-spacing: var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, inherit));
+		--cem-h-level-ls: var(--cem-h6-letter-spacing-mobile, var(--cem-h6-letter-spacing, var(--cem-heading-letter-spacing-mobile, var(--cem-heading-letter-spacing, normal))));
+		font-weight: var(--cem-h6-weight-mobile, var(--cem-h6-weight, var(--cem-heading-weight-mobile, var(--cem-heading-weight, 600))));
+		letter-spacing: var(--cem-h-level-ls);
+		line-height: var(--cem-h6-line-height-mobile, var(--cem-h6-line-height, inherit));
 	}
 	.cem-site p {
 		line-height: var(--cem-paragraph-line-height-mobile, var(--cem-paragraph-line-height, inherit));

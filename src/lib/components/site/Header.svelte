@@ -18,6 +18,7 @@
 		randomHarmonyColor,
 		randomHarmonyColorForTheme
 	} from '$lib/edit/harmony.js';
+	import { whenInitialPageImagesReady } from '$lib/navigation/image-preload.js';
 	import EditableText from './EditableText.svelte';
 
 	let { site, user = null, isHome = false } = $props();
@@ -537,7 +538,19 @@
 		if (mq.addEventListener) mq.addEventListener('change', updateMobileViewport);
 		else mq.addListener?.(updateMobileViewport);
 
-		playHeaderIntro();
+		// Au premier chargement, l'entrée du header attend que les images de la page
+		// soient préchargées (promesse partagée avec PageView) pour démarrer en même
+		// temps que l'animation du contenu.
+		requestAnimationFrame(() => {
+			whenInitialPageImagesReady().then(
+				() => {
+					if (!destroyed) playHeaderIntro();
+				},
+				() => {
+					if (!destroyed) playHeaderIntro();
+				}
+			);
+		});
 		scheduleAuto();
 
 		return () => {

@@ -63,6 +63,9 @@ const AUTO_PX_VARS = {
 	h1_font_size: '--cem-h1-font-size',
 	h2_font_size: '--cem-h2-font-size',
 	h3_font_size: '--cem-h3-font-size',
+	h4_font_size: '--cem-h4-font-size',
+	h5_font_size: '--cem-h5-font-size',
+	h6_font_size: '--cem-h6-font-size',
 	footer_font_size: '--cem-footer-font-size',
 	button_font_size: '--cem-button-font-size',
 	image_radius: '--cem-image-radius',
@@ -131,9 +134,42 @@ export const MOBILE_NUMBER_VAR_BASES = {
 	parallax_speed_4: '--cem-parallax-speed-4',
 	rolly_ease: '--cem-rolly-ease',
 	rolly_mouse_multiplier: '--cem-rolly-mouse-multiplier',
-	rolly_touch_multiplier: '--cem-rolly-touch-multiplier'
+	rolly_touch_multiplier: '--cem-rolly-touch-multiplier',
+	h4_font_size: '--cem-h4-font-size',
+	h5_font_size: '--cem-h5-font-size',
+	h6_font_size: '--cem-h6-font-size',
+	h1_weight: '--cem-h1-weight',
+	h2_weight: '--cem-h2-weight',
+	h3_weight: '--cem-h3-weight',
+	h4_weight: '--cem-h4-weight',
+	h5_weight: '--cem-h5-weight',
+	h6_weight: '--cem-h6-weight',
+	h1_letter_spacing: '--cem-h1-letter-spacing',
+	h2_letter_spacing: '--cem-h2-letter-spacing',
+	h3_letter_spacing: '--cem-h3-letter-spacing',
+	h4_letter_spacing: '--cem-h4-letter-spacing',
+	h5_letter_spacing: '--cem-h5-letter-spacing',
+	h6_letter_spacing: '--cem-h6-letter-spacing',
+	h1_line_height: '--cem-h1-line-height',
+	h2_line_height: '--cem-h2-line-height',
+	h3_line_height: '--cem-h3-line-height',
+	h4_line_height: '--cem-h4-line-height',
+	h5_line_height: '--cem-h5-line-height',
+	h6_line_height: '--cem-h6-line-height'
 };
 const MOBILE_NUMBER_UNITLESS = new Set([
+	'h1_weight',
+	'h2_weight',
+	'h3_weight',
+	'h4_weight',
+	'h5_weight',
+	'h6_weight',
+	'h1_line_height',
+	'h2_line_height',
+	'h3_line_height',
+	'h4_line_height',
+	'h5_line_height',
+	'h6_line_height',
 	'objects_opacity',
 	'objects_scale',
 	'logo_weight',
@@ -273,6 +309,12 @@ const ALL_THEME_VARS = [
 	...Object.values(MOBILE_BOX_VAR_BASES).flatMap((base) =>
 		BOX_SIDES.map((side) => `${base}-mobile-${side}`)
 	),
+	...Array.from({ length: 6 }, (_, index) => [
+		`--cem-h${index + 1}-weight`,
+		`--cem-h${index + 1}-letter-spacing`,
+		`--cem-h${index + 1}-line-height`,
+		`--cem-h${index + 1}-transform`
+	]).flat(),
 	...Array.from({ length: 4 }, (_, index) => [
 		`--cem-object-${index + 1}-x`,
 		`--cem-object-${index + 1}-y`,
@@ -528,6 +570,23 @@ export function buildThemeVars(theme = {}) {
 		set('--cem-heading-letter-spacing', `${headingLetterSpacing}px`);
 	}
 	set('--cem-heading-transform', theme.heading_transform || 'none');
+	// Paramètres typographiques propres à chaque niveau de titre H1 à H6.
+	for (let level = 1; level <= 6; level += 1) {
+		const weight = Number(theme[`h${level}_weight`]);
+		if (Number.isFinite(weight) && weight > 0) set(`--cem-h${level}-weight`, weight);
+		const spacing = Number(theme[`h${level}_letter_spacing`]);
+		if (Number.isFinite(spacing) && spacing !== 0) {
+			set(`--cem-h${level}-letter-spacing`, `${spacing}px`);
+		}
+		const lineHeight = Number(theme[`h${level}_line_height`]);
+		if (Number.isFinite(lineHeight) && lineHeight > 0) {
+			set(`--cem-h${level}-line-height`, lineHeight);
+		}
+		const transform = String(theme[`h${level}_transform`] || '').trim();
+		if (['none', 'uppercase', 'lowercase', 'capitalize'].includes(transform)) {
+			set(`--cem-h${level}-transform`, transform);
+		}
+	}
 
 	const menuLetterSpacing = Number(theme.menu_letter_spacing);
 	if (Number.isFinite(menuLetterSpacing) && menuLetterSpacing !== 0) {

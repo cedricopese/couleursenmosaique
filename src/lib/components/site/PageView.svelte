@@ -5,6 +5,11 @@
 	import gsap from 'gsap';
 	import { editor, computePageEntrySchedule } from '$lib/edit/editor.svelte.js';
 	import { setupContentParallax } from '$lib/scroll/content-parallax.js';
+	import {
+		collectDocImageUrls,
+		preloadImages,
+		setInitialPageImagesPromise
+	} from '$lib/navigation/image-preload.js';
 	import EditableText from './EditableText.svelte';
 	import PageBlocks from './PageBlocks.svelte';
 
@@ -14,6 +19,7 @@
 	let finishTimer = 0;
 	let introOwner = null;
 	let parallaxCtl = null;
+	let destroyed = false;
 
 	const PARALLAX_KEYS = [
 		'rolly_parallax_heading',
@@ -63,6 +69,8 @@
 		editor.active && editor.page && editor.page.slug === page.slug ? editor.page.doc : page.doc
 	);
 	const site = $derived(editor.active && editor.site ? editor.site : pageState.data?.site || {});
+	// Images de la page préchargées dès le HTML SSR (links rel=preload) puis en JS.
+	const pageImageUrls = $derived(collectDocImageUrls(doc));
 	const siteSeo = $derived(site.seo || {});
 	const identity = $derived(site.identity || {});
 	const pageSeo = $derived(doc?.seo || {});
@@ -193,6 +201,7 @@
 
 	onMount(() => {
 		if (!browser) return;
+		destroyed = false;
 		const html = document.documentElement;
 		// Première visite complète du site ou navigation interne (SvelteKit) :
 		// le layout, le header et les objets de fond persistent, seul le contenu
@@ -213,6 +222,7 @@
 
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (reduce || editor.active) {
+			setInitialPageImagesPromise(null);
 			if (isInitialLoad) clearIntroPending();
 			return;
 		}
@@ -220,49 +230,74 @@
 		const theme = pageState.data?.site?.theme || {};
 		const schedule = computePageEntrySchedule(theme, { navigation: !isInitialLoad });
 		if (!schedule) {
+			setInitialPageImagesPromise(null);
 			if (isInitialLoad) clearIntroPending();
 			return;
 		}
 
 		const items = collectContentItems(main);
-
+		// Masque immédiatement le contenu (sans flash) le temps du préchargement
+		// des images, puis l'animation d'entrée repart de cet état.
 		if (items.length) {
-			animateContentItems(items, schedule);
+			beginIntroRunning();
+			gsap.killTweensOf(items);
+			gsap.set(items, { y: 26, opacity: 0 });
 		}
+		// Toutes les images de la page (document + DOM) sont préchargées avant de
+		// lancer l'animation d'entrée, avec un délai maximum pour ne pas bloquer.
+		const domImages = main
+			? Array.from(main.querySelectorAll('img')).map(
+					(img) => img.currentSrc || img.getAttribute('src') || img.src || ''
+				)
+			: [];
+		const preloadPromise = items.length
+			? preloadImages([...pageImageUrls, ...domImages], { timeout: isInitialLoad ? 1800 : 2200 })
+			: Promise.resolve([]);
+		if (isInitialLoad) setInitialPageImagesPromise(preloadPromise);
 
-		enterFrame = requestAnimationFrame(() => {
-			if (isInitialLoad) {
-				// Première visite : laisse le temps aux objets de fond et à l'en-tête
-				// d'appliquer leur état initial, retire le masque anti-flash et déclenche
-				// la séquence des objets de fond, presque simultanée avec le contenu.
-				window.dispatchEvent(
-					new CustomEvent('cem:page-enter', {
-						detail: { schedule }
-					})
-				);
-				if (items.length) {
-					const root = document.documentElement;
-					if (root._cemIntroOwner === introOwner) {
-						root.classList.remove('cem-intro-pending');
-					}
-				} else {
-					const totalMs =
-						(schedule.backgroundDelay +
-							schedule.dynamic.duration / 1000 +
-							schedule.backgroundStagger * 4) *
-							1000 +
-						120;
-					finishTimer = setTimeout(finishIntro, totalMs);
-				}
-				return;
+		const startIntro = () => {
+			if (destroyed) return;
+			if (items.length) {
+				animateContentItems(items, schedule);
 			}
-			// Navigation interne : ni header ni objets de fond rejoués ; si la page
-			// n'a aucun élément animable, on rend la main immédiatement.
-			if (!items.length) finishIntro();
-		});
+			enterFrame = requestAnimationFrame(() => {
+				if (isInitialLoad) {
+					// Première visite : laisse le temps aux objets de fond et à l'en-tête
+					// d'appliquer leur état initial, retire le masque anti-flash et déclenche
+					// la séquence des objets de fond, presque simultanée avec le contenu.
+					window.dispatchEvent(
+						new CustomEvent('cem:page-enter', {
+							detail: { schedule }
+						})
+					);
+					if (items.length) {
+						const root = document.documentElement;
+						if (root._cemIntroOwner === introOwner) {
+							root.classList.remove('cem-intro-pending');
+						}
+					} else {
+						const totalMs =
+							(schedule.backgroundDelay +
+								schedule.dynamic.duration / 1000 +
+								schedule.backgroundStagger * 4) *
+								1000 +
+							120;
+						finishTimer = setTimeout(finishIntro, totalMs);
+					}
+					return;
+				}
+				// Navigation interne : ni header ni objets de fond rejoués ; si la page
+				// n'a aucun élément animable, on rend la main immédiatement.
+				if (!items.length) finishIntro();
+			});
+		};
+
+		if (items.length) preloadPromise.then(startIntro, startIntro);
+		else startIntro();
 	});
 
 	onDestroy(() => {
+		destroyed = true;
 		if (browser) {
 			cancelAnimationFrame(enterFrame);
 			clearTimeout(finishTimer);
@@ -304,6 +339,9 @@
 	<meta name="twitter:description" content={metaDescription} />
 	{#if ogImage}<meta name="twitter:image" content={ogImage} />{/if}
 	{#if twitterHandle}<meta name="twitter:site" content={twitterHandle} />{/if}
+	{#each pageImageUrls as src, index (src)}
+		<link rel="preload" as="image" href={src} fetchpriority={index === 0 ? 'high' : undefined} />
+	{/each}
 </svelte:head>
 
 {#if editor.active && editor.page && editor.page.slug === page.slug}

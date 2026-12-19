@@ -35,6 +35,24 @@
 	let openDynamicId = $state(null);
 	// Mode mobile par paramètre : true = le contrôle édite la valeur `_mobile`.
 	let mobileEditing = $state({});
+	// Niveau de titre H1 à H6 sélectionné dans les onglets Typographie et Espacements.
+	let headingTypoLevel = $state('h1');
+	let headingSpacingLevel = $state('h1');
+	const HEADING_LEVEL_OPTIONS = [
+		['h1', 'H1'],
+		['h2', 'H2'],
+		['h3', 'H3'],
+		['h4', 'H4'],
+		['h5', 'H5'],
+		['h6', 'H6']
+	];
+	const HEADING_TRANSFORM_OPTIONS = [
+		['', 'Hérite'],
+		['none', 'Normale'],
+		['uppercase', 'Majuscules'],
+		['lowercase', 'Minuscules'],
+		['capitalize', 'Capitales']
+	];
 
 	const MOBILE_NUMBER_KEYS = new Set([
 		'logo_font_size',
@@ -86,6 +104,13 @@
 		'object_4_x',
 		'object_4_y'
 	]);
+	// Typographie mobile par niveau de titre : taille, graisse, interligne, interlettrage.
+	for (let level = 1; level <= 6; level += 1) {
+		MOBILE_NUMBER_KEYS.add(`h${level}_font_size`);
+		MOBILE_NUMBER_KEYS.add(`h${level}_weight`);
+		MOBILE_NUMBER_KEYS.add(`h${level}_line_height`);
+		MOBILE_NUMBER_KEYS.add(`h${level}_letter_spacing`);
+	}
 	const MOBILE_BOX_KEYS = new Set([
 		'site_padding',
 		'header_padding',
@@ -102,11 +127,6 @@
 		'faq_item_padding',
 		...[1, 2, 3, 4, 5, 6].flatMap((level) => [`h${level}_margin`, `h${level}_padding`])
 	]);
-
-	function spacingGroupLabel(key) {
-		const match = /^h([1-6])_(margin|padding)$/.exec(key || '');
-		return match ? `Titre H${match[1]}` : '';
-	}
 
 	function fieldSupportsMobile(field) {
 		if (!field || !field.key) return false;
@@ -609,17 +629,14 @@
 		paragraph_font_size: 'Paragraphes',
 		paragraph_line_height: 'Paragraphes',
 		paragraph_weight: 'Paragraphes',
-		heading_weight: 'Titres',
-		heading_letter_spacing: 'Titres',
-		heading_transform: 'Titres',
-		h1_font_size: 'Titres',
-		h2_font_size: 'Titres',
-		h3_font_size: 'Titres',
+		heading_weight: 'Titres — réglages communs',
+		heading_letter_spacing: 'Titres — réglages communs',
+		heading_transform: 'Titres — réglages communs',
 		footer_font_size: 'Pied de page',
 		paragraph_margin: 'Paragraphes',
 		paragraph_padding: 'Paragraphes',
-		heading_margin: 'Titres',
-		heading_padding: 'Titres',
+		heading_margin: 'Titres — réglages communs (repli)',
+		heading_padding: 'Titres — réglages communs (repli)',
 		faq_item_margin: 'Questions FAQ',
 		faq_item_padding: 'Questions FAQ',
 		button_bg: 'Couleurs du bouton',
@@ -964,12 +981,23 @@
 	const spacingFields = [
 		{ key: 'content_gap', label: 'Espace entre les éléments d’un bloc', kind: 'number', min: 0, max: 200, step: 2, unit: 'px' },
 		{ key: 'paragraph_margin', label: 'Marges des paragraphes (margin)', kind: 'box', min: -300, max: 300, step: 1, unit: 'px' },
-		{ key: 'paragraph_padding', label: 'Marges intérieures des paragraphes (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px' },
-		// Marges et paddings distincts pour chaque niveau de titre (H1 à H6),
-		// réglables pour bureau et pour mobile (bouton Mobile).
-		...[1, 2, 3, 4, 5, 6].flatMap((level) => [
+		{ key: 'paragraph_padding', label: 'Marges intérieures des paragraphes (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px' }
+	];
+
+	const faqSpacingFields = [
+		{ key: 'faq_item_margin', label: 'Marges des questions FAQ (margin)', kind: 'box', min: -300, max: 300, step: 1, unit: 'px' },
+		{ key: 'faq_item_padding', label: 'Marges intérieures des questions FAQ (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px' }
+	];
+
+	const headingCommonSpacingFields = [
+		{ key: 'heading_margin', label: 'Marges des titres (repli commun)', kind: 'box', min: -300, max: 300, step: 1, unit: 'px' },
+		{ key: 'heading_padding', label: 'Marges intérieures des titres (repli commun)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px' }
+	];
+
+	function headingSpacingFieldsFor(level) {
+		return [
 			{
-				key: `h${level}_margin`,
+				key: `${level}_margin`,
 				label: 'Marges extérieures (margin)',
 				kind: 'box',
 				min: -300,
@@ -978,7 +1006,7 @@
 				unit: 'px'
 			},
 			{
-				key: `h${level}_padding`,
+				key: `${level}_padding`,
 				label: 'Marges intérieures (padding)',
 				kind: 'box',
 				min: 0,
@@ -986,10 +1014,8 @@
 				step: 1,
 				unit: 'px'
 			}
-		]),
-		{ key: 'faq_item_margin', label: 'Marges des questions FAQ (margin)', kind: 'box', min: -300, max: 300, step: 1, unit: 'px' },
-		{ key: 'faq_item_padding', label: 'Marges intérieures des questions FAQ (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px' }
-	];
+		];
+	}
 
 	const distributionFields = [
 		{
@@ -1066,6 +1092,24 @@
 		{ key: 'body_font_size', label: 'Taille du texte général', kind: 'number', min: 0, max: 60, step: 1, unit: 'px', help: '0 = automatique / responsive' },
 		{ key: 'body_line_height', label: 'Interligne général', kind: 'number', min: 0, max: 3, step: 0.05, help: '0 = automatique (1.8)' },
 		{ key: 'body_font_weight', label: 'Graisse du texte', kind: 'number', min: 100, max: 900, step: 10 },
+		{ key: 'paragraph_font_size', label: 'Taille des paragraphes', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', help: '0 = hérite du texte général' },
+		{ key: 'paragraph_line_height', label: 'Interligne des paragraphes', kind: 'number', min: 0, max: 3, step: 0.05, help: '0 = hérite du texte général' },
+		{ key: 'paragraph_weight', label: 'Graisse des paragraphes', kind: 'number', min: 100, max: 900, step: 10 }
+	];
+
+	// Paramètres propres au niveau de titre sélectionné (H1 à H6) dans Typographie.
+	function headingTypoFieldsFor(level) {
+		const maxSize = level === 'h1' ? 300 : level === 'h2' ? 200 : 150;
+		return [
+			{ key: `${level}_font_size`, label: 'Taille', kind: 'number', min: 0, max: maxSize, step: 1, unit: 'px', help: '0 = automatique' },
+			{ key: `${level}_weight`, label: 'Graisse', kind: 'number', min: 0, max: 900, step: 10, help: '0 = hérite du réglage commun' },
+			{ key: `${level}_line_height`, label: 'Interligne', kind: 'number', min: 0, max: 3, step: 0.05, help: '0 = hérite du réglage général' },
+			{ key: `${level}_letter_spacing`, label: 'Interlettrage', kind: 'number', min: -20, max: 40, step: 0.5, unit: 'px', help: '0 = hérite du réglage commun' },
+			{ key: `${level}_transform`, label: 'Casse', kind: 'choice', options: HEADING_TRANSFORM_OPTIONS }
+		];
+	}
+
+	const headingCommonTypoFields = [
 		{ key: 'heading_weight', label: 'Graisse des titres', kind: 'number', min: 0, max: 900, step: 10, help: '0 = automatique' },
 		{ key: 'heading_letter_spacing', label: 'Interlettrage des titres', kind: 'number', min: -20, max: 40, step: 0.5, unit: 'px', help: '0 = automatique' },
 		{
@@ -1078,13 +1122,10 @@
 				['lowercase', 'Minuscules'],
 				['capitalize', 'Capitales']
 			]
-		},
-		{ key: 'h1_font_size', label: 'Taille H1', kind: 'number', min: 0, max: 300, step: 1, unit: 'px', help: '0 = automatique' },
-		{ key: 'h2_font_size', label: 'Taille H2', kind: 'number', min: 0, max: 200, step: 1, unit: 'px', help: '0 = automatique' },
-		{ key: 'h3_font_size', label: 'Taille H3', kind: 'number', min: 0, max: 150, step: 1, unit: 'px', help: '0 = automatique' },
-		{ key: 'paragraph_font_size', label: 'Taille des paragraphes', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', help: '0 = hérite du texte général' },
-		{ key: 'paragraph_line_height', label: 'Interligne des paragraphes', kind: 'number', min: 0, max: 3, step: 0.05, help: '0 = hérite du texte général' },
-		{ key: 'paragraph_weight', label: 'Graisse des paragraphes', kind: 'number', min: 100, max: 900, step: 10 },
+		}
+	];
+
+	const typoFooterFields = [
 		{ key: 'footer_font_size', label: 'Taille du pied de page', kind: 'number', min: 0, max: 60, step: 1, unit: 'px', help: '0 = automatique / responsive' }
 	];
 
@@ -1852,7 +1893,7 @@
 
 {#snippet renderFields(fields)}
 	{@const visible = fields.filter((f) => !f.showIf || f.showIf(editor.site.theme || {}))}
-	{#each groupFields(visible, (field) => FIELD_GROUPS[field.key] || spacingGroupLabel(field.key) || '') as group, groupIndex (group.label + '-' + groupIndex)}
+	{#each groupFields(visible, (field) => FIELD_GROUPS[field.key] || '') as group, groupIndex (group.label + '-' + groupIndex)}
 		<div class="cem-setting-group">
 			{#if group.label}<h4 class="cem-group-title">{group.label}</h4>{/if}
 			{#each group.items as field (field.key)}
@@ -2374,8 +2415,50 @@
 						{@render renderFields(colorFields)}
 					{:else if themeSection === 'typo'}
 						{@render renderFields(typoFields)}
+						<div class="cem-setting-group">
+							<h4 class="cem-group-title">Titres H1 à H6</h4>
+							<ChoiceSlider
+								label="Niveau de titre"
+								value={headingTypoLevel}
+								options={HEADING_LEVEL_OPTIONS}
+								oninput={(value) => (headingTypoLevel = value)}
+							/>
+						</div>
+						<div class="cem-setting-group">
+							<h4 class="cem-group-title">Titre {headingTypoLevel.toUpperCase()}</h4>
+							{#each headingTypoFieldsFor(headingTypoLevel) as field (field.key)}
+								{@render renderFieldControl(
+									field,
+									editor.site.theme?.[field.key],
+									(value) => setTheme(field.key, value)
+								)}
+							{/each}
+						</div>
+						{@render renderFields(headingCommonTypoFields)}
+						{@render renderFields(typoFooterFields)}
 					{:else if themeSection === 'spacing'}
 						{@render renderFields(spacingFields)}
+						<div class="cem-setting-group">
+							<h4 class="cem-group-title">Titres H1 à H6</h4>
+							<ChoiceSlider
+								label="Niveau de titre"
+								value={headingSpacingLevel}
+								options={HEADING_LEVEL_OPTIONS}
+								oninput={(value) => (headingSpacingLevel = value)}
+							/>
+						</div>
+						<div class="cem-setting-group">
+							<h4 class="cem-group-title">Titre {headingSpacingLevel.toUpperCase()}</h4>
+							{#each headingSpacingFieldsFor(headingSpacingLevel) as field (field.key)}
+								{@render renderFieldControl(
+									field,
+									editor.site.theme?.[field.key],
+									(value) => setTheme(field.key, value)
+								)}
+							{/each}
+						</div>
+						{@render renderFields(faqSpacingFields)}
+						{@render renderFields(headingCommonSpacingFields)}
 					{:else if themeSection === 'buttons'}
 						<div class="cem-setting-group">
 						<SwitchField

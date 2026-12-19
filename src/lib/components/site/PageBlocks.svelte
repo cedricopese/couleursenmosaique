@@ -169,7 +169,7 @@
 								<EditableImage
 									bind:image={block.images[iIndex]}
 									style="aspect-ratio:1;object-fit:cover"
-									loading="lazy"
+									loading="eager"
 								/>
 								{#if editor.active}
 									<button
@@ -188,7 +188,7 @@
 							<EditableImage
 								bind:image={block.images[iIndex]}
 								style="aspect-ratio:16/9;object-fit:cover"
-								loading="lazy"
+								loading="eager"
 							/>
 							{#if editor.active}
 								<button
@@ -368,7 +368,7 @@
 							<EditableImage
 								bind:image={block.images[iIndex]}
 								style="aspect-ratio:3/4;object-fit:cover"
-								loading="lazy"
+								loading="eager"
 							/>
 							{#if editor.active}
 								<button
@@ -419,7 +419,7 @@
 						<EditableImage
 							bind:image={block.images[iIndex]}
 							style="aspect-ratio:16/9;object-fit:cover"
-							loading="lazy"
+							loading="eager"
 						/>
 						{#if editor.active}
 							<button
