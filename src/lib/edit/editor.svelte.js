@@ -1,4 +1,5 @@
 import { toast } from '$lib/ui/toast.svelte.js';
+import { fontByName, normalizeFontId } from '$lib/edit/fonts.js';
 
 export const editor = $state({
 	active: false,
@@ -38,6 +39,8 @@ const COLOR_VARS = {
 	button_color: '--cem-button-color',
 	button_hover_bg: '--cem-button-hover-bg',
 	button_hover_color: '--cem-button-hover-color',
+	button_border_color: '--cem-button-border-color',
+	button_hover_border_color: '--cem-button-hover-border-color',
 	logo_hover_color: '--cem-logo-hover',
 	input_bg: '--cem-input-bg',
 	input_border_color: '--cem-input-border-color',
@@ -71,7 +74,8 @@ const AUTO_PX_VARS = {
 	button_padding_x: '--cem-button-padding-x',
 	button_padding_y: '--cem-button-padding-y',
 	image_radius: '--cem-image-radius',
-	scrollbar_width: '--cem-scrollbar-width'
+	scrollbar_width: '--cem-scrollbar-width',
+	scrollbar_hover_width: '--cem-scrollbar-hover-width'
 };
 
 const ALL_THEME_VARS = [
@@ -96,8 +100,25 @@ const ALL_THEME_VARS = [
 	'--cem-menu-text-align-mobile',
 	'--cem-logo-weight',
 	'--cem-objects-opacity',
-	'--cem-objects-scale'
+	'--cem-objects-scale',
+	'--cem-font-display',
+	'--cem-font-body',
+	'--cem-font-accent',
+	'--cem-button-border-width',
+	'--cem-button-transition',
+	'--cem-button-transition-easing'
 ];
+
+function fontFamilyName(value, fallback = 'Poppins') {
+	const raw = String(value || '').trim();
+	if (!raw) return fallback;
+	try {
+		const font = fontByName(normalizeFontId(raw));
+		return font?.name || fallback;
+	} catch {
+		return fallback;
+	}
+}
 
 function alignValue(value, fallback = 'flex-start') {
 	if (value === 'center') return 'center';
@@ -185,6 +206,23 @@ export function buildThemeVars(theme = {}) {
 	const scrollbarWidth = Number(theme.scrollbar_width);
 	if (Number.isFinite(scrollbarWidth) && scrollbarWidth > 0) set('--cem-scrollbar-width', `${scrollbarWidth}px`);
 
+	const displayFont = fontFamilyName(theme.font_display);
+	const bodyFont = fontFamilyName(theme.font_body);
+	const accentFont = fontFamilyName(theme.font_accent);
+	set('--cem-font-display', `'${displayFont}', Poppins, sans-serif`);
+	set('--cem-font-body', `'${bodyFont}', Poppins, sans-serif`);
+	set('--cem-font-accent', `'${accentFont}', Poppins, sans-serif`);
+
+	const buttonBorderWidth = Number(theme.button_border_width);
+	if (Number.isFinite(buttonBorderWidth) && buttonBorderWidth > 0) {
+		set('--cem-button-border-width', `${buttonBorderWidth}px`);
+	}
+	const buttonTransition = Number(theme.button_transition);
+	if (Number.isFinite(buttonTransition) && buttonTransition >= 0) {
+		set('--cem-button-transition', `${buttonTransition}ms`);
+	}
+	set('--cem-button-transition-easing', theme.button_transition_easing || 'ease');
+
 	return vars;
 }
 
@@ -241,6 +279,7 @@ export async function startEditing(slug, publishedSite) {
 		editor.status = record?.draft ? 'Brouillon chargé' : 'Aucun brouillon';
 		editor.active = true;
 		applyThemeVars(editor.site.theme);
+		ensureThemeFonts(editor.site.theme).catch(() => {});
 	} catch (error) {
 		toast(error.message || 'Erreur lors du chargement de l’éditeur.', 'error');
 	} finally {
@@ -358,6 +397,34 @@ export function chooseMedia(item) {
 export function closeMedia() {
 	editor.mediaOpen = false;
 	mediaCallback = null;
+}
+
+function injectFontStylesheet(url) {
+	if (typeof document === 'undefined' || !url) return;
+	if (document.querySelector(`link[data-cem-font="${url}"]`)) return;
+	const link = document.createElement('link');
+	link.rel = 'stylesheet';
+	link.href = url;
+	link.dataset.cemFont = url;
+	document.head.appendChild(link);
+}
+
+export async function ensureThemeFonts(theme, roleFilter = null) {
+	if (typeof document === 'undefined' || !theme) return { ok: false };
+	const ids = roleFilter
+		? [theme[roleFilter]].filter(Boolean)
+		: [theme.font_display, theme.font_body, theme.font_accent].filter(Boolean);
+	const unique = [...new Set(ids)];
+	if (!unique.length) return { ok: true, fonts: [] };
+	const res = await fetch('/api/edit/fonts', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ fonts: unique })
+	});
+	const data = await res.json().catch(() => null);
+	if (!res.ok) throw new Error(data?.message || 'Téléchargement de la typo impossible.');
+	for (const url of data.cssUrls || []) injectFontStylesheet(url);
+	return data;
 }
 
 export async function uploadMedia(file, alt = '') {

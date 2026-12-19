@@ -1,4 +1,4 @@
-import { pbList, pbCreate, pbUpdate, pbGetOne } from './pb.js';
+import { pbList, pbCreate, pbUpdate, pbDelete, pbGetOne } from './pb.js';
 import { PAGES } from '../../../scripts/content-data.mjs';
 import { DEFAULT_SETTINGS, mergeSettings } from '$lib/settings-defaults.js';
 
@@ -205,4 +205,39 @@ export async function listMedia() {
 
 export async function getPageRecordById(id) {
 	return pbGetOne('pages', id);
+}
+
+/* Thèmes visuels enregistrés */
+export async function listSavedThemes() {
+	const res = await pbList('site_themes', { perPage: 200, sort: '-updated' });
+	return (res.items || []).map((item) => ({
+		id: item.id,
+		name: item.name,
+		value: item.value || {},
+		created: item.created,
+		updated: item.updated
+	}));
+}
+
+export async function saveSavedTheme(name, theme) {
+	const cleanName = String(name || '').trim().slice(0, 120);
+	if (!cleanName) {
+		const error = new Error('Le nom du thème est requis.');
+		error.status = 400;
+		throw error;
+	}
+	const existing = await pbList('site_themes', { perPage: 200 });
+	const found = (existing.items || []).find(
+		(item) => item.name.trim().toLowerCase() === cleanName.toLowerCase()
+	);
+	if (found) {
+		await pbUpdate('site_themes', found.id, { name: cleanName, value: theme });
+		return { ...found, name: cleanName, value: theme };
+	}
+	const created = await pbCreate('site_themes', { name: cleanName, value: theme });
+	return created;
+}
+
+export async function removeSavedTheme(id) {
+	await pbDelete('site_themes', id);
 }

@@ -121,7 +121,7 @@
 				{editor.status || 'Mode édition'}
 				{#if editor.dirty} • non enregistré{/if}
 			</span>
-			<button type="button" onclick={() => (editor.settingsOpen = true)}>Réglages</button>
+			<button type="button" onclick={() => (editor.settingsOpen = !editor.settingsOpen)}>Réglages</button>
 			<button type="button" onclick={() => openMedia(null)}>Médiathèque</button>
 			<button type="button" onclick={save} disabled={editor.saving || editor.publishing}>
 				{editor.saving ? 'Enregistrement…' : 'Enregistrer'}
@@ -133,7 +133,7 @@
 		</div>
 	{/if}
 
-	{#if editor.settingsOpen}
+	{#if editor.active}
 		<SettingsPanel {site} />
 	{/if}
 	{#if editor.mediaOpen}

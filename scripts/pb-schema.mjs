@@ -99,6 +99,13 @@ export const COLLECTIONS = [
 		rules: { list: S, view: S, create: S, update: S, delete: S }
 	},
 	{
+		name: 'site_themes',
+		type: 'base',
+		fields: [text('name', { required: true }), json('value', { required: true })],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: ['CREATE UNIQUE INDEX `idx_site_themes_name` ON `site_themes` (`name`)']
+	},
+	{
 		name: 'appointments',
 		type: 'base',
 		fields: [

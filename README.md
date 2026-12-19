@@ -72,12 +72,14 @@ Toutes les collections sont verrouillées (règles superuser) ; le site passe pa
    - les textes (titre, titres de section, paragraphes, FAQ, listes, navigation, pied de page…) deviennent éditables en cliquant dessus ;
    - les images ont un bouton **« Remplacer l'image »** ouvrant la médiathèque (téléversement possible) ;
    - les boutons permettent d'ajouter/supprimer des paragraphes, questions, éléments, images, sous-sections et blocs entiers, ou de réordonner les blocs ;
-   - **« Réglages »** ouvre un panneau complet :
+   - **« Réglages »** ouvre un popover latéral rétractable (poignée verticale « Paramètres du site » en haut à gauche, glisser vers la droite pour refermer, sans flou d’arrière-plan) :
+     - **Thèmes** (premier onglet) : enregistrer tous les réglages visuels actuels sous un nom, appliquer un thème enregistré ou revenir au thème par défaut, supprimer un thème ;
      - **Identité** : logo, accroche, auteure, adresse, téléphone, e-mail, pied de page ;
      - **Navigation** : libellés, liens, ordre, ajout/suppression de liens et création de la page correspondante ;
      - **Pages** : création d’une nouvelle page (titre + slug, ajout automatique au menu) et ouverture de n’importe quelle page pour l’éditer ;
-     - **Thème & mise en page** : largeur du site (pleine largeur ou largeur fixe), largeur de l’en-tête, largeur/espacement/taille/alignement du menu, marges intérieures et espacements, couleurs (texte, titres, paragraphes, liens, en-tête, menu, pied de page, boutons, champs, formulaires), typographie (tailles, graisses, interlignes, casse), boutons, arrondis, images, opacité/échelle des objets, vitesses de parallaxe et réglages Rolly (douceur, sensibilité souris/tactile, barre de défilement) ;
+     - **Thème & mise en page** : tous les paramètres numériques et les listes de moins de 7 choix sont des sliders fins sans bordure (largeurs du site et de l’en-tête, marges, menu, typographie, boutons, images, objets, Rolly…), séparés par des lignes claires ; les couleurs s’éditent via un popover HSLA (H, S, L, A) au clic sur la pastille, avec un petit champ hexadécimal ; les boutons ont leurs états normal et survol + transition ; les polices se choisissent parmi Google Fonts, Fontshare et les polices système (téléchargement et application en local au clic, préchargement dans le head) ; la poignée de scroll a des coins droits, s’élargit au survol avec une transition douce, largeur/couleur paramétrables ;
      - **Réservation** : textes et capacité maximale par atelier.
+   - **Polices locales** : les polices choisies sont téléchargées dans `data/fonts/` puis servies par `/fonts/[dossier]/[fichier]` (aucun appel direct du navigateur à Google Fonts/Fontshare en production). Penser à conserver le dossier `data/fonts/` lors du déploiement ou à laisser le serveur les télécharger au premier chargement.
    - **« Enregistrer »** sauvegarde un brouillon dans PocketBase (les visiteurs ne le voient pas) ;
    - **« Publier »** copie le brouillon dans la version publiée ;
    - **« Quitter »** revient à la version publiée.

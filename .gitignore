@@ -10,6 +10,9 @@ build
 # PocketBase local (binaire, base de données, migrations générées)
 .pb/
 
+# Polices téléchargées localement (Google Fonts / Fontshare)
+data/
+
 # Sauvegardes complètes du site
 sauvegarde_*.zip
 sauvegarde_*.tar.gz

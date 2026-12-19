@@ -47,6 +47,12 @@
 
 <svelte:head>
 	{@html `<style id="cem-theme-vars">${themeCss}</style>`}
+	{#each data.themeFonts?.preloads || [] as preload (preload.href)}
+		<link rel="preload" as="font" type={preload.type} href={preload.href} crossorigin="anonymous" />
+	{/each}
+	{#each data.themeFonts?.cssUrls || [] as url (url)}
+		<link rel="stylesheet" href={url} data-cem-font={url} />
+	{/each}
 </svelte:head>
 
 <BackgroundObjects theme={data.site?.theme || {}} />
