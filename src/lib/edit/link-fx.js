@@ -119,20 +119,27 @@ export function initLinkFx({ getTheme, canPreview }) {
 	if (!browser) return () => {};
 
 	const states = new WeakMap();
-	const activeButtons = new WeakMap();
+	const activeButtons = new WeakSet();
 
 	function enterButton(button) {
 		if (!canPreview() || activeButtons.has(button)) return;
+		activeButtons.add(button);
 		const color = randomHarmonyColorForTheme(getTheme() || {});
-		activeButtons.set(button, color);
 		// La couleur de survol des boutons est pilotée par variables CSS : on
 		// remplace uniquement ces variables, sans toucher au texte ni à sa mise en page.
+		// Une nouvelle couleur aléatoire est choisie à chaque nouveau survol.
 		button.style.setProperty('--cem-button-hover-bg', color);
 		button.style.setProperty('--cem-button-hover-border-color', color);
 	}
 
 	function leaveButton(button) {
-		if (!activeButtons.has(button)) return;
+		// La variable de couleur reste posée sur le bouton : elle n'est utilisée que
+		// par la règle CSS :hover (aucun effet hors survol) et évite tout retrait
+		// prématuré si le contenu se décale légèrement sous le curseur.
+		activeButtons.delete(button);
+	}
+
+	function clearButtonHover(button) {
 		activeButtons.delete(button);
 		button.style.removeProperty('--cem-button-hover-bg');
 		button.style.removeProperty('--cem-button-hover-border-color');
@@ -328,7 +335,12 @@ export function initLinkFx({ getTheme, canPreview }) {
 			}
 		}
 		for (const button of document.querySelectorAll(`.cem-site ${BUTTON_SELECTOR.split(', ').join(', .cem-site ')}`)) {
-			if (activeButtons.has(button)) leaveButton(button);
+			if (
+				button.style.getPropertyValue('--cem-button-hover-bg') ||
+				button.style.getPropertyValue('--cem-button-hover-border-color')
+			) {
+				clearButtonHover(button);
+			}
 		}
 	};
 }
