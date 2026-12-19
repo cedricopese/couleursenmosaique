@@ -199,6 +199,13 @@ export const MOBILE_BOX_VAR_BASES = {
 	faq_item_margin: '--cem-faq-item-margin',
 	faq_item_padding: '--cem-faq-item-padding'
 };
+// Marges / paddings distincts pour chaque niveau de titre H1 à H6 (bureau + mobile).
+for (let level = 1; level <= 6; level += 1) {
+	BOX_VAR_BASES[`h${level}_margin`] = `--cem-h${level}-margin`;
+	BOX_VAR_BASES[`h${level}_padding`] = `--cem-h${level}-padding`;
+	MOBILE_BOX_VAR_BASES[`h${level}_margin`] = `--cem-h${level}-margin`;
+	MOBILE_BOX_VAR_BASES[`h${level}_padding`] = `--cem-h${level}-padding`;
+}
 
 export function boxValues(value) {
 	if (Array.isArray(value)) return [0, 1, 2, 3].map((i) => Number(value[i]) || 0);

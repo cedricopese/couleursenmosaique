@@ -13,7 +13,6 @@
 		resolveColorValue
 	} from '$lib/edit/editor.svelte.js';
 	import { DEFAULT_SETTINGS } from '$lib/settings-defaults.js';
-	import { setRollyPaused } from '$lib/scroll/rolly-store.js';
 	import { toast } from '$lib/ui/toast.svelte.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import ParamSlider from './ParamSlider.svelte';
@@ -100,8 +99,14 @@
 		'heading_margin',
 		'heading_padding',
 		'faq_item_margin',
-		'faq_item_padding'
+		'faq_item_padding',
+		...[1, 2, 3, 4, 5, 6].flatMap((level) => [`h${level}_margin`, `h${level}_padding`])
 	]);
+
+	function spacingGroupLabel(key) {
+		const match = /^h([1-6])_(margin|padding)$/.exec(key || '');
+		return match ? `Titre H${match[1]}` : '';
+	}
 
 	function fieldSupportsMobile(field) {
 		if (!field || !field.key) return false;
@@ -186,12 +191,9 @@
 		if (!editor.settingsOpen) panelView = 'menu';
 	});
 
-	// Tant que le panneau est ouvert, le scroll virtuel de la page est mis en
-	// pause : la molette et le tactile ne défilent que le contenu du panneau.
-	$effect(() => {
-		if (!browser) return;
-		setRollyPaused(Boolean(editor.settingsOpen), 'settings-panel');
-	});
+	// Le scroll Rolly de la page reste actif quand le panneau est ouvert ; seule
+	// la molette/le tactile au-dessus du panneau est contenue dans celui-ci
+	// (containScroll bloque la propagation vers Rolly, le panneau défile seul).
 
 	$effect(() => {
 		if (!browser) return;
@@ -250,7 +252,6 @@
 			window.removeEventListener('resize', updatePanelOffset);
 			document.body?.style.removeProperty('--cem-panel-offset');
 			document.documentElement.classList.remove('cem-panel-dragging');
-			setRollyPaused(false, 'settings-panel');
 		}
 	});
 
@@ -903,7 +904,7 @@
 			unit: 'px',
 			help: '0 = automatique (20 px)'
 		},
-		{ key: 'brand_info_margin', label: 'Marges extérieures (margin)', kind: 'box', min: 0, max: 300, step: 2, unit: 'px' },
+		{ key: 'brand_info_margin', label: 'Marges extérieures (margin)', kind: 'box', min: -300, max: 300, step: 2, unit: 'px' },
 		{ key: 'brand_info_padding', label: 'Marges intérieures (padding)', kind: 'box', min: 0, max: 400, step: 2, unit: 'px' },
 		{
 			key: 'mobile_bar_hide_duration',
@@ -962,12 +963,32 @@
 
 	const spacingFields = [
 		{ key: 'content_gap', label: 'Espace entre les éléments d’un bloc', kind: 'number', min: 0, max: 200, step: 2, unit: 'px' },
-		{ key: 'paragraph_margin', label: 'Marges des paragraphes (margin)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' },
-		{ key: 'paragraph_padding', label: 'Marges intérieures des paragraphes (padding)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' },
-		{ key: 'heading_margin', label: 'Marges des titres (margin)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' },
-		{ key: 'heading_padding', label: 'Marges intérieures des titres (padding)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' },
-		{ key: 'faq_item_margin', label: 'Marges des questions FAQ (margin)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' },
-		{ key: 'faq_item_padding', label: 'Marges intérieures des questions FAQ (padding)', kind: 'box', min: 0, max: 160, step: 1, unit: 'px' }
+		{ key: 'paragraph_margin', label: 'Marges des paragraphes (margin)', kind: 'box', min: -300, max: 300, step: 1, unit: 'px' },
+		{ key: 'paragraph_padding', label: 'Marges intérieures des paragraphes (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px' },
+		// Marges et paddings distincts pour chaque niveau de titre (H1 à H6),
+		// réglables pour bureau et pour mobile (bouton Mobile).
+		...[1, 2, 3, 4, 5, 6].flatMap((level) => [
+			{
+				key: `h${level}_margin`,
+				label: 'Marges extérieures (margin)',
+				kind: 'box',
+				min: -300,
+				max: 300,
+				step: 1,
+				unit: 'px'
+			},
+			{
+				key: `h${level}_padding`,
+				label: 'Marges intérieures (padding)',
+				kind: 'box',
+				min: 0,
+				max: 300,
+				step: 1,
+				unit: 'px'
+			}
+		]),
+		{ key: 'faq_item_margin', label: 'Marges des questions FAQ (margin)', kind: 'box', min: -300, max: 300, step: 1, unit: 'px' },
+		{ key: 'faq_item_padding', label: 'Marges intérieures des questions FAQ (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px' }
 	];
 
 	const distributionFields = [
@@ -1831,7 +1852,7 @@
 
 {#snippet renderFields(fields)}
 	{@const visible = fields.filter((f) => !f.showIf || f.showIf(editor.site.theme || {}))}
-	{#each groupFields(visible, (field) => FIELD_GROUPS[field.key] || '') as group, groupIndex (group.label + '-' + groupIndex)}
+	{#each groupFields(visible, (field) => FIELD_GROUPS[field.key] || spacingGroupLabel(field.key) || '') as group, groupIndex (group.label + '-' + groupIndex)}
 		<div class="cem-setting-group">
 			{#if group.label}<h4 class="cem-group-title">{group.label}</h4>{/if}
 			{#each group.items as field (field.key)}

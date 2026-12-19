@@ -4322,3 +4322,312 @@ html.cem-page-exiting .cem-site main {
 		transition-delay: var(--cem-mobile-bar-hide-delay, 0ms);
 	}
 }
+
+/* -------------------------------------------------------------------------- */
+/* Espacements distincts H1 à H6 (bureau + mobile) et marges négatives         */
+/* -------------------------------------------------------------------------- */
+.cem-site main h1 {
+	margin-top: var(--cem-h1-margin-top, var(--cem-heading-margin-top, 0px));
+	margin-right: var(--cem-h1-margin-right, var(--cem-heading-margin-right, 0px));
+	margin-bottom: var(--cem-h1-margin-bottom, var(--cem-heading-margin-bottom, 0px));
+	margin-left: var(--cem-h1-margin-left, var(--cem-heading-margin-left, 0px));
+	padding-top: var(--cem-h1-padding-top, var(--cem-heading-padding-top, 0px));
+	padding-right: var(--cem-h1-padding-right, var(--cem-heading-padding-right, 0px));
+	padding-bottom: var(--cem-h1-padding-bottom, var(--cem-heading-padding-bottom, 0px));
+	padding-left: var(--cem-h1-padding-left, var(--cem-heading-padding-left, 0px));
+}
+.cem-site main h2 {
+	margin-top: var(--cem-h2-margin-top, var(--cem-heading-margin-top, 0px));
+	margin-right: var(--cem-h2-margin-right, var(--cem-heading-margin-right, 0px));
+	margin-bottom: var(--cem-h2-margin-bottom, var(--cem-heading-margin-bottom, 0px));
+	margin-left: var(--cem-h2-margin-left, var(--cem-heading-margin-left, 0px));
+	padding-top: var(--cem-h2-padding-top, var(--cem-heading-padding-top, 0px));
+	padding-right: var(--cem-h2-padding-right, var(--cem-heading-padding-right, 0px));
+	padding-bottom: var(--cem-h2-padding-bottom, var(--cem-heading-padding-bottom, 0px));
+	padding-left: var(--cem-h2-padding-left, var(--cem-heading-padding-left, 0px));
+}
+.cem-site main h3 {
+	margin-top: var(--cem-h3-margin-top, var(--cem-heading-margin-top, 0px));
+	margin-right: var(--cem-h3-margin-right, var(--cem-heading-margin-right, 0px));
+	margin-bottom: var(--cem-h3-margin-bottom, var(--cem-heading-margin-bottom, 0px));
+	margin-left: var(--cem-h3-margin-left, var(--cem-heading-margin-left, 0px));
+	padding-top: var(--cem-h3-padding-top, var(--cem-heading-padding-top, 0px));
+	padding-right: var(--cem-h3-padding-right, var(--cem-heading-padding-right, 0px));
+	padding-bottom: var(--cem-h3-padding-bottom, var(--cem-heading-padding-bottom, 0px));
+	padding-left: var(--cem-h3-padding-left, var(--cem-heading-padding-left, 0px));
+}
+.cem-site main h4 {
+	margin-top: var(--cem-h4-margin-top, var(--cem-heading-margin-top, 0px));
+	margin-right: var(--cem-h4-margin-right, var(--cem-heading-margin-right, 0px));
+	margin-bottom: var(--cem-h4-margin-bottom, var(--cem-heading-margin-bottom, 0px));
+	margin-left: var(--cem-h4-margin-left, var(--cem-heading-margin-left, 0px));
+	padding-top: var(--cem-h4-padding-top, var(--cem-heading-padding-top, 0px));
+	padding-right: var(--cem-h4-padding-right, var(--cem-heading-padding-right, 0px));
+	padding-bottom: var(--cem-h4-padding-bottom, var(--cem-heading-padding-bottom, 0px));
+	padding-left: var(--cem-h4-padding-left, var(--cem-heading-padding-left, 0px));
+}
+.cem-site main h5 {
+	margin-top: var(--cem-h5-margin-top, var(--cem-heading-margin-top, 0px));
+	margin-right: var(--cem-h5-margin-right, var(--cem-heading-margin-right, 0px));
+	margin-bottom: var(--cem-h5-margin-bottom, var(--cem-heading-margin-bottom, 0px));
+	margin-left: var(--cem-h5-margin-left, var(--cem-heading-margin-left, 0px));
+	padding-top: var(--cem-h5-padding-top, var(--cem-heading-padding-top, 0px));
+	padding-right: var(--cem-h5-padding-right, var(--cem-heading-padding-right, 0px));
+	padding-bottom: var(--cem-h5-padding-bottom, var(--cem-heading-padding-bottom, 0px));
+	padding-left: var(--cem-h5-padding-left, var(--cem-heading-padding-left, 0px));
+}
+.cem-site main h6 {
+	margin-top: var(--cem-h6-margin-top, var(--cem-heading-margin-top, 0px));
+	margin-right: var(--cem-h6-margin-right, var(--cem-heading-margin-right, 0px));
+	margin-bottom: var(--cem-h6-margin-bottom, var(--cem-heading-margin-bottom, 0px));
+	margin-left: var(--cem-h6-margin-left, var(--cem-heading-margin-left, 0px));
+	padding-top: var(--cem-h6-padding-top, var(--cem-heading-padding-top, 0px));
+	padding-right: var(--cem-h6-padding-right, var(--cem-heading-padding-right, 0px));
+	padding-bottom: var(--cem-h6-padding-bottom, var(--cem-heading-padding-bottom, 0px));
+	padding-left: var(--cem-h6-padding-left, var(--cem-heading-padding-left, 0px));
+}
+
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	.cem-site main h1 {
+		margin-top: var(--cem-h1-margin-mobile-top, var(--cem-h1-margin-top, var(--cem-heading-margin-mobile-top, var(--cem-heading-margin-top, 0px))));
+		margin-right: var(--cem-h1-margin-mobile-right, var(--cem-h1-margin-right, var(--cem-heading-margin-mobile-right, var(--cem-heading-margin-right, 0px))));
+		margin-bottom: var(--cem-h1-margin-mobile-bottom, var(--cem-h1-margin-bottom, var(--cem-heading-margin-mobile-bottom, var(--cem-heading-margin-bottom, 0px))));
+		margin-left: var(--cem-h1-margin-mobile-left, var(--cem-h1-margin-left, var(--cem-heading-margin-mobile-left, var(--cem-heading-margin-left, 0px))));
+		padding-top: var(--cem-h1-padding-mobile-top, var(--cem-h1-padding-top, var(--cem-heading-padding-mobile-top, var(--cem-heading-padding-top, 0px))));
+		padding-right: var(--cem-h1-padding-mobile-right, var(--cem-h1-padding-right, var(--cem-heading-padding-mobile-right, var(--cem-heading-padding-right, 0px))));
+		padding-bottom: var(--cem-h1-padding-mobile-bottom, var(--cem-h1-padding-bottom, var(--cem-heading-padding-mobile-bottom, var(--cem-heading-padding-bottom, 0px))));
+		padding-left: var(--cem-h1-padding-mobile-left, var(--cem-h1-padding-left, var(--cem-heading-padding-mobile-left, var(--cem-heading-padding-left, 0px))));
+	}
+	.cem-site main h2 {
+		margin-top: var(--cem-h2-margin-mobile-top, var(--cem-h2-margin-top, var(--cem-heading-margin-mobile-top, var(--cem-heading-margin-top, 0px))));
+		margin-right: var(--cem-h2-margin-mobile-right, var(--cem-h2-margin-right, var(--cem-heading-margin-mobile-right, var(--cem-heading-margin-right, 0px))));
+		margin-bottom: var(--cem-h2-margin-mobile-bottom, var(--cem-h2-margin-bottom, var(--cem-heading-margin-mobile-bottom, var(--cem-heading-margin-bottom, 0px))));
+		margin-left: var(--cem-h2-margin-mobile-left, var(--cem-h2-margin-left, var(--cem-heading-margin-mobile-left, var(--cem-heading-margin-left, 0px))));
+		padding-top: var(--cem-h2-padding-mobile-top, var(--cem-h2-padding-top, var(--cem-heading-padding-mobile-top, var(--cem-heading-padding-top, 0px))));
+		padding-right: var(--cem-h2-padding-mobile-right, var(--cem-h2-padding-right, var(--cem-heading-padding-mobile-right, var(--cem-heading-padding-right, 0px))));
+		padding-bottom: var(--cem-h2-padding-mobile-bottom, var(--cem-h2-padding-bottom, var(--cem-heading-padding-mobile-bottom, var(--cem-heading-padding-bottom, 0px))));
+		padding-left: var(--cem-h2-padding-mobile-left, var(--cem-h2-padding-left, var(--cem-heading-padding-mobile-left, var(--cem-heading-padding-left, 0px))));
+	}
+	.cem-site main h3 {
+		margin-top: var(--cem-h3-margin-mobile-top, var(--cem-h3-margin-top, var(--cem-heading-margin-mobile-top, var(--cem-heading-margin-top, 0px))));
+		margin-right: var(--cem-h3-margin-mobile-right, var(--cem-h3-margin-right, var(--cem-heading-margin-mobile-right, var(--cem-heading-margin-right, 0px))));
+		margin-bottom: var(--cem-h3-margin-mobile-bottom, var(--cem-h3-margin-bottom, var(--cem-heading-margin-mobile-bottom, var(--cem-heading-margin-bottom, 0px))));
+		margin-left: var(--cem-h3-margin-mobile-left, var(--cem-h3-margin-left, var(--cem-heading-margin-mobile-left, var(--cem-heading-margin-left, 0px))));
+		padding-top: var(--cem-h3-padding-mobile-top, var(--cem-h3-padding-top, var(--cem-heading-padding-mobile-top, var(--cem-heading-padding-top, 0px))));
+		padding-right: var(--cem-h3-padding-mobile-right, var(--cem-h3-padding-right, var(--cem-heading-padding-mobile-right, var(--cem-heading-padding-right, 0px))));
+		padding-bottom: var(--cem-h3-padding-mobile-bottom, var(--cem-h3-padding-bottom, var(--cem-heading-padding-mobile-bottom, var(--cem-heading-padding-bottom, 0px))));
+		padding-left: var(--cem-h3-padding-mobile-left, var(--cem-h3-padding-left, var(--cem-heading-padding-mobile-left, var(--cem-heading-padding-left, 0px))));
+	}
+	.cem-site main h4 {
+		margin-top: var(--cem-h4-margin-mobile-top, var(--cem-h4-margin-top, var(--cem-heading-margin-mobile-top, var(--cem-heading-margin-top, 0px))));
+		margin-right: var(--cem-h4-margin-mobile-right, var(--cem-h4-margin-right, var(--cem-heading-margin-mobile-right, var(--cem-heading-margin-right, 0px))));
+		margin-bottom: var(--cem-h4-margin-mobile-bottom, var(--cem-h4-margin-bottom, var(--cem-heading-margin-mobile-bottom, var(--cem-heading-margin-bottom, 0px))));
+		margin-left: var(--cem-h4-margin-mobile-left, var(--cem-h4-margin-left, var(--cem-heading-margin-mobile-left, var(--cem-heading-margin-left, 0px))));
+		padding-top: var(--cem-h4-padding-mobile-top, var(--cem-h4-padding-top, var(--cem-heading-padding-mobile-top, var(--cem-heading-padding-top, 0px))));
+		padding-right: var(--cem-h4-padding-mobile-right, var(--cem-h4-padding-right, var(--cem-heading-padding-mobile-right, var(--cem-heading-padding-right, 0px))));
+		padding-bottom: var(--cem-h4-padding-mobile-bottom, var(--cem-h4-padding-bottom, var(--cem-heading-padding-mobile-bottom, var(--cem-heading-padding-bottom, 0px))));
+		padding-left: var(--cem-h4-padding-mobile-left, var(--cem-h4-padding-left, var(--cem-heading-padding-mobile-left, var(--cem-heading-padding-left, 0px))));
+	}
+	.cem-site main h5 {
+		margin-top: var(--cem-h5-margin-mobile-top, var(--cem-h5-margin-top, var(--cem-heading-margin-mobile-top, var(--cem-heading-margin-top, 0px))));
+		margin-right: var(--cem-h5-margin-mobile-right, var(--cem-h5-margin-right, var(--cem-heading-margin-mobile-right, var(--cem-heading-margin-right, 0px))));
+		margin-bottom: var(--cem-h5-margin-mobile-bottom, var(--cem-h5-margin-bottom, var(--cem-heading-margin-mobile-bottom, var(--cem-heading-margin-bottom, 0px))));
+		margin-left: var(--cem-h5-margin-mobile-left, var(--cem-h5-margin-left, var(--cem-heading-margin-mobile-left, var(--cem-heading-margin-left, 0px))));
+		padding-top: var(--cem-h5-padding-mobile-top, var(--cem-h5-padding-top, var(--cem-heading-padding-mobile-top, var(--cem-heading-padding-top, 0px))));
+		padding-right: var(--cem-h5-padding-mobile-right, var(--cem-h5-padding-right, var(--cem-heading-padding-mobile-right, var(--cem-heading-padding-right, 0px))));
+		padding-bottom: var(--cem-h5-padding-mobile-bottom, var(--cem-h5-padding-bottom, var(--cem-heading-padding-mobile-bottom, var(--cem-heading-padding-bottom, 0px))));
+		padding-left: var(--cem-h5-padding-mobile-left, var(--cem-h5-padding-left, var(--cem-heading-padding-mobile-left, var(--cem-heading-padding-left, 0px))));
+	}
+	.cem-site main h6 {
+		margin-top: var(--cem-h6-margin-mobile-top, var(--cem-h6-margin-top, var(--cem-heading-margin-mobile-top, var(--cem-heading-margin-top, 0px))));
+		margin-right: var(--cem-h6-margin-mobile-right, var(--cem-h6-margin-right, var(--cem-heading-margin-mobile-right, var(--cem-heading-margin-right, 0px))));
+		margin-bottom: var(--cem-h6-margin-mobile-bottom, var(--cem-h6-margin-bottom, var(--cem-heading-margin-mobile-bottom, var(--cem-heading-margin-bottom, 0px))));
+		margin-left: var(--cem-h6-margin-mobile-left, var(--cem-h6-margin-left, var(--cem-heading-margin-mobile-left, var(--cem-heading-margin-left, 0px))));
+		padding-top: var(--cem-h6-padding-mobile-top, var(--cem-h6-padding-top, var(--cem-heading-padding-mobile-top, var(--cem-heading-padding-top, 0px))));
+		padding-right: var(--cem-h6-padding-mobile-right, var(--cem-h6-padding-right, var(--cem-heading-padding-mobile-right, var(--cem-heading-padding-right, 0px))));
+		padding-bottom: var(--cem-h6-padding-mobile-bottom, var(--cem-h6-padding-bottom, var(--cem-heading-padding-mobile-bottom, var(--cem-heading-padding-bottom, 0px))));
+		padding-left: var(--cem-h6-padding-mobile-left, var(--cem-h6-padding-left, var(--cem-heading-padding-mobile-left, var(--cem-heading-padding-left, 0px))));
+	}
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cohérence typographique du contenu : listes (horaires), FAQ, labels et      */
+/* aides des formulaires = même taille que les paragraphes ; espacement des    */
+/* paragraphes par rapport à leurs titres.                                     */
+/* -------------------------------------------------------------------------- */
+.cem-site .wp-block-group__inner-container {
+	gap: var(--cem-content-gap, 16px);
+}
+.cem-site main .wp-block-group__inner-container > h1 + p,
+.cem-site main .wp-block-group__inner-container > h2 + p,
+.cem-site main .wp-block-group__inner-container > h3 + p,
+.cem-site main .wp-block-group__inner-container > h4 + p,
+.cem-site main .wp-block-group__inner-container > h1 + .cem-paragraph-row,
+.cem-site main .wp-block-group__inner-container > h2 + .cem-paragraph-row,
+.cem-site main .wp-block-group__inner-container > h3 + .cem-paragraph-row,
+.cem-site main .wp-block-group__inner-container > h4 + .cem-paragraph-row {
+	margin-top: calc(var(--cem-paragraph-margin-top, 0px) + 10px);
+}
+.cem-site main .wp-block-list,
+.cem-site main .wp-block-list li,
+.cem-site main .cem-faq-answer,
+.cem-site .form-label,
+.cem-site .form-help {
+	font-size: var(--cem-paragraph-font-size, inherit);
+}
+.cem-site main .wp-block-list,
+.cem-site main .wp-block-list li,
+.cem-site main .cem-faq-answer {
+	line-height: var(--cem-paragraph-line-height, inherit);
+	font-weight: var(--cem-paragraph-weight, inherit);
+}
+.cem-site .form-label,
+.cem-site .form-help {
+	line-height: 1.5;
+}
+.cem-site .form-label {
+	color: var(--cem-paragraph-color, var(--cem-text));
+}
+
+/* FAQ en accordéon fluide (hauteur + fondu, chevron animé). */
+.cem-site main .cem-faq-accordion {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+}
+.cem-site main .cem-faq-item {
+	margin-top: var(--cem-faq-item-margin-top, 0px);
+	margin-right: var(--cem-faq-item-margin-right, 0px);
+	margin-bottom: var(--cem-faq-item-margin-bottom, 0px);
+	margin-left: var(--cem-faq-item-margin-left, 0px);
+	padding-top: var(--cem-faq-item-padding-top, 0px);
+	padding-right: var(--cem-faq-item-padding-right, 0px);
+	padding-bottom: var(--cem-faq-item-padding-bottom, 0px);
+	padding-left: var(--cem-faq-item-padding-left, 0px);
+	border-bottom: 1px solid rgb(0 0 0 / 0.12);
+}
+.cem-site main .cem-faq-item:first-child {
+	border-top: 1px solid rgb(0 0 0 / 0.12);
+}
+.cem-site main .cem-faq-heading {
+	margin: 0;
+	padding: 0;
+}
+.cem-site main .cem-faq-question,
+.cem-site main .cem-faq-question:hover,
+.cem-site main .cem-faq-question:focus {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	width: 100%;
+	margin: 0;
+	padding: 16px 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var(--cem-heading-color, var(--cem-text));
+	font-family: var(--cem-font-body, Poppins, sans-serif);
+	font-size: var(--cem-paragraph-font-size, inherit);
+	font-weight: 700;
+	line-height: 1.4;
+	letter-spacing: normal;
+	text-align: left;
+	text-transform: none;
+	cursor: pointer;
+	transition: color 0.25s ease;
+}
+.cem-site main .cem-faq-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	color: var(--cem-heading-color, var(--cem-text));
+	opacity: 0.7;
+	transition:
+		transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 0.25s ease;
+}
+.cem-site main .cem-faq-item.is-open .cem-faq-icon {
+	transform: rotate(180deg);
+	opacity: 1;
+}
+.cem-site main .cem-faq-panel {
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	transition:
+		grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 0.35s ease;
+}
+.cem-site main .cem-faq-item.is-open .cem-faq-panel {
+	grid-template-rows: 1fr;
+	opacity: 1;
+}
+.cem-site main .cem-faq-panel-inner {
+	overflow: hidden;
+	min-height: 0;
+}
+.cem-site main .cem-faq-answer {
+	margin: 0;
+	padding: 2px 0 18px;
+	color: var(--cem-paragraph-color, var(--cem-text));
+	font-size: var(--cem-paragraph-font-size, inherit);
+	line-height: var(--cem-paragraph-line-height, inherit);
+	font-weight: var(--cem-paragraph-weight, inherit);
+}
+
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	.cem-site .wp-block-group__inner-container {
+		gap: var(--cem-content-gap-mobile, var(--cem-content-gap, 16px));
+	}
+	.cem-site main .wp-block-group__inner-container > h1 + p,
+	.cem-site main .wp-block-group__inner-container > h2 + p,
+	.cem-site main .wp-block-group__inner-container > h3 + p,
+	.cem-site main .wp-block-group__inner-container > h4 + p,
+	.cem-site main .wp-block-group__inner-container > h1 + .cem-paragraph-row,
+	.cem-site main .wp-block-group__inner-container > h2 + .cem-paragraph-row,
+	.cem-site main .wp-block-group__inner-container > h3 + .cem-paragraph-row,
+	.cem-site main .wp-block-group__inner-container > h4 + .cem-paragraph-row {
+		margin-top: calc(
+			var(--cem-paragraph-margin-mobile-top, var(--cem-paragraph-margin-top, 0px)) + 10px
+		);
+	}
+	.cem-site main .wp-block-list,
+	.cem-site main .wp-block-list li,
+	.cem-site main .cem-faq-question,
+	.cem-site main .cem-faq-answer,
+	.cem-site .form-label,
+	.cem-site .form-help {
+		font-size: var(--cem-paragraph-font-size-mobile, var(--cem-paragraph-font-size, inherit));
+	}
+	.cem-site main .wp-block-list,
+	.cem-site main .wp-block-list li,
+	.cem-site main .cem-faq-answer {
+		line-height: var(
+			--cem-paragraph-line-height-mobile,
+			var(--cem-paragraph-line-height, inherit)
+		);
+		font-weight: var(--cem-paragraph-weight-mobile, var(--cem-paragraph-weight, inherit));
+	}
+	.cem-site main .cem-faq-item {
+		margin-top: var(--cem-faq-item-margin-mobile-top, var(--cem-faq-item-margin-top, 0px));
+		margin-right: var(--cem-faq-item-margin-mobile-right, var(--cem-faq-item-margin-right, 0px));
+		margin-bottom: var(
+			--cem-faq-item-margin-mobile-bottom,
+			var(--cem-faq-item-margin-bottom, 0px)
+		);
+		margin-left: var(--cem-faq-item-margin-mobile-left, var(--cem-faq-item-margin-left, 0px));
+		padding-top: var(--cem-faq-item-padding-mobile-top, var(--cem-faq-item-padding-top, 0px));
+		padding-right: var(
+			--cem-faq-item-padding-mobile-right,
+			var(--cem-faq-item-padding-right, 0px)
+		);
+		padding-bottom: var(
+			--cem-faq-item-padding-mobile-bottom,
+			var(--cem-faq-item-padding-bottom, 0px)
+		);
+		padding-left: var(--cem-faq-item-padding-mobile-left, var(--cem-faq-item-padding-left, 0px));
+	}
+}

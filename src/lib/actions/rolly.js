@@ -121,7 +121,7 @@ export function rollyScene(node, params = {}) {
 		if (!(target instanceof HTMLElement) || target === document.body) return;
 		if (
 			target.closest(
-				'header, .spl-scene.show, [role="dialog"], dialog, [data-mosa-chrome], .mosa-edit-ui, [data-mosa-popover]'
+				'header, .spl-scene.show, [role="dialog"], dialog, [data-mosa-chrome], .mosa-edit-ui, [data-mosa-popover], .cem-settings-root, .cem-editor-toolbar, .cem-admin-launcher, .cem-mobile-bar'
 			)
 		)
 			return;

@@ -5,6 +5,7 @@
 	import EditableImage from './EditableImage.svelte';
 	import ContactForm from './ContactForm.svelte';
 	import ReservationForm from './ReservationForm.svelte';
+	import FaqAccordion from './FaqAccordion.svelte';
 
 	let { doc } = $props();
 
@@ -227,33 +228,37 @@
 					bind:value={block.heading}
 					placeholder="Titre"
 				/>
-				{#each block.items || [] as item, itemIndex (itemIndex)}
-					<div class="cem-paragraph-row cem-faq-row">
-						<p class="has-medium-font-size wp-block-paragraph">
-							<strong>
+				{#if editor.active && !editor.settingsOpen}
+					{#each block.items || [] as item, itemIndex (itemIndex)}
+						<div class="cem-paragraph-row cem-faq-row">
+							<p class="has-medium-font-size wp-block-paragraph">
+								<strong>
+									<EditableText
+										as="span"
+										bind:value={block.items[itemIndex].question}
+										placeholder="Question"
+									/>
+								</strong><br />
 								<EditableText
 									as="span"
-									bind:value={block.items[itemIndex].question}
-									placeholder="Question"
+									bind:value={block.items[itemIndex].answer}
+									placeholder="Réponse"
+									multiline
 								/>
-							</strong><br />
-							<EditableText
-								as="span"
-								bind:value={block.items[itemIndex].answer}
-								placeholder="Réponse"
-								multiline
-							/>
-						</p>
-						{#if editor.active}
-							<button
-								type="button"
-								class="cem-mini-btn danger"
-								title="Supprimer la question"
-								onclick={() => removeFaqItem(block, itemIndex)}>×</button
-							>
-						{/if}
-					</div>
-				{/each}
+							</p>
+							{#if editor.active}
+								<button
+									type="button"
+									class="cem-mini-btn danger"
+									title="Supprimer la question"
+									onclick={() => removeFaqItem(block, itemIndex)}>×</button
+								>
+							{/if}
+						</div>
+					{/each}
+				{:else}
+					<FaqAccordion items={block.items || []} blockId={`faq-${block.id || index}`} />
+				{/if}
 				{#if editor.active}
 					<div class="cem-edit-controls">
 						<button type="button" onclick={() => addFaqItem(block)}>+ Question</button>

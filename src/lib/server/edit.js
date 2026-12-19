@@ -195,6 +195,10 @@ const THEME_BOX_KEYS = {
 	faq_item_margin: 200,
 	faq_item_padding: 200
 };
+for (let level = 1; level <= 6; level += 1) {
+	THEME_BOX_KEYS[`h${level}_margin`] = 300;
+	THEME_BOX_KEYS[`h${level}_padding`] = 300;
+}
 
 // Surcharges mobiles des paramètres numériques et de boîte : mêmes bornes que
 // leur équivalent desktop, stockées sous la clé `<clé>_mobile`.
@@ -264,6 +268,9 @@ const MOBILE_BOX_BASES = [
 	'faq_item_margin',
 	'faq_item_padding'
 ];
+for (let level = 1; level <= 6; level += 1) {
+	MOBILE_BOX_BASES.push(`h${level}_margin`, `h${level}_padding`);
+}
 for (const key of MOBILE_OBJECT_POSITION_BASES) {
 	THEME_NUMBER_KEYS[`${key}_mobile`] = [-1000, 1000];
 }
@@ -327,7 +334,10 @@ const THEME_FONT_KEYS = ['font_display', 'font_body', 'font_accent'];
 
 function sanitizeThemeBoxes(input, theme) {
 	for (const [key, max] of Object.entries(THEME_BOX_KEYS)) {
-		if (key in input) theme[key] = cleanBox(input[key], 0, max);
+		if (!(key in input)) continue;
+		// Les paramètres de marges acceptent des valeurs négatives.
+		const min = key.includes('margin') ? -400 : 0;
+		theme[key] = cleanBox(input[key], min, max);
 	}
 }
 

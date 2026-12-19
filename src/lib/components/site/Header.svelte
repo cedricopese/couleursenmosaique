@@ -346,6 +346,25 @@
 		root.style.setProperty('--cem-rolly-current', `${Number.isFinite(current) ? current : 0}px`);
 	}
 
+	// À chaque réapparition de la barre mobile, l'animation du logo est relancée.
+	function triggerBarRevealLogoAnimation() {
+		if (!browser || destroyed || !barLogoEl) return;
+		if (editor.active && !editor.settingsOpen) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (mobileContinuousActive) {
+			runLetterAnimationOn(barLogoEl, { infinite: true });
+		} else {
+			runLetterAnimationOn(barLogoEl, { infinite: false, cycles: 2 });
+		}
+	}
+
+	function setMobileBarHidden(next) {
+		const hidden = Boolean(next);
+		if (mobileBarHidden === hidden) return;
+		mobileBarHidden = hidden;
+		if (!hidden) triggerBarRevealLogoAnimation();
+	}
+
 	// Barre mobile (logo + hamburger) : toujours en haut, elle se masque quand on
 	// descend dans la page et réapparaît dès qu'on remonte (ou en haut de page).
 	function updateMobileBarVisibility(state = null) {
@@ -358,13 +377,13 @@
 			return;
 		}
 		if (y <= 16) {
-			if (mobileBarHidden) mobileBarHidden = false;
+			setMobileBarHidden(false);
 			return;
 		}
 		if (delta > 1.2) {
-			if (!mobileBarHidden) mobileBarHidden = true;
+			setMobileBarHidden(true);
 		} else if (delta < -1.2) {
-			if (mobileBarHidden) mobileBarHidden = false;
+			setMobileBarHidden(false);
 		}
 	}
 
@@ -427,7 +446,18 @@
 	}
 
 	async function openMobileHeader() {
-		if (!headerEl || mobileHeaderOpen) return;
+		if (!headerEl) return;
+		// Si une fermeture (fondu) est en cours, on l'interrompt proprement.
+		if (headerTween) {
+			headerTween.kill();
+			headerTween = null;
+			const itemsNow = headerEl.querySelectorAll(HEADER_INTRO_SELECTOR);
+			gsap.set(itemsNow, { clearProps: 'transform,opacity' });
+			gsap.set(headerEl, { clearProps: 'opacity' });
+			headerEl.style.pointerEvents = '';
+			document.documentElement.classList.remove('cem-intro-running');
+		}
+		if (mobileHeaderOpen) return;
 		mobileHeaderOpen = true;
 		await tick();
 		playStandaloneHeaderIntro();
@@ -443,23 +473,33 @@
 		headerTween = null;
 		const items = headerEl.querySelectorAll(HEADER_INTRO_SELECTOR);
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (!items.length || reduce) {
+		if (reduce) {
 			if (items.length) gsap.set(items, { clearProps: 'transform,opacity' });
+			gsap.set(headerEl, { clearProps: 'opacity' });
 			mobileHeaderOpen = false;
 			return;
 		}
-		headerTween = gsap.to(items, {
-			y: -18,
-			opacity: 0,
-			duration: 0.24,
-			stagger: 0.025,
-			ease: 'power2.in',
+		// Fermeture fluide : les éléments sortent, puis le fond du header en
+		// superposition (blanc) s'efface en fondu pour révéler le contenu.
+		headerEl.style.pointerEvents = 'none';
+		const tl = gsap.timeline({
 			onComplete: () => {
 				gsap.set(items, { clearProps: 'transform,opacity' });
+				gsap.set(headerEl, { clearProps: 'opacity' });
+				headerEl.style.pointerEvents = '';
 				mobileHeaderOpen = false;
 				headerTween = null;
 			}
 		});
+		if (items.length) {
+			tl.to(
+				items,
+				{ y: -18, opacity: 0, duration: 0.24, stagger: 0.025, ease: 'power2.in' },
+				0
+			);
+		}
+		tl.to(headerEl, { opacity: 0, duration: 0.5, ease: 'power2.inOut' }, 0.1);
+		headerTween = tl;
 	}
 
 	function toggleMobileHeader() {
@@ -525,7 +565,7 @@
 		if (pathname === lastHeaderPathname) return;
 		lastHeaderPathname = pathname;
 		mobileHeaderOpen = false;
-		mobileBarHidden = false;
+		setMobileBarHidden(false);
 		lastBarScrollY = 0;
 		updateSceneScrollVar(null);
 		if (isHome && isMobileViewport) {

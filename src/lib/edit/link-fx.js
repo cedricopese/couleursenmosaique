@@ -38,7 +38,7 @@ function isExcluded(anchor) {
 function findButton(target) {
 	if (!(target instanceof Element)) return null;
 	if (!target.closest('.cem-site')) return null;
-	if (target.closest(`${CHROME_SELECTOR}, .cem-zoom-btn`)) return null;
+	if (target.closest(`${CHROME_SELECTOR}, .cem-zoom-btn, .cem-faq-question`)) return null;
 	const button = target.closest(BUTTON_SELECTOR);
 	if (!button) return null;
 	if (button.disabled || button.getAttribute('aria-disabled') === 'true') return null;
