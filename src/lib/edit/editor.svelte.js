@@ -275,6 +275,11 @@ const ALL_THEME_VARS = [
 	'--cem-scrollbar-width-mobile',
 	'--cem-scrollbar-mobile-visibility',
 	'--cem-scrollbar-mobile-pointer',
+	'--cem-mobile-bar-hide-duration',
+	'--cem-mobile-bar-show-duration',
+	'--cem-mobile-bar-hide-delay',
+	'--cem-mobile-bar-show-delay',
+	'--cem-mobile-bar-easing',
 	'--cem-button-transition',
 	'--cem-button-transition-easing',
 	'--cem-header-justify',
@@ -703,6 +708,29 @@ export function buildThemeVars(theme = {}) {
 		set('--cem-button-transition', `${buttonTransition}ms`);
 	}
 	set('--cem-button-transition-easing', theme.button_transition_easing || 'ease');
+
+	// Animation de masquage / réapparition de la barre mobile (durées, délais, courbe).
+	const msOr = (value, fallback) => {
+		const num = Number(value);
+		return Number.isFinite(num) && num >= 0 ? num : fallback;
+	};
+	set('--cem-mobile-bar-hide-duration', `${msOr(theme.mobile_bar_hide_duration, 700)}ms`);
+	set('--cem-mobile-bar-show-duration', `${msOr(theme.mobile_bar_show_duration, 600)}ms`);
+	set('--cem-mobile-bar-hide-delay', `${msOr(theme.mobile_bar_hide_delay, 0)}ms`);
+	set('--cem-mobile-bar-show-delay', `${msOr(theme.mobile_bar_show_delay, 0)}ms`);
+	const MOBILE_BAR_EASINGS = new Set([
+		'ease',
+		'ease-in-out',
+		'linear',
+		'cubic-bezier(0.16, 1, 0.3, 1)',
+		'cubic-bezier(0.33, 1, 0.68, 1)',
+		'cubic-bezier(0.22, 1, 0.36, 1)'
+	]);
+	const mobileBarEasing = String(theme.mobile_bar_easing || '').trim();
+	set(
+		'--cem-mobile-bar-easing',
+		MOBILE_BAR_EASINGS.has(mobileBarEasing) ? mobileBarEasing : 'cubic-bezier(0.16, 1, 0.3, 1)'
+	);
 
 	// États normal / survol et dynamiques par type d'élément
 	for (const type of ELEMENT_STATE_TYPES) {

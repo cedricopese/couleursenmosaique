@@ -4269,3 +4269,56 @@ html.cem-page-exiting .cem-site main {
 		translate: 0 var(--cem-rolly-current, 0px);
 	}
 }
+
+/* -------------------------------------------------------------------------- */
+/* Mobile : animation paramétrable de la barre compacte (masquage /            */
+/* réapparition : durées, délais, courbe) et effacement du logo + fond/bordure */
+/* de la barre quand le menu mobile est ouvert (il ne reste que la croix X).   */
+/* -------------------------------------------------------------------------- */
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	.cem-mobile-bar {
+		transition:
+			transform var(--cem-mobile-bar-show-duration, 600ms)
+				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
+				var(--cem-mobile-bar-show-delay, 0ms),
+			opacity var(--cem-mobile-bar-show-duration, 600ms)
+				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
+				var(--cem-mobile-bar-show-delay, 0ms),
+			background-color var(--cem-mobile-bar-show-duration, 600ms)
+				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
+				var(--cem-mobile-bar-show-delay, 0ms),
+			border-color var(--cem-mobile-bar-show-duration, 600ms)
+				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
+				var(--cem-mobile-bar-show-delay, 0ms);
+	}
+	.cem-mobile-bar.is-bar-hidden {
+		transition:
+			transform var(--cem-mobile-bar-hide-duration, 700ms)
+				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
+				var(--cem-mobile-bar-hide-delay, 0ms),
+			opacity var(--cem-mobile-bar-hide-duration, 700ms)
+				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
+				var(--cem-mobile-bar-hide-delay, 0ms),
+			background-color var(--cem-mobile-bar-hide-duration, 700ms)
+				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
+				var(--cem-mobile-bar-hide-delay, 0ms),
+			border-color var(--cem-mobile-bar-hide-duration, 700ms)
+				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
+				var(--cem-mobile-bar-hide-delay, 0ms);
+	}
+	.cem-mobile-bar-logo {
+		transition: opacity var(--cem-mobile-bar-show-duration, 600ms)
+			var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
+			var(--cem-mobile-bar-show-delay, 0ms);
+	}
+	.cem-mobile-bar.is-menu-open {
+		background-color: transparent;
+		border-bottom-color: transparent;
+	}
+	.cem-mobile-bar.is-menu-open .cem-mobile-bar-logo {
+		opacity: 0;
+		pointer-events: none;
+		transition-duration: var(--cem-mobile-bar-hide-duration, 700ms);
+		transition-delay: var(--cem-mobile-bar-hide-delay, 0ms);
+	}
+}

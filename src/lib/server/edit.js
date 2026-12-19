@@ -143,6 +143,10 @@ const THEME_NUMBER_KEYS = {
 	parallax_speed_3: [0, 0.95],
 	parallax_speed_4: [0, 0.95],
 	scrollbar_width_mobile: [0, 60],
+	mobile_bar_hide_duration: [0, 5000],
+	mobile_bar_show_duration: [0, 5000],
+	mobile_bar_hide_delay: [0, 2000],
+	mobile_bar_show_delay: [0, 2000],
 	rolly_ease: [0.02, 0.6],
 	rolly_mouse_multiplier: [0.2, 4],
 	rolly_touch_multiplier: [0.2, 4],
@@ -308,6 +312,14 @@ const THEME_ENUM_KEYS = {
 		'linear',
 		'cubic-bezier(0.16, 1, 0.3, 1)',
 		'cubic-bezier(0.33, 1, 0.68, 1)'
+	],
+	mobile_bar_easing: [
+		'ease',
+		'ease-in-out',
+		'linear',
+		'cubic-bezier(0.16, 1, 0.3, 1)',
+		'cubic-bezier(0.33, 1, 0.68, 1)',
+		'cubic-bezier(0.22, 1, 0.36, 1)'
 	]
 };
 
@@ -423,6 +435,11 @@ function sanitizeTheme(input) {
 			links_enabled: cleanBool(la.links_enabled, true),
 			links_amplitude_divisor: cleanNumber(la.links_amplitude_divisor, 1, 20, 2),
 			mobile_continuous: cleanBool(la.mobile_continuous, true),
+			mobile_auto_enabled: cleanBool(la.mobile_auto_enabled, true),
+			mobile_auto_mode: la.mobile_auto_mode === 'regular' ? 'regular' : 'irregular',
+			mobile_auto_interval: cleanNumber(la.mobile_auto_interval, 1, 300, 6),
+			mobile_auto_interval_min: cleanNumber(la.mobile_auto_interval_min, 1, 300, 3),
+			mobile_auto_interval_max: cleanNumber(la.mobile_auto_interval_max, 1, 300, 10),
 			dynamic: cleanString(la.dynamic, 60) || 'fluid',
 			colors_per_letter: Math.round(cleanNumber(la.colors_per_letter, 2, 12, 4)),
 			harmony: HARMONY_MODES.includes(la.harmony) ? la.harmony : 'analogous',

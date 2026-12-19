@@ -566,6 +566,11 @@
 		brand_info_gap: "Identité de l'atelier (sous le logo)",
 		brand_info_margin: "Identité de l'atelier (sous le logo)",
 		brand_info_padding: "Identité de l'atelier (sous le logo)",
+		mobile_bar_hide_duration: 'Barre mobile (logo + hamburger)',
+		mobile_bar_show_duration: 'Barre mobile (logo + hamburger)',
+		mobile_bar_hide_delay: 'Barre mobile (logo + hamburger)',
+		mobile_bar_show_delay: 'Barre mobile (logo + hamburger)',
+		mobile_bar_easing: 'Barre mobile (logo + hamburger)',
 		list_layout: 'Listes à puces',
 		list_columns: 'Listes à puces',
 		list_justify: 'Listes à puces',
@@ -899,7 +904,60 @@
 			help: '0 = automatique (20 px)'
 		},
 		{ key: 'brand_info_margin', label: 'Marges extérieures (margin)', kind: 'box', min: 0, max: 300, step: 2, unit: 'px' },
-		{ key: 'brand_info_padding', label: 'Marges intérieures (padding)', kind: 'box', min: 0, max: 400, step: 2, unit: 'px' }
+		{ key: 'brand_info_padding', label: 'Marges intérieures (padding)', kind: 'box', min: 0, max: 400, step: 2, unit: 'px' },
+		{
+			key: 'mobile_bar_hide_duration',
+			label: 'Barre mobile — durée de masquage (descente)',
+			kind: 'number',
+			min: 0,
+			max: 3000,
+			step: 10,
+			unit: 'ms',
+			default: 700
+		},
+		{
+			key: 'mobile_bar_show_duration',
+			label: 'Barre mobile — durée de réapparition (remontée)',
+			kind: 'number',
+			min: 0,
+			max: 3000,
+			step: 10,
+			unit: 'ms',
+			default: 600
+		},
+		{
+			key: 'mobile_bar_hide_delay',
+			label: 'Barre mobile — délai avant masquage',
+			kind: 'number',
+			min: 0,
+			max: 1000,
+			step: 10,
+			unit: 'ms',
+			default: 0
+		},
+		{
+			key: 'mobile_bar_show_delay',
+			label: 'Barre mobile — délai avant réapparition',
+			kind: 'number',
+			min: 0,
+			max: 1000,
+			step: 10,
+			unit: 'ms',
+			default: 0
+		},
+		{
+			key: 'mobile_bar_easing',
+			label: 'Barre mobile — courbe d’animation',
+			kind: 'choice',
+			options: [
+				['cubic-bezier(0.16, 1, 0.3, 1)', 'Fluide (expo)'],
+				['cubic-bezier(0.22, 1, 0.36, 1)', 'Douce'],
+				['cubic-bezier(0.33, 1, 0.68, 1)', 'Naturelle'],
+				['ease-in-out', 'Ease in-out'],
+				['ease', 'Ease'],
+				['linear', 'Linéaire']
+			]
+		}
 	];
 
 	const spacingFields = [
@@ -1197,6 +1255,62 @@
 		{ key: 'links_enabled', label: 'Animer tous les liens comme le logo', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
 		{ key: 'links_amplitude_divisor', label: 'Diviseur d’amplitude pour les liens', kind: 'number', min: 1, max: 10, step: 0.5, default: 2 },
 		{ key: 'mobile_continuous', label: 'Logo animé en continu sur mobile', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{
+			key: 'mobile_auto_enabled',
+			label: 'Lancement automatique sur mobile',
+			kind: 'choice',
+			options: [[true, 'Oui'], [false, 'Non']],
+			showIf: (t) => t.mobile_continuous === false
+		},
+		{
+			key: 'mobile_auto_mode',
+			label: 'Mode de lancement automatique mobile',
+			kind: 'choice',
+			options: [['regular', 'Régulier'], ['irregular', 'Irrégulier']],
+			showIf: (t) => t.mobile_continuous === false && t.mobile_auto_enabled !== false
+		},
+		{
+			key: 'mobile_auto_interval',
+			label: 'Intervalle régulier mobile',
+			kind: 'number',
+			min: 1,
+			max: 300,
+			step: 1,
+			unit: 's',
+			default: 6,
+			showIf: (t) =>
+				t.mobile_continuous === false &&
+				t.mobile_auto_enabled !== false &&
+				(t.mobile_auto_mode || 'irregular') !== 'irregular'
+		},
+		{
+			key: 'mobile_auto_interval_min',
+			label: 'Intervalle minimum mobile (irrégulier)',
+			kind: 'number',
+			min: 1,
+			max: 300,
+			step: 1,
+			unit: 's',
+			default: 3,
+			showIf: (t) =>
+				t.mobile_continuous === false &&
+				t.mobile_auto_enabled !== false &&
+				(t.mobile_auto_mode || 'irregular') === 'irregular'
+		},
+		{
+			key: 'mobile_auto_interval_max',
+			label: 'Intervalle maximum mobile (irrégulier)',
+			kind: 'number',
+			min: 1,
+			max: 300,
+			step: 1,
+			unit: 's',
+			default: 10,
+			showIf: (t) =>
+				t.mobile_continuous === false &&
+				t.mobile_auto_enabled !== false &&
+				(t.mobile_auto_mode || 'irregular') === 'irregular'
+		},
 		{ key: 'dynamic', label: 'Dynamique (durée, délai, stagger, easing)', kind: 'dynamic' },
 		{ key: 'colors_per_letter', label: 'Nombre de couleurs par lettre', kind: 'number', min: 2, max: 12, step: 1 },
 		{ key: 'harmony', label: 'Mode harmonique', kind: 'choice', options: HARMONY_OPTIONS },
@@ -1525,6 +1639,11 @@
 			links_enabled: 'Liens du site',
 			links_amplitude_divisor: 'Liens du site',
 			mobile_continuous: 'Mobile',
+			mobile_auto_enabled: 'Mobile',
+			mobile_auto_mode: 'Mobile',
+			mobile_auto_interval: 'Mobile',
+			mobile_auto_interval_min: 'Mobile',
+			mobile_auto_interval_max: 'Mobile',
 			dynamic: 'Dynamique',
 			colors_per_letter: 'Couleurs & harmonie',
 			harmony: 'Couleurs & harmonie',
@@ -2491,7 +2610,9 @@
 							ci-dessous. Les boutons (ex. « Réserver ») n'ont jamais d'animation de texte : leur fond
 							prend uniquement une couleur aléatoire selon cette même harmonie, différente à chaque survol.
 							Sur mobile, le logo (et le petit logo de la barre supérieure) peut être animé en continu
-							grâce à l'option « Logo animé en continu sur mobile ».
+							grâce à l'option « Logo animé en continu sur mobile ». Si l'animation continue est désactivée,
+							le mobile utilise son propre lancement automatique avec ses intervalles dédiés (régulier ou
+							irrégulier), indépendants de ceux du desktop.
 						</p>
 						{@render renderSectionFields('logo_animation', logoAnim, logoAnimationFields)}
 					{:else if animSection === 'halo'}

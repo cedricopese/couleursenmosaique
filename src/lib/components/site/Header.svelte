@@ -252,16 +252,38 @@
 		if (editor.active && !editor.settingsOpen) return;
 		if (mobileContinuousActive) return;
 		const config = currentTheme?.logo_animation || {};
-		if (!config.auto_enabled) return;
-		let seconds = Number(config.auto_interval) || 6;
-		if (config.auto_mode === 'irregular') {
-			const min = Math.max(1, Number(config.auto_interval_min) || 3);
-			const max = Math.max(min, Number(config.auto_interval_max) || 10);
+		const mobile = Boolean(isMobileViewport);
+		// Sur mobile : lancement automatique et intervalles dédiés (mobile_auto_*) ;
+		// sur desktop : réglages auto_* habituels.
+		const enabled = mobile ? config.mobile_auto_enabled !== false : Boolean(config.auto_enabled);
+		if (!enabled) return;
+		const mode = mobile
+			? config.mobile_auto_mode === 'regular'
+				? 'regular'
+				: 'irregular'
+			: config.auto_mode === 'irregular'
+				? 'irregular'
+				: 'regular';
+		let seconds = mobile
+			? Number(config.mobile_auto_interval) || 6
+			: Number(config.auto_interval) || 6;
+		if (mode === 'irregular') {
+			const rawMin = mobile
+				? Number(config.mobile_auto_interval_min) || 3
+				: Number(config.auto_interval_min) || 3;
+			const rawMax = mobile
+				? Number(config.mobile_auto_interval_max) || 10
+				: Number(config.auto_interval_max) || 10;
+			const min = Math.max(1, rawMin);
+			const max = Math.max(min, rawMax);
 			seconds = min + Math.random() * (max - min);
 		}
 		autoTimer = setTimeout(() => {
 			if (!destroyed && !hoverActive && !(editor.active && !editor.settingsOpen)) {
 				runLetterAnimationOn(logoEl, { infinite: false, cycles: 2 });
+				if (mobile && barLogoEl) {
+					runLetterAnimationOn(barLogoEl, { infinite: false, cycles: 2 });
+				}
 			}
 			scheduleAuto();
 		}, Math.max(1000, seconds * 1000));
@@ -539,6 +561,11 @@
 			config.hover_enabled !== false,
 			config.links_enabled !== false,
 			config.links_amplitude_divisor,
+			config.mobile_auto_enabled !== false,
+			config.mobile_auto_mode || '',
+			config.mobile_auto_interval,
+			config.mobile_auto_interval_min,
+			config.mobile_auto_interval_max,
 			config.dynamic || '',
 			config.colors_per_letter,
 			config.harmony,
@@ -644,7 +671,12 @@
 	}
 </script>
 
-<div class="cem-mobile-bar" class:is-bar-hidden={mobileBarHidden} data-no-link-fx>
+<div
+	class="cem-mobile-bar"
+	class:is-bar-hidden={mobileBarHidden}
+	class:is-menu-open={mobileHeaderOpen}
+	data-no-link-fx
+>
 	<a class="cem-mobile-bar-logo" href="/" aria-label={`${logoLines[0]} ${logoLines[1]} — Accueil`}>
 		<span class="cem-logo-text cem-mobile-logo-text" bind:this={barLogoEl} aria-hidden="true">
 			{#each logoLinesTokens as line, lineIndex}
