@@ -107,9 +107,17 @@
 
 {#if browser}
 	<div class="background-objects" aria-hidden="true">
-		<div id="object-1" class="objects" bind:this={object1}></div>
-		<div id="object-2" class="objects" bind:this={object2}></div>
-		<div id="object-3" class="objects" bind:this={object3}></div>
-		<div id="object-4" class="objects" bind:this={object4}></div>
+		<div id="object-1" class="objects" bind:this={object1}>
+			<span class="object-shape"></span>
+		</div>
+		<div id="object-2" class="objects" bind:this={object2}>
+			<span class="object-shape"></span>
+		</div>
+		<div id="object-3" class="objects" bind:this={object3}>
+			<span class="object-shape"></span>
+		</div>
+		<div id="object-4" class="objects" bind:this={object4}>
+			<span class="object-shape"></span>
+		</div>
 	</div>
 {/if}

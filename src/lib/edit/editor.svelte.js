@@ -220,7 +220,7 @@ function numberOr(value, fallback) {
  * Calcule le planning complet de l'animation d'entrée de page :
  * header (lent, séquentiel) → contenu (séquentiel) → objets de fond.
  */
-export function computePageEntrySchedule(theme = {}) {
+export function computePageEntrySchedule(theme = {}, { navigation = false } = {}) {
 	const pa = theme.page_animation || {};
 	if (pa.enabled === false) return null;
 	const dynamic = resolveDynamic(theme, pa.dynamic);
@@ -231,9 +231,15 @@ export function computePageEntrySchedule(theme = {}) {
 		headerCount = document.querySelectorAll(HEADER_INTRO_SCOPED_SELECTOR).length;
 	}
 	if (!headerCount) headerCount = 8;
-	const contentDelay = headerDuration + Math.max(0, headerCount - 1) * headerStagger + dynamic.delay / 1000;
-	const backgroundDelay =
-		contentDelay + Math.max(0, numberOr(pa.background_delay, 180) / 1000);
+	// Première visite : le contenu attend la fin de l'animation du header.
+	// Navigation interne : header et objets de fond ne sont pas rejoués, le
+	// contenu démarre donc directement avec le délai de sa dynamique.
+	const contentDelay = navigation
+		? dynamic.delay / 1000
+		: headerDuration + Math.max(0, headerCount - 1) * headerStagger + dynamic.delay / 1000;
+	const backgroundDelay = navigation
+		? contentDelay
+		: contentDelay + Math.max(0, numberOr(pa.background_delay, 180) / 1000);
 	const backgroundStagger = Math.max(0, numberOr(pa.background_stagger, 90) / 1000);
 	return {
 		dynamic,
@@ -242,7 +248,8 @@ export function computePageEntrySchedule(theme = {}) {
 		headerCount,
 		contentDelay,
 		backgroundDelay,
-		backgroundStagger
+		backgroundStagger,
+		navigation
 	};
 }
 

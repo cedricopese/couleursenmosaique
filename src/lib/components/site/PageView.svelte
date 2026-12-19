@@ -97,16 +97,23 @@
 
 	onMount(() => {
 		if (!browser) return;
+		const html = document.documentElement;
+		// Première visite complète du site ou navigation interne (SvelteKit) :
+		// le layout, le header et les objets de fond persistent, seul le contenu
+		// de la nouvelle page est monté et animé.
+		const isInitialLoad = html.dataset.cemBooted !== '1';
+		html.dataset.cemBooted = '1';
+
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (reduce || editor.active) {
-			clearIntroPending();
+			if (isInitialLoad) clearIntroPending();
 			return;
 		}
 
 		const theme = pageState.data?.site?.theme || {};
-		const schedule = computePageEntrySchedule(theme);
+		const schedule = computePageEntrySchedule(theme, { navigation: !isInitialLoad });
 		if (!schedule) {
-			clearIntroPending();
+			if (isInitialLoad) clearIntroPending();
 			return;
 		}
 
@@ -142,29 +149,35 @@
 			});
 		}
 
-		// Laisse le temps aux objets de fond et à l'en-tête (frères dans le layout)
-		// d'appliquer leur état initial, puis retire le masque anti-flash et déclenche
-		// la séquence des objets de fond, presque simultanée avec le contenu.
 		enterFrame = requestAnimationFrame(() => {
-			window.dispatchEvent(
-				new CustomEvent('cem:page-enter', {
-					detail: { schedule }
-				})
-			);
-			if (items.length) {
-				const html = document.documentElement;
-				if (html._cemIntroOwner === introOwner) {
-					html.classList.remove('cem-intro-pending');
+			if (isInitialLoad) {
+				// Première visite : laisse le temps aux objets de fond et à l'en-tête
+				// d'appliquer leur état initial, retire le masque anti-flash et déclenche
+				// la séquence des objets de fond, presque simultanée avec le contenu.
+				window.dispatchEvent(
+					new CustomEvent('cem:page-enter', {
+						detail: { schedule }
+					})
+				);
+				if (items.length) {
+					const root = document.documentElement;
+					if (root._cemIntroOwner === introOwner) {
+						root.classList.remove('cem-intro-pending');
+					}
+				} else {
+					const totalMs =
+						(schedule.backgroundDelay +
+							schedule.dynamic.duration / 1000 +
+							schedule.backgroundStagger * 4) *
+							1000 +
+						120;
+					finishTimer = setTimeout(finishIntro, totalMs);
 				}
-			} else {
-				const totalMs =
-					(schedule.backgroundDelay +
-						schedule.dynamic.duration / 1000 +
-						schedule.backgroundStagger * 4) *
-						1000 +
-					120;
-				finishTimer = setTimeout(finishIntro, totalMs);
+				return;
 			}
+			// Navigation interne : ni header ni objets de fond rejoués ; si la page
+			// n'a aucun élément animable, on rend la main immédiatement.
+			if (!items.length) finishIntro();
 		});
 	});
 

@@ -477,44 +477,67 @@ html.rolly-active .background-objects {
 	z-index: 0;
 }
 
+/* L'axe vertical est porté par le conteneur .objects (translation GSAP y
+   uniquement) ; l'orientation décorative est portée par .object-shape. Sans
+   cette séparation, la rotation CSS s'applique après le translate et fait
+   dériver les objets en diagonale pendant le parallaxe. */
 .background-objects .objects {
 	position: absolute;
+	background-image: none !important;
 	background-repeat: no-repeat;
 	background-size: contain;
+	rotate: none !important;
 	will-change: transform;
+}
+.background-objects .object-shape {
+	position: absolute;
+	inset: 0;
+	display: block;
+	background-repeat: no-repeat;
+	background-size: contain;
+	background-position: center;
+	pointer-events: none;
+}
+.background-objects #object-1 .object-shape {
+	background-image: url('/images/couleurs_mosaique_objets_1.png');
+	rotate: -25deg;
+}
+.background-objects #object-2 .object-shape {
+	background-image: url('/images/couleurs_mosaique_objets_2_croix_1.png');
+	rotate: 15deg;
+}
+.background-objects #object-3 .object-shape {
+	background-image: url('/images/couleurs_mosaique_objets_3_lezard.png');
+	rotate: -60deg;
+}
+.background-objects #object-4 .object-shape {
+	background-image: url('/images/couleurs_mosaique_objets_4_marie.png');
+	rotate: -25deg;
 }
 
 .background-objects #object-1 {
-	background-image: url('/images/couleurs_mosaique_objets_1.png');
 	height: 300px;
 	aspect-ratio: 7.53 / 6.68;
 	top: 1000px;
 	left: 150px;
-	rotate: -25deg;
 }
 .background-objects #object-2 {
-	background-image: url('/images/couleurs_mosaique_objets_2_croix_1.png');
 	height: 500px;
 	aspect-ratio: 7.53 / 6.68;
 	top: 350px;
 	right: -200px;
-	rotate: 15deg;
 }
 .background-objects #object-3 {
-	background-image: url('/images/couleurs_mosaique_objets_3_lezard.png');
 	height: 500px;
 	aspect-ratio: 13.55 / 11.22;
 	top: 2500px;
 	left: -200px;
-	rotate: -60deg;
 }
 .background-objects #object-4 {
-	background-image: url('/images/couleurs_mosaique_objets_4_marie.png');
 	height: 600px;
 	aspect-ratio: 9.99 / 12.53;
 	top: 2000px;
 	right: -150px;
-	rotate: -25deg;
 }
 
 @media only screen and (min-width: 1400px) and (min-height: 900px) {

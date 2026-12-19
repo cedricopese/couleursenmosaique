@@ -1,7 +1,6 @@
 <script>
 	import { onMount, onDestroy } from 'svelte';
 	import { browser } from '$app/environment';
-	import { page as pageState } from '$app/state';
 	import gsap from 'gsap';
 	import { onRollyChange } from '$lib/scroll/rolly-store.js';
 	import {
@@ -19,7 +18,6 @@
 	let headerEl = $state(null);
 	let logoEl = $state(null);
 	let headerTween = null;
-	let lastPathname = null;
 	const currentSite = $derived(editor.active && editor.site ? editor.site : site);
 	const currentTheme = $derived((editor.active && editor.site?.theme) || site?.theme || {});
 	const identity = $derived(currentSite.identity || {});
@@ -267,7 +265,6 @@
 	}
 
 	onMount(() => {
-		lastPathname = pageState.url.pathname;
 		const unsub = onRollyChange((state) => updateHeaderOffset(state));
 		const onResize = () => updateHeaderOffset(null);
 		window.addEventListener('resize', onResize);
@@ -281,20 +278,6 @@
 			unsub?.();
 			window.removeEventListener('resize', onResize);
 		};
-	});
-
-	$effect(() => {
-		if (!browser) return;
-		const pathname = pageState.url.pathname;
-		if (lastPathname === null) {
-			lastPathname = pathname;
-			return;
-		}
-		if (lastPathname === pathname) return;
-		lastPathname = pathname;
-		// Rejoue l'entrée de l'en-tête lors d'une navigation interne,
-		// en harmonie avec l'animation du contenu de la nouvelle page.
-		requestAnimationFrame(() => playHeaderIntro());
 	});
 
 	$effect(() => {

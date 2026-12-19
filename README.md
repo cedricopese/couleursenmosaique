@@ -100,7 +100,7 @@ Toutes les couleurs du site (fond, textes, en-tête, menu, boutons, champs, scro
 
 ### Animation d'entrée de page
 
-Séquence complète : l'en-tête apparaît lentement élément par élément, puis tous les éléments du contenu se dévoilent séquentiellement, pendant que les objets mosaïques du fond arrivent presque simultanément avec le contenu (léger délai configurable). Un masque anti-flash et la désactivation des transitions CSS pendant l'entrée évitent tout clignotement. La séquence est rejouée lors des navigations internes et entièrement désactivée avec `prefers-reduced-motion: reduce`.
+Séquence complète à la première visite : l'en-tête apparaît lentement élément par élément, puis tous les éléments du contenu se dévoilent séquentiellement, pendant que les objets mosaïques du fond arrivent presque simultanément avec le contenu (léger délai configurable). Un masque anti-flash et la désactivation des transitions CSS pendant l'entrée évitent tout clignotement. Lors des navigations internes, SvelteKit ne recharge pas la vue : le layout, l'en-tête et les objets de fond persistent sans rejouer leur animation, et seul le contenu de la nouvelle page est monté et animé. L'ensemble est entièrement désactivé avec `prefers-reduced-motion: reduce`.
 
 ### Animation du logo
 
@@ -141,7 +141,7 @@ Les polices choisies (Google Fonts, Fontshare, polices système) sont téléchar
 
 - Le scroll du site est géré par **Rolly.js** en mode virtuel (`src/lib/actions/rolly.js`, `src/lib/scroll/rolly-store.js`).
 - **Aucun décalage de contenu** : la largeur de la barre de défilement native est mesurée avant l'activation de Rolly puis réservée à droite de la scène virtuelle et des objets de fond. La barre Rolly (carrée, paramétrable, qui s'élargit au survol) reste cliquable au bord de la fenêtre, dans cette même largeur.
-- Les quatre objets de mosaïque en fond (`BackgroundObjects.svelte`) sont animés avec **GSAP** en fonction de la position de scroll Rolly ; chacun a une vitesse de parallaxe propre.
+- Les quatre objets de mosaïque en fond (`BackgroundObjects.svelte`) sont animés avec **GSAP** en fonction de la position de scroll Rolly ; chacun a une vitesse de parallaxe propre, strictement sur l'axe vertical (translation Y uniquement). Leur orientation décorative est portée par un élément enfant distinct afin que la rotation CSS ne transforme jamais la translation verticale en déplacement diagonal.
 - GSAP gère l'animation d'entrée complète (en-tête, contenu, objets de fond), les révélations et l'animation des lettres du logo.
 - `prefers-reduced-motion` est respecté (scroll natif, animations désactivées).
 - Le rendu reprend les CSS historiques du site (`src/lib/styles/legacy.css`) pour conserver l'apparence d'origine, complétées par les composants Tailwind pour l'admin et l'éditeur.
