@@ -27,6 +27,7 @@
 	$effect(() => {
 		if (!browser) return;
 		document.documentElement.classList.toggle('cem-editing', editor.active);
+		document.documentElement.classList.toggle('cem-settings-open', Boolean(editor.active && editor.settingsOpen));
 	});
 
 	$effect(() => {
@@ -90,16 +91,16 @@
 	}
 
 	onDestroy(() => {
-		if (browser) document.documentElement.classList.remove('cem-editing');
+		if (browser) {
+			document.documentElement.classList.remove('cem-editing', 'cem-settings-open', 'cem-panel-dragging');
+			document.body?.style.removeProperty('--cem-panel-offset');
+		}
 	});
 </script>
 
 {#if user}
 	{#if !editor.active}
-		<div
-			class="fixed bottom-3 left-3 z-[9998] flex flex-wrap gap-2 font-[Poppins,sans-serif] text-xs"
-			data-mosa-chrome
-		>
+		<div class="cem-admin-launcher" data-mosa-chrome>
 			<button
 				type="button"
 				class="rounded-full border-0 bg-gray-900 px-3.5 py-2 text-xs font-medium text-white shadow-lg transition hover:bg-blue-600 disabled:opacity-60"

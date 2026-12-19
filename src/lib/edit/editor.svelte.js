@@ -132,6 +132,34 @@ const ALL_THEME_VARS = [
 	'--cem-button-border-width',
 	'--cem-button-transition',
 	'--cem-button-transition-easing',
+	'--cem-header-justify',
+	'--cem-header-align',
+	'--cem-header-align-grid',
+	'--cem-header-text-align',
+	'--cem-header-text-align-mobile',
+	'--cem-header-gap',
+	'--cem-menu-display',
+	'--cem-menu-direction',
+	'--cem-menu-wrap',
+	'--cem-menu-columns',
+	'--cem-menu-justify',
+	'--cem-list-display',
+	'--cem-list-direction',
+	'--cem-list-wrap',
+	'--cem-list-columns',
+	'--cem-list-justify',
+	'--cem-list-align',
+	'--cem-buttons-justify',
+	'--cem-buttons-align',
+	'--cem-gallery-display',
+	'--cem-gallery-direction',
+	'--cem-gallery-wrap',
+	'--cem-gallery-columns',
+	'--cem-gallery-item-flex',
+	'--cem-gallery-item-width',
+	'--cem-gallery-gap',
+	'--cem-gallery-justify',
+	'--cem-gallery-align',
 	...ELEMENT_STATE_TYPES.flatMap((type) => [
 		`--cem-anim-${type}-duration`,
 		`--cem-anim-${type}-delay`,
@@ -317,6 +345,109 @@ export function buildThemeVars(theme = {}) {
 	set('--cem-menu-text-align', textAlignValue(theme.menu_align, 'left'));
 	set('--cem-menu-align-mobile', alignValue(theme.menu_align_mobile, 'center'));
 	set('--cem-menu-text-align-mobile', textAlignValue(theme.menu_align_mobile, 'center'));
+
+	// Répartition et justification de l'en-tête
+	if (theme.header_justify && theme.header_justify !== 'auto') {
+		set('--cem-header-justify', theme.header_justify);
+	}
+	if (theme.header_align && theme.header_align !== 'auto') {
+		set('--cem-header-align', theme.header_align);
+		set(
+			'--cem-header-align-grid',
+			theme.header_align === 'flex-start'
+				? 'start'
+				: theme.header_align === 'flex-end'
+					? 'end'
+					: theme.header_align
+		);
+	}
+	if (['left', 'center', 'right'].includes(theme.header_text_align)) {
+		set('--cem-header-text-align', theme.header_text_align);
+		set('--cem-header-text-align-mobile', theme.header_text_align);
+	}
+	const headerGap = Number(theme.header_gap);
+	if (Number.isFinite(headerGap) && headerGap > 0) set('--cem-header-gap', `${headerGap}px`);
+
+	// Disposition et répartition du menu (liste verticale, liste horizontale ou grille)
+	const menuLayout =
+		theme.menu_layout === 'row' || theme.menu_layout === 'grid' ? theme.menu_layout : 'list';
+	if (menuLayout === 'grid') {
+		set('--cem-menu-display', 'grid');
+		set('--cem-menu-direction', 'row');
+		set('--cem-menu-wrap', 'wrap');
+	} else if (menuLayout === 'row') {
+		set('--cem-menu-display', 'flex');
+		set('--cem-menu-direction', 'row');
+		set('--cem-menu-wrap', 'wrap');
+	} else {
+		set('--cem-menu-display', 'flex');
+		set('--cem-menu-direction', 'column');
+		set('--cem-menu-wrap', 'wrap');
+	}
+	const menuColumns = Math.max(1, Math.min(6, Math.round(Number(theme.menu_columns) || 2)));
+	set('--cem-menu-columns', menuColumns);
+	if (theme.menu_justify && theme.menu_justify !== 'auto') {
+		set('--cem-menu-justify', theme.menu_justify);
+	}
+
+	// Listes à puces / blocs liste
+	const listLayout = ['row', 'grid'].includes(theme.list_layout) ? theme.list_layout : 'list';
+	if (listLayout === 'grid') {
+		set('--cem-list-display', 'grid');
+		set('--cem-list-direction', 'row');
+		set('--cem-list-wrap', 'wrap');
+	} else if (listLayout === 'row') {
+		set('--cem-list-display', 'flex');
+		set('--cem-list-direction', 'row');
+		set('--cem-list-wrap', 'wrap');
+	} else {
+		set('--cem-list-display', 'flex');
+		set('--cem-list-direction', 'column');
+		set('--cem-list-wrap', 'nowrap');
+	}
+	set('--cem-list-columns', Math.max(1, Math.min(6, Math.round(Number(theme.list_columns) || 2))));
+	if (theme.list_justify && theme.list_justify !== 'auto') set('--cem-list-justify', theme.list_justify);
+	if (theme.list_align && theme.list_align !== 'auto') set('--cem-list-align', theme.list_align);
+	if (theme.buttons_justify && theme.buttons_justify !== 'auto') {
+		set('--cem-buttons-justify', theme.buttons_justify);
+	}
+	if (theme.buttons_align && theme.buttons_align !== 'auto') {
+		set('--cem-buttons-align', theme.buttons_align);
+	}
+
+	// Galeries d'images
+	const galleryLayout =
+		theme.gallery_layout === 'grid' || theme.gallery_layout === 'list'
+			? theme.gallery_layout
+			: 'row';
+	if (galleryLayout === 'grid') {
+		set('--cem-gallery-display', 'grid');
+		set('--cem-gallery-direction', 'row');
+		set('--cem-gallery-wrap', 'wrap');
+		set('--cem-gallery-item-flex', '0 0 auto');
+		set('--cem-gallery-item-width', '100%');
+	} else if (galleryLayout === 'list') {
+		set('--cem-gallery-display', 'flex');
+		set('--cem-gallery-direction', 'column');
+		set('--cem-gallery-wrap', 'nowrap');
+		set('--cem-gallery-item-flex', '0 0 auto');
+		set('--cem-gallery-item-width', '100%');
+	} else {
+		set('--cem-gallery-display', 'flex');
+		set('--cem-gallery-direction', 'row');
+		set('--cem-gallery-wrap', 'nowrap');
+		set('--cem-gallery-item-flex', '1 1 0');
+		set('--cem-gallery-item-width', 'auto');
+	}
+	set('--cem-gallery-columns', Math.max(1, Math.min(6, Math.round(Number(theme.gallery_columns) || 2))));
+	if (theme.gallery_justify && theme.gallery_justify !== 'auto') {
+		set('--cem-gallery-justify', theme.gallery_justify);
+	}
+	if (theme.gallery_align && theme.gallery_align !== 'auto') {
+		set('--cem-gallery-align', theme.gallery_align);
+	}
+	const galleryGap = Number(theme.gallery_gap);
+	if (Number.isFinite(galleryGap) && galleryGap > 0) set('--cem-gallery-gap', `${galleryGap}px`);
 
 	const opacity = Number(theme.objects_opacity);
 	if (Number.isFinite(opacity)) set('--cem-objects-opacity', Math.max(0, Math.min(1, opacity)));

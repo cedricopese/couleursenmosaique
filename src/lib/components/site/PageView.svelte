@@ -95,6 +95,76 @@
 		}
 	}
 
+	function collectContentItems(main) {
+		if (!main) return [];
+		// Les champs de formulaire (p / blocs boutons du formulaire) sont inclus
+		// dans le flux et animés un par un, rapidement, dans l'ordre du DOM.
+		const selector =
+			'h1, h2, h3, h4, p, figure.wp-block-image, .wp-block-gallery, ul.wp-block-list, ol.wp-block-list, .wp-block-buttons';
+		return Array.from(main.querySelectorAll(selector)).filter((el) => {
+			if (el.closest('.cem-edit-controls, .cem-block-tools, .cem-editor-toolbar')) return false;
+			if (el.matches('p') && el.closest('.wp-block-button')) return false;
+			if (el.matches('figure.wp-block-image') && el.closest('.wp-block-gallery')) return false;
+			if (el.matches('.wp-block-gallery') && el.closest('figure.wp-block-image')) return false;
+			if (el.matches('p') && el.closest('.wpcf7-response-output')) return false;
+			return true;
+		});
+	}
+
+	function animateContentItems(items, schedule) {
+		// Les transitions CSS de survol sont neutralisées pendant l'entrée GSAP
+		// pour que `gsap.set(opacity: 0)` soit immédiat (pas de fondu parasite).
+		beginIntroRunning();
+		gsap.killTweensOf(items);
+		gsap.set(items, { y: 26, opacity: 0 });
+		const baseDuration = Math.max(0.05, schedule.dynamic.duration / 1000);
+		const baseStagger = Math.max(0, schedule.dynamic.stagger / 1000);
+		// Formulaires : affichage rapide champ par champ (décalage court).
+		const formDuration = Math.max(0.18, Math.min(baseDuration, 0.42));
+		const formStagger = Math.max(0.025, Math.min(baseStagger || 0.06, 0.06));
+		const timeline = gsap.timeline({
+			delay: schedule.contentDelay,
+			onComplete: finishIntro
+		});
+		let position = 0;
+		for (const el of items) {
+			const isFormField = Boolean(el.closest('.wpcf7-form'));
+			timeline.to(
+				el,
+				{
+					y: 0,
+					opacity: 1,
+					duration: isFormField ? formDuration : baseDuration,
+					ease: schedule.dynamic.gsapEase,
+					clearProps: 'transform,opacity'
+				},
+				position
+			);
+			position += isFormField ? formStagger : baseStagger;
+		}
+		introTween = timeline;
+	}
+
+	// Rejoue l'animation d'entrée complète (header + contenu + objets) pour
+	// l'aperçu en direct pendant l'édition des paramètres d'animation.
+	function replayEntryPreview() {
+		if (!browser || !editor.active || !editor.settingsOpen) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		introTween?.kill();
+		introTween = null;
+		const theme = editor.site?.theme || {};
+		const previewSchedule = computePageEntrySchedule(theme, { navigation: false });
+		const main = document.querySelector('.cem-site main');
+		const items = collectContentItems(main);
+		if (!previewSchedule) {
+			gsap.killTweensOf(items);
+			if (items.length) gsap.set(items, { clearProps: 'transform,opacity' });
+			finishIntro();
+			return;
+		}
+		if (items.length) animateContentItems(items, previewSchedule);
+	}
+
 	onMount(() => {
 		if (!browser) return;
 		const html = document.documentElement;
@@ -103,6 +173,7 @@
 		// de la nouvelle page est monté et animé.
 		const isInitialLoad = html.dataset.cemBooted !== '1';
 		html.dataset.cemBooted = '1';
+		window.addEventListener('cem:preview-page-entry', replayEntryPreview);
 
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (reduce || editor.active) {
@@ -118,35 +189,10 @@
 		}
 
 		const main = document.querySelector('.cem-site main');
-		const selector =
-			'h1, h2, h3, h4, p, figure.wp-block-image, .wp-block-gallery, ul.wp-block-list, ol.wp-block-list, .wp-block-buttons, .wp-block-contact-form-7-contact-form-selector';
-		const items = main
-			? Array.from(main.querySelectorAll(selector)).filter((el) => {
-					if (el.closest('.cem-edit-controls, .cem-block-tools, .cem-editor-toolbar')) return false;
-					if (el.closest('.wp-block-contact-form-7-contact-form-selector')) return false;
-					if (el.matches('p') && el.closest('.wp-block-button')) return false;
-					if (el.matches('figure.wp-block-image') && el.closest('.wp-block-gallery')) return false;
-					if (el.matches('.wp-block-gallery') && el.closest('figure.wp-block-image')) return false;
-					return true;
-				})
-			: [];
+		const items = collectContentItems(main);
 
 		if (items.length) {
-			// Les transitions CSS de survol sont neutralisées pendant l'entrée GSAP
-			// pour que `gsap.set(opacity: 0)` soit immédiat (pas de fondu parasite).
-			beginIntroRunning();
-			gsap.killTweensOf(items);
-			gsap.set(items, { y: 26, opacity: 0 });
-			introTween = gsap.to(items, {
-				y: 0,
-				opacity: 1,
-				duration: Math.max(0.05, schedule.dynamic.duration / 1000),
-				stagger: Math.max(0, schedule.dynamic.stagger / 1000),
-				delay: schedule.contentDelay,
-				ease: schedule.dynamic.gsapEase,
-				clearProps: 'transform,opacity',
-				onComplete: finishIntro
-			});
+			animateContentItems(items, schedule);
 		}
 
 		enterFrame = requestAnimationFrame(() => {
@@ -185,6 +231,7 @@
 		if (browser) {
 			cancelAnimationFrame(enterFrame);
 			clearTimeout(finishTimer);
+			window.removeEventListener('cem:preview-page-entry', replayEntryPreview);
 		}
 		introTween?.kill();
 		finishIntro();

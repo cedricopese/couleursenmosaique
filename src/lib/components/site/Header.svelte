@@ -20,6 +20,7 @@
 	let headerTween = null;
 	const currentSite = $derived(editor.active && editor.site ? editor.site : site);
 	const currentTheme = $derived((editor.active && editor.site?.theme) || site?.theme || {});
+	const editable = $derived(Boolean(editor.active && !editor.settingsOpen));
 	const identity = $derived(currentSite.identity || {});
 	const navigation = $derived(currentSite.navigation || []);
 
@@ -71,6 +72,7 @@
 	let autoTimer = null;
 	let hoverActive = false;
 	let destroyed = false;
+	let lastLogoSignature = null;
 
 	function clamp01(value, min = 0, max = 1) {
 		return Math.max(min, Math.min(max, value));
@@ -129,7 +131,8 @@
 	}
 
 	function runLetterAnimation({ infinite = false, cycles = 2 } = {}) {
-		if (!browser || destroyed || editor.active || !logoEl) return;
+		if (!browser || destroyed || !logoEl) return;
+		if (editor.active && !editor.settingsOpen) return;
 		const config = currentTheme?.logo_animation || {};
 		const dynamic = resolveDynamic(currentTheme, config.dynamic);
 		const duration = Math.max(0.05, dynamic.duration / 1000);
@@ -191,7 +194,8 @@
 
 	function scheduleAuto() {
 		clearAutoTimer();
-		if (!browser || destroyed || editor.active) return;
+		if (!browser || destroyed) return;
+		if (editor.active && !editor.settingsOpen) return;
 		const config = currentTheme?.logo_animation || {};
 		if (!config.auto_enabled) return;
 		let seconds = Number(config.auto_interval) || 6;
@@ -201,13 +205,15 @@
 			seconds = min + Math.random() * (max - min);
 		}
 		autoTimer = setTimeout(() => {
-			if (!destroyed && !hoverActive && !editor.active) runLetterAnimation({ infinite: false, cycles: 2 });
+			if (!destroyed && !hoverActive && !(editor.active && !editor.settingsOpen)) {
+				runLetterAnimation({ infinite: false, cycles: 2 });
+			}
 			scheduleAuto();
 		}, Math.max(1000, seconds * 1000));
 	}
 
 	function onLogoEnter() {
-		if (editor.active) return;
+		if (editor.active && !editor.settingsOpen) return;
 		const config = currentTheme?.logo_animation || {};
 		if (config.hover_enabled === false) return;
 		hoverActive = true;
@@ -232,8 +238,9 @@
 		}
 	}
 
-	function playHeaderIntro() {
-		if (!browser || !headerEl || editor.active) return;
+	function playHeaderIntro(force = false) {
+		if (!browser || !headerEl) return;
+		if (editor.active && !force) return;
 		headerTween?.kill();
 		headerTween = null;
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -268,6 +275,10 @@
 		const unsub = onRollyChange((state) => updateHeaderOffset(state));
 		const onResize = () => updateHeaderOffset(null);
 		window.addEventListener('resize', onResize);
+		const onPreviewEntry = () => {
+			if (editor.active && editor.settingsOpen) playHeaderIntro(true);
+		};
+		window.addEventListener('cem:preview-page-entry', onPreviewEntry);
 
 		playHeaderIntro();
 		scheduleAuto();
@@ -277,27 +288,54 @@
 			headerTween = null;
 			unsub?.();
 			window.removeEventListener('resize', onResize);
+			window.removeEventListener('cem:preview-page-entry', onPreviewEntry);
 		};
 	});
 
 	$effect(() => {
 		if (!browser) return;
-		// Relance la planification automatique lorsque la configuration change.
+		// Toute modification des paramètres d'animation du logo (ou l'ouverture
+		// du panneau de réglages) est reflétée immédiatement, y compris en édition.
 		const config = currentTheme?.logo_animation || {};
-		void [
+		const dynamic = resolveDynamic(currentTheme || {}, config.dynamic);
+		const signature = JSON.stringify([
+			config.hover_enabled !== false,
+			config.dynamic || '',
+			config.colors_per_letter,
+			config.harmony,
+			config.rotation_amplitude,
+			config.vertical_amplitude,
+			config.base_color,
 			config.auto_enabled,
 			config.auto_mode,
 			config.auto_interval,
 			config.auto_interval_min,
 			config.auto_interval_max,
-			editor.active
-		];
-		if (editor.active) {
+			dynamic.duration,
+			dynamic.delay,
+			dynamic.stagger,
+			dynamic.easing
+		]);
+		const configChanged = lastLogoSignature !== null && signature !== lastLogoSignature;
+		lastLogoSignature = signature;
+		if (editor.active && !editor.settingsOpen) {
 			clearAutoTimer();
+			hoverActive = false;
 			killLetterTimelines(true);
-		} else {
-			scheduleAuto();
+			return;
 		}
+		if (config.hover_enabled === false) {
+			hoverActive = false;
+			killLetterTimelines(true);
+		} else if (hoverActive) {
+			// Paramètres modifiés pendant un survol : aperçu mis à jour aussitôt.
+			runLetterAnimation({ infinite: true });
+		} else if (configChanged && editor.active && editor.settingsOpen) {
+			// Modification en direct dans le panneau : un cycle d'aperçu est joué
+			// immédiatement, sans attendre un nouveau survol.
+			runLetterAnimation({ infinite: false, cycles: 1 });
+		}
+		scheduleAuto();
 	});
 
 	onDestroy(() => {
@@ -317,10 +355,15 @@
 	}
 </script>
 
-<header bind:this={headerEl}>
+<header
+	bind:this={headerEl}
+	data-header-layout={currentTheme.header_layout || 'grid'}
+	data-header-justify={currentTheme.header_justify || 'auto'}
+	data-header-editable={editable ? 'true' : 'false'}
+>
 	<div class="site-branding">
 		<div class="site-logo">
-			{#if editor.active}
+			{#if editable}
 				<EditableText
 					as="span"
 					value={identity.logo_line1}
@@ -362,7 +405,7 @@
 		<div class="site-infos">
 			<p class="site-description">
 				<span>
-					{#if editor.active}
+					{#if editable}
 						<EditableText
 							as="span"
 							value={identity.tagline}
@@ -374,7 +417,7 @@
 					{/if}
 				</span>
 				<span class="site-author">
-					{#if editor.active}
+					{#if editable}
 						<EditableText
 							as="span"
 							value={identity.author_prefix}
@@ -386,7 +429,7 @@
 					{/if}
 					{' '}
 					<a href={identity.author_href || '/florence-sagnard'}>
-						{#if editor.active}
+						{#if editable}
 							<EditableText
 								as="span"
 								value={identity.author_name}
@@ -400,7 +443,7 @@
 				</span>
 			</p>
 			<p class="site-address">
-				{#if editor.active}
+				{#if editable}
 					<EditableText
 						as="span"
 						value={identity.address_line1}
@@ -418,7 +461,7 @@
 				{/if}
 			</p>
 			<p class="site-phone">
-				{#if editor.active}
+				{#if editable}
 					<EditableText
 						as="span"
 						value={identity.phone_label}
@@ -437,10 +480,10 @@
 			</p>
 		</div>
 	</div>
-	<ul class="site-menu">
+	<ul class="site-menu" data-menu-layout={currentTheme.menu_layout || 'list'}>
 		{#each navigation as item, index (index)}
 			<li style={`--cem-menu-item-index:${index}`}>
-				{#if editor.active}
+				{#if editable}
 					<a
 						href={item.href}
 						onclick={(event) => {

@@ -1,5 +1,6 @@
 <script>
-	import { onMount, tick } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
+	import { browser } from '$app/environment';
 	import { invalidateAll, goto } from '$app/navigation';
 	import {
 		editor,
@@ -60,10 +61,76 @@
 	let sheetEl = $state(null);
 	let dragX = $state(null);
 	let dragged = false;
+	let previewTimer = null;
+	let lastPreviewSignature = null;
+
+	function updatePanelOffset() {
+		if (!browser) return;
+		const width = sheetEl?.offsetWidth || Math.min(390, window.innerWidth - 32);
+		const x = dragX !== null ? dragX : editor.settingsOpen ? 0 : width;
+		const visible = Math.max(0, Math.min(width + 32, width + 32 - x));
+		document.body.style.setProperty('--cem-panel-offset', `${Math.round(visible)}px`);
+		document.documentElement.classList.toggle('cem-panel-dragging', dragX !== null);
+	}
+
+	function previewPageEntry() {
+		if (!browser) return;
+		window.dispatchEvent(new CustomEvent('cem:preview-page-entry'));
+	}
+
+	$effect(() => {
+		if (!browser) return;
+		void [sheetEl, dragX, editor.settingsOpen];
+		updatePanelOffset();
+	});
+
+	// Aperçu en direct des paramètres d'animation d'entrée de page (et de la
+	// dynamique utilisée par la page) pendant que le panneau est ouvert.
+	$effect(() => {
+		if (!browser || !editor.site) return;
+		const theme = editor.site.theme || {};
+		const pa = theme.page_animation || {};
+		const activeDyn = (theme.motion_dynamics || []).find((item) => item.id === pa.dynamic);
+		const signature = JSON.stringify({
+			enabled: pa.enabled !== false,
+			dynamic: pa.dynamic || '',
+			header_duration: Number(pa.header_duration) || 0,
+			header_stagger: Number(pa.header_stagger) || 0,
+			background_delay: Number(pa.background_delay) || 0,
+			background_stagger: Number(pa.background_stagger) || 0,
+			dyn: activeDyn
+				? [activeDyn.duration, activeDyn.delay, activeDyn.stagger, activeDyn.easing]
+				: null
+		});
+		const open = Boolean(editor.active && editor.settingsOpen);
+		if (!open) {
+			lastPreviewSignature = signature;
+			return;
+		}
+		if (lastPreviewSignature === null) {
+			lastPreviewSignature = signature;
+			return;
+		}
+		if (signature === lastPreviewSignature) return;
+		lastPreviewSignature = signature;
+		if (previewTimer) clearTimeout(previewTimer);
+		previewTimer = setTimeout(previewPageEntry, 280);
+	});
 
 	onMount(() => {
 		loadPages();
 		loadThemes();
+		window.addEventListener('resize', updatePanelOffset);
+		updatePanelOffset();
+	});
+
+	onDestroy(() => {
+		if (previewTimer) clearTimeout(previewTimer);
+		if (browser) {
+			window.removeEventListener('resize', updatePanelOffset);
+			document.body?.style.removeProperty('--cem-panel-offset');
+			document.documentElement.classList.remove('cem-panel-dragging');
+		}
 	});
 
 	async function loadPages() {
@@ -322,11 +389,29 @@
 	const themeSections = [
 		['layout', 'Largeurs'],
 		['menu', 'En-tête & menu'],
+		['distribution', 'Listes & grilles'],
 		['colors', 'Couleurs'],
 		['typo', 'Typographie'],
 		['buttons', 'Boutons'],
 		['objects', 'Objets'],
 		['rolly', 'Rolly']
+	];
+
+	const JUSTIFY_OPTIONS = [
+		['auto', 'Automatique'],
+		['flex-start', 'Début'],
+		['center', 'Centré'],
+		['flex-end', 'Fin'],
+		['space-between', 'Entre'],
+		['space-around', 'Autour'],
+		['space-evenly', 'Uniforme']
+	];
+	const ALIGN_OPTIONS = [
+		['auto', 'Automatique'],
+		['flex-start', 'Début'],
+		['center', 'Centré'],
+		['flex-end', 'Fin'],
+		['stretch', 'Étiré']
 	];
 
 	const layoutFields = [
@@ -379,6 +464,68 @@
 	];
 
 	const menuFields = [
+		{
+			key: 'header_layout',
+			label: "Disposition de l'en-tête",
+			kind: 'choice',
+			options: [
+				['grid', 'Grille (2 rangées)'],
+				['list', 'Liste verticale'],
+				['row', 'Liste horizontale']
+			],
+			help: 'Grille : logo/infos puis menu sur deux rangées. Liste verticale/horizontale : disposition flexible.'
+		},
+		{
+			key: 'header_justify',
+			label: "Répartition / justification de l'en-tête",
+			kind: 'choice',
+			options: JUSTIFY_OPTIONS,
+			help: 'Grille et liste verticale : répartition verticale des blocs. Liste horizontale : répartition horizontale.'
+		},
+		{
+			key: 'header_align',
+			label: "Alignement transversal des blocs de l'en-tête",
+			kind: 'choice',
+			options: ALIGN_OPTIONS
+		},
+		{
+			key: 'header_text_align',
+			label: "Alignement du texte de l'en-tête",
+			kind: 'choice',
+			options: [
+				['auto', 'Automatique'],
+				['left', 'Gauche'],
+				['center', 'Centré'],
+				['right', 'Droite']
+			]
+		},
+		{ key: 'header_gap', label: "Espace entre les blocs de l'en-tête", kind: 'number', min: 0, max: 200, step: 2, unit: 'px', help: '0 = automatique' },
+		{
+			key: 'menu_layout',
+			label: 'Disposition du menu',
+			kind: 'choice',
+			options: [
+				['list', 'Liste verticale'],
+				['row', 'Liste horizontale'],
+				['grid', 'Grille']
+			]
+		},
+		{
+			key: 'menu_columns',
+			label: 'Colonnes de la grille du menu',
+			kind: 'number',
+			min: 1,
+			max: 6,
+			step: 1,
+			showIf: (t) => t.menu_layout === 'grid'
+		},
+		{
+			key: 'menu_justify',
+			label: 'Répartition / justification du menu',
+			kind: 'choice',
+			options: JUSTIFY_OPTIONS,
+			help: 'Espacement des liens sur l’axe principal (vertical en liste, horizontal en ligne/grille).'
+		},
 		{ key: 'logo_font_size', label: 'Taille du logo', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', help: '0 = automatique / responsive' },
 		{ key: 'logo_weight', label: 'Graisse du logo', kind: 'number', min: 100, max: 900, step: 10 },
 		{ key: 'menu_width', label: 'Largeur du menu', kind: 'number', min: 0, max: 700, step: 5, unit: 'px', help: '0 = automatique' },
@@ -409,6 +556,54 @@
 		{ key: 'menu_item_padding_x', label: 'Padding horizontal des liens', kind: 'number', min: 0, max: 100, step: 1, unit: 'px' },
 		{ key: 'menu_item_padding_y', label: 'Padding vertical des liens', kind: 'number', min: 0, max: 100, step: 1, unit: 'px' },
 		{ key: 'menu_item_radius', label: 'Arrondi des liens du menu', kind: 'number', min: 0, max: 100, step: 1, unit: 'px' }
+	];
+
+	const distributionFields = [
+		{
+			key: 'list_layout',
+			label: 'Disposition des listes à puces',
+			kind: 'choice',
+			options: [
+				['list', 'Liste verticale'],
+				['row', 'Liste horizontale'],
+				['grid', 'Grille']
+			]
+		},
+		{
+			key: 'list_columns',
+			label: 'Colonnes de la grille (listes)',
+			kind: 'number',
+			min: 1,
+			max: 6,
+			step: 1,
+			showIf: (t) => t.list_layout === 'grid'
+		},
+		{ key: 'list_justify', label: 'Répartition / justification des listes', kind: 'choice', options: JUSTIFY_OPTIONS },
+		{ key: 'list_align', label: 'Alignement transversal des listes', kind: 'choice', options: ALIGN_OPTIONS },
+		{ key: 'buttons_justify', label: 'Répartition / justification des boutons', kind: 'choice', options: JUSTIFY_OPTIONS },
+		{ key: 'buttons_align', label: 'Alignement transversal des boutons', kind: 'choice', options: ALIGN_OPTIONS },
+		{
+			key: 'gallery_layout',
+			label: 'Disposition des galeries d’images',
+			kind: 'choice',
+			options: [
+				['row', 'Bande horizontale'],
+				['grid', 'Grille'],
+				['list', 'Liste verticale']
+			]
+		},
+		{
+			key: 'gallery_columns',
+			label: 'Colonnes de la grille (galeries)',
+			kind: 'number',
+			min: 1,
+			max: 6,
+			step: 1,
+			showIf: (t) => t.gallery_layout === 'grid'
+		},
+		{ key: 'gallery_justify', label: 'Répartition / justification des galeries', kind: 'choice', options: JUSTIFY_OPTIONS },
+		{ key: 'gallery_align', label: 'Alignement transversal des galeries', kind: 'choice', options: ALIGN_OPTIONS },
+		{ key: 'gallery_gap', label: 'Espace entre les images (galeries et duos)', kind: 'number', min: 0, max: 80, step: 2, unit: 'px', help: '0 = automatique' }
 	];
 
 	const colorFields = [
@@ -1414,6 +1609,13 @@
 						{@render renderFields(layoutFields)}
 					{:else if themeSection === 'menu'}
 						{@render renderFields(menuFields)}
+					{:else if themeSection === 'distribution'}
+						<p class="cem-settings-note">
+							Choisissez la disposition (liste verticale, liste horizontale ou grille) et la répartition
+							des éléments pour l’en-tête, le menu, les listes à puces et les galeries d’images. Les
+							valeurs « Automatique » conservent le comportement responsive d’origine.
+						</p>
+						{@render renderFields(distributionFields)}
 					{:else if themeSection === 'colors'}
 						<div class="cem-palette-editor">
 							<div class="cem-palette-editor-head">
@@ -1694,6 +1896,9 @@
 							simultanément avec le contenu. Désactivée automatiquement si « réduire les animations » est
 							actif sur l'appareil.
 						</p>
+						<button type="button" class="cem-btn cem-btn-primary cem-preview-btn" onclick={previewPageEntry}>
+							Rejouer l'aperçu de l'animation d'entrée
+						</button>
 						{@render renderSectionFields('page_animation', pageAnim, pageAnimationFields)}
 					{:else if animSection === 'logo'}
 						<p class="cem-settings-note">

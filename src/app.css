@@ -2603,3 +2603,193 @@ html.cem-intro-running .background-objects .objects {
 
 /* Les boutons conservent leurs réglages dédiés (onglet Thème > Boutons) :
    couleurs normal / survol, bordure, arrondi et transition. */
+
+/* -------------------------------------------------------------------------- */
+/* Panneau ouvert = rendu normal du site (guides d'édition masqués)            */
+/* -------------------------------------------------------------------------- */
+html.cem-settings-open .cem-site .cem-image-replace,
+html.cem-settings-open .cem-site .cem-edit-controls,
+html.cem-settings-open .cem-site .cem-block-tools,
+html.cem-settings-open .cem-site .cem-mini-btn,
+html.cem-settings-open .cem-site .cem-inline-label,
+html.cem-settings-open .cem-site .cem-inline-input {
+	display: none !important;
+}
+html.cem-settings-open .cem-site [data-cem-editable],
+html.cem-settings-open .cem-site [data-cem-editable]:hover,
+html.cem-settings-open .cem-site [data-cem-editable]:focus {
+	outline: none !important;
+	background-color: transparent !important;
+}
+.cem-settings-open .cem-paragraph-row {
+	gap: 0;
+}
+.cem-settings-open .cem-list-line {
+	gap: 0;
+}
+
+/* Boutons d'édition / admin dans le coin droit, décalés selon la position
+   réelle du panneau de réglages (fermé, ouvert ou en cours de glissement). */
+.cem-admin-launcher {
+	position: fixed;
+	right: calc(12px + var(--cem-panel-offset, 0px));
+	bottom: 12px;
+	z-index: 9998;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 8px;
+	font-family: Poppins, sans-serif;
+	font-size: 12px;
+	transition: right 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cem-editor-toolbar {
+	left: auto;
+	right: calc(18px + var(--cem-panel-offset, 0px));
+	transform: none;
+	justify-content: flex-end;
+	max-width: calc(100vw - var(--cem-panel-offset, 0px) - 36px);
+	transition: right 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html.cem-panel-dragging .cem-editor-toolbar,
+html.cem-panel-dragging .cem-admin-launcher {
+	transition: none;
+}
+.cem-preview-btn {
+	margin-bottom: 12px;
+}
+@media only screen and (max-width: 720px) {
+	html.cem-settings-open .cem-editor-toolbar {
+		display: none;
+	}
+}
+
+/* -------------------------------------------------------------------------- */
+/* Répartition / justification : en-tête, menu, listes et galeries             */
+/* -------------------------------------------------------------------------- */
+.cem-site > header {
+	display: flex;
+	flex-direction: column;
+	justify-content: var(--cem-header-justify, center);
+	align-items: var(--cem-header-align, center);
+	gap: var(--cem-header-gap, 0px);
+	text-align: var(--cem-header-text-align-mobile, center);
+}
+.cem-site > header[data-header-layout="row"] {
+	flex-direction: row;
+	flex-wrap: wrap;
+	justify-content: var(--cem-header-justify, center);
+}
+.cem-site > header .site-branding,
+.cem-site > header .site-branding * {
+	text-align: inherit;
+}
+.cem-site > header .site-branding {
+	align-items: var(--cem-header-align, center);
+}
+
+@media only screen and (min-width: 1024px) and (min-height: 768px) {
+	.cem-site > header {
+		justify-content: var(--cem-header-justify, flex-start);
+		align-items: var(--cem-header-align, flex-start);
+		text-align: var(--cem-header-text-align, left);
+	}
+	.cem-site > header[data-header-layout="grid"] {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: min-content auto;
+		align-content: flex-start;
+		justify-items: var(--cem-header-align-grid, start);
+		align-items: stretch;
+	}
+	.cem-site > header[data-header-layout="grid"]:not([data-header-justify="auto"]) {
+		grid-template-rows: auto auto;
+		align-content: var(--cem-header-justify, flex-start);
+	}
+	.cem-site > header[data-header-layout="list"] {
+		display: flex;
+		flex-direction: column;
+		flex-wrap: nowrap;
+		justify-content: var(--cem-header-justify, flex-start);
+		align-items: var(--cem-header-align, flex-start);
+	}
+	.cem-site > header[data-header-layout="row"] {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: var(--cem-header-justify, flex-start);
+		align-items: var(--cem-header-align, flex-start);
+		gap: var(--cem-header-gap, 2rem);
+	}
+	.cem-site > header .site-branding,
+	.cem-site > header .site-branding * {
+		text-align: var(--cem-header-text-align, left);
+	}
+	.cem-site > header .site-branding {
+		align-items: var(--cem-header-align, flex-start);
+	}
+}
+
+/* Menu : liste verticale, liste horizontale ou grille */
+.cem-site > header > ul.site-menu {
+	display: var(--cem-menu-display, flex);
+	flex-direction: var(--cem-menu-direction, column);
+	flex-wrap: var(--cem-menu-wrap, wrap);
+	grid-template-columns: repeat(var(--cem-menu-columns, 2), max-content);
+	justify-content: var(--cem-menu-justify, center);
+	align-items: var(--cem-menu-align-mobile, center);
+}
+.cem-site > header > ul.site-menu[data-menu-layout="grid"] {
+	width: var(--cem-menu-width, max-content);
+	min-width: max-content;
+	column-gap: var(--cem-menu-gap, 1.5rem);
+}
+@media only screen and (min-width: 1024px) and (min-height: 768px) {
+	.cem-site > header > ul.site-menu {
+		justify-content: var(--cem-menu-justify, flex-start);
+		align-items: var(--cem-menu-align, flex-start);
+	}
+}
+
+/* Listes à puces : liste verticale, liste horizontale ou grille */
+.cem-site .wp-block-list {
+	display: var(--cem-list-display, flex);
+	flex-direction: var(--cem-list-direction, column);
+	flex-wrap: var(--cem-list-wrap, nowrap);
+	grid-template-columns: repeat(var(--cem-list-columns, 2), minmax(0, 1fr));
+	justify-content: var(--cem-list-justify, flex-start);
+	align-items: var(--cem-list-align, stretch);
+}
+.cem-site .wp-block-buttons {
+	justify-content: var(--cem-buttons-justify, flex-start);
+	align-items: var(--cem-buttons-align, center);
+}
+
+/* Galeries : bande horizontale, grille ou liste verticale */
+.cem-site .wp-block-gallery {
+	display: var(--cem-gallery-display, flex);
+	flex-direction: var(--cem-gallery-direction, row);
+	flex-wrap: var(--cem-gallery-wrap, nowrap);
+	grid-template-columns: repeat(var(--cem-gallery-columns, 2), minmax(0, 1fr));
+	justify-content: var(--cem-gallery-justify, flex-start);
+	align-items: var(--cem-gallery-align, stretch);
+	gap: var(--cem-gallery-gap, 15px);
+}
+.cem-site .wp-block-gallery .wp-block-image {
+	flex: var(--cem-gallery-item-flex, 1 1 0);
+	width: var(--cem-gallery-item-width, auto);
+}
+.cem-site .wp-block-group.images-x2 {
+	justify-content: var(--cem-gallery-justify, flex-start);
+	align-items: var(--cem-gallery-align, flex-start);
+	gap: var(--cem-gallery-gap, 20px);
+}
+@media only screen and (max-width: 600px) {
+	.cem-site .wp-block-gallery {
+		gap: var(--cem-gallery-gap, 8px);
+	}
+	.cem-site .wp-block-group.images-x2 {
+		gap: var(--cem-gallery-gap, 10px);
+	}
+}

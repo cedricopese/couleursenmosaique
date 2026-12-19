@@ -149,14 +149,36 @@ const THEME_NUMBER_KEYS = {
 	rolly_mouse_multiplier: [0.2, 4],
 	rolly_touch_multiplier: [0.2, 4],
 	scrollbar_width: [4, 40],
-	scrollbar_hover_width: [4, 60]
+	scrollbar_hover_width: [4, 60],
+	header_gap: [0, 200],
+	menu_columns: [1, 6],
+	list_columns: [1, 6],
+	gallery_columns: [1, 6],
+	gallery_gap: [0, 80]
 };
+
+const JUSTIFY_VALUES = ['flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly'];
+const ALIGN_VALUES = ['flex-start', 'center', 'flex-end', 'stretch'];
 
 const THEME_ENUM_KEYS = {
 	site_width_mode: ['full', 'fixed'],
 	header_width_mode: ['auto', 'fixed'],
+	header_layout: ['grid', 'list', 'row'],
+	header_justify: ['auto', ...JUSTIFY_VALUES],
+	header_align: ['auto', ...ALIGN_VALUES],
+	header_text_align: ['auto', 'left', 'center', 'right'],
 	menu_align: ['left', 'center', 'right'],
 	menu_align_mobile: ['left', 'center', 'right'],
+	menu_layout: ['list', 'row', 'grid'],
+	menu_justify: ['auto', ...JUSTIFY_VALUES],
+	list_layout: ['list', 'row', 'grid'],
+	list_justify: ['auto', ...JUSTIFY_VALUES],
+	list_align: ['auto', ...ALIGN_VALUES],
+	buttons_justify: ['auto', ...JUSTIFY_VALUES],
+	buttons_align: ['auto', ...ALIGN_VALUES],
+	gallery_layout: ['row', 'grid', 'list'],
+	gallery_justify: ['auto', ...JUSTIFY_VALUES],
+	gallery_align: ['auto', ...ALIGN_VALUES],
 	heading_transform: ['none', 'uppercase', 'lowercase', 'capitalize'],
 	button_transition_easing: [
 		'ease',

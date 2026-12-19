@@ -10,6 +10,10 @@
 		oninput = null
 	} = $props();
 
+	// Lorsque le panneau de réglages est ouvert, on affiche le rendu normal du
+	// site (pas de contenu éditable, pas de guides, animations actives).
+	const editable = $derived(Boolean(editor.active && !editor.settingsOpen));
+
 	function attach(node, initial) {
 		node.textContent = initial ?? '';
 		return {
@@ -39,7 +43,7 @@
 	}
 </script>
 
-{#if editor.active}
+{#if editable}
 	{#if Tag === 'h1'}
 		<h1
 			class="{className} cem-editable"

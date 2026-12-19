@@ -44,12 +44,12 @@
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		let introTweens = [];
 
-		const playIntro = (schedule = null) => {
+		const playIntro = (schedule = null, { force = false } = {}) => {
 			if (!elements.length) return;
 			introTweens.forEach((tween) => tween?.kill());
 			introTweens = [];
 			gsap.killTweensOf(elements);
-			if (reduce || editor.active) {
+			if (reduce || (editor.active && !force)) {
 				gsap.set(elements, { opacity: 1, scale: 1, clearProps: 'opacity,scale' });
 				return;
 			}
@@ -90,11 +90,19 @@
 			if (document.documentElement.dataset.cemEntered !== '1') playIntro();
 		}, 160);
 
+		const onPreviewEntry = () => {
+			if (!editor.active || !editor.settingsOpen || reduce) return;
+			const schedule = computePageEntrySchedule(currentTheme || {});
+			playIntro(schedule, { force: true });
+		};
+		window.addEventListener('cem:preview-page-entry', onPreviewEntry);
+
 		return () => {
 			clearTimeout(fallbackTimer);
 			introTweens.forEach((tween) => tween?.kill());
 			introTweens = [];
 			window.removeEventListener('cem:page-enter', onPageEnter);
+			window.removeEventListener('cem:preview-page-entry', onPreviewEntry);
 			unsubscribe?.();
 			unsubscribe = null;
 		};
