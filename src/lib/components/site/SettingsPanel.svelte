@@ -67,7 +67,7 @@
 		'h3_font_size',
 		'paragraph_font_size',
 		'footer_font_size',
-		'button_font_size',
+		'button_radius',
 		'image_radius',
 		'main_gap',
 		'content_gap',
@@ -414,6 +414,12 @@
 			}
 			merged.element_states = states;
 		}
+		if (saved.button_radius === undefined) {
+			const legacyRadius = Number.parseFloat(String(saved.radius ?? '').trim());
+			if (Number.isFinite(legacyRadius)) {
+				merged.button_radius = Math.max(0, Math.min(200, legacyRadius));
+			}
+		}
 		editor.site.theme = merged;
 		touch(`Thème « ${name} » appliqué`);
 		try {
@@ -560,6 +566,7 @@
 		['typo', 'Typographie'],
 		['spacing', 'Espacements'],
 		['buttons', 'Boutons'],
+		['radius', 'Arrondis'],
 		['objects', 'Objets'],
 		['rolly', 'Rolly']
 	];
@@ -617,6 +624,8 @@
 		list_align: 'Listes à puces',
 		buttons_justify: 'Boutons',
 		buttons_align: 'Boutons',
+		button_radius: 'Boutons',
+		image_radius: 'Images',
 		gallery_layout: "Galeries d'images",
 		gallery_columns: "Galeries d'images",
 		gallery_justify: "Galeries d'images",
@@ -663,13 +672,11 @@
 		button_border_color: 'Bordure',
 		button_border_width: 'Bordure',
 		button_padding: 'Dimensions',
-		button_font_size: 'Dimensions',
 		button_hover_bg: 'Couleurs au survol',
 		button_hover_color: 'Couleurs au survol',
 		button_hover_border_color: 'Couleurs au survol',
 		button_transition: 'Transition',
 		button_transition_easing: 'Transition',
-		image_radius: 'Images',
 		input_bg: 'Champs de formulaire',
 		input_border_color: 'Champs de formulaire',
 		input_text_color: 'Champs de formulaire',
@@ -1153,8 +1160,7 @@
 		{ key: 'button_color', label: 'Texte', kind: 'color', fallback: '#ffffff' },
 		{ key: 'button_border_color', label: 'Bordure', kind: 'color', fallback: 'button' },
 		{ key: 'button_border_width', label: 'Épaisseur de bordure', kind: 'box', min: 0, max: 12, step: 1, unit: 'px' },
-		{ key: 'button_padding', label: 'Marges intérieures (padding)', kind: 'box', min: 0, max: 100, step: 1, unit: 'px' },
-		{ key: 'button_font_size', label: 'Taille du texte', kind: 'number', min: 0, max: 80, step: 1, unit: 'px' }
+		{ key: 'button_padding', label: 'Marges intérieures (padding)', kind: 'box', min: 0, max: 100, step: 1, unit: 'px' }
 	];
 
 	const buttonHoverFields = [
@@ -1180,10 +1186,34 @@
 	];
 
 	const formFields = [
-		{ key: 'image_radius', label: 'Arrondi des images', kind: 'number', min: 0, max: 300, step: 1, unit: 'px', help: '0 = automatique' },
 		{ key: 'input_bg', label: 'Fond des champs', kind: 'color', fallback: '#ffffff' },
 		{ key: 'input_border_color', label: 'Bordure des champs', kind: 'color', fallback: '#eeeeee' },
 		{ key: 'input_text_color', label: 'Texte des champs', kind: 'color', fallback: '#777777' }
+	];
+
+	// Arrondis des boutons et des images, réglables séparément pour bureau et mobile.
+	const radiusFields = [
+		{
+			key: 'button_radius',
+			label: 'Arrondi des boutons',
+			kind: 'number',
+			min: 0,
+			max: 120,
+			step: 1,
+			unit: 'px',
+			default: 8,
+			help: '0 = coins carrés'
+		},
+		{
+			key: 'image_radius',
+			label: 'Arrondi des images',
+			kind: 'number',
+			min: 0,
+			max: 300,
+			step: 1,
+			unit: 'px',
+			help: '0 = arrondi automatique (10 à 20 px selon l’écran)'
+		}
 	];
 
 	const objectFields = [
@@ -2491,21 +2521,19 @@
 						/>
 						{#if buttonState === 'normal'}
 							{@render renderFields(buttonNormalFields)}
-							<ParamSlider
-								label="Arrondi des boutons et champs"
-								value={Number.parseFloat(editor.site.theme?.radius) || 0}
-								min={0}
-								max={80}
-								step={1}
-								unit="px"
-								oninput={(value) => setTheme('radius', `${value}px`)}
-							/>
 						{:else}
 							{@render renderFields(buttonHoverFields)}
 						{/if}
 						</div>
 						{@render renderFields(buttonTransitionFields)}
 						{@render renderFields(formFields)}
+					{:else if themeSection === 'radius'}
+						<p class="cem-settings-note">
+							Arrondi des boutons : 0 = coins carrés. Arrondi des images : 0 = arrondi automatique
+							(10 à 20 px selon l’écran). Le bouton <strong>Mobile</strong> permet de régler une valeur
+							propre au mobile (0 = valeur bureau).
+						</p>
+						{@render renderFields(radiusFields)}
 					{:else if themeSection === 'objects'}
 						<p class="cem-settings-note">
 							Les objets de fond sont visibles aussi sur mobile. Le bouton <strong>Mobile</strong> à côté

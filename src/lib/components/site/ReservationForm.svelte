@@ -210,12 +210,7 @@
 	/>
 	<div class="wp-block-buttons" style="margin-top:16px">
 		<div class="wp-block-button">
-			<button
-				type="submit"
-				class="wpcf7-submit"
-				disabled={sending}
-				style="border-radius:var(--cem-radius) !important"
-			>
+			<button type="submit" class="wpcf7-submit" disabled={sending}>
 				{sending ? 'Envoi…' : 'Réserver mon cours'}
 			</button>
 		</div>

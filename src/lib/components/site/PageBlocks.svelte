@@ -341,7 +341,6 @@
 							<a
 								class="wp-block-button__link wp-element-button"
 								href={editor.active ? '#' : block.cta.href}
-								style="border-radius:12px"
 								onclick={(event) => {
 									if (editor.active) event.preventDefault();
 								}}

@@ -186,6 +186,7 @@ export const DEFAULT_SITE_DATA = {
 		button_font_size: 0,
 		button_padding: [0, 0, 0, 0],
 		radius: '8px',
+		button_radius: 8,
 		image_radius: 0,
 		input_bg: 'palette:input-bg',
 		input_border_color: 'palette:input-border',

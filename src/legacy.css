@@ -1303,8 +1303,6 @@ button a {
 		gap: 2em;
 	}
 
-	button,
-	.wp-block-button__link,
 	input[type="text"],
 	input[type="email"],
 	input[type="url"],
@@ -1320,7 +1318,6 @@ button a {
 	input[type="datetime"],
 	input[type="datetime-local"],
 	input[type="color"],
-	input[type="submit"],
 	textarea,
 	select {
 		border-radius: var(--cem-radius, clamp(5px, 1.3vh, 12px)) !important;

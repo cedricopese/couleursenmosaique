@@ -145,8 +145,8 @@ const AUTO_PX_VARS = {
 	h5_font_size: '--cem-h5-font-size',
 	h6_font_size: '--cem-h6-font-size',
 	footer_font_size: '--cem-footer-font-size',
-	button_font_size: '--cem-button-font-size',
 	image_radius: '--cem-image-radius',
+	button_radius: '--cem-button-radius',
 	scrollbar_width: '--cem-scrollbar-width',
 	scrollbar_hover_width: '--cem-scrollbar-hover-width'
 };
@@ -184,7 +184,7 @@ export const MOBILE_NUMBER_VAR_BASES = {
 	h3_font_size: '--cem-h3-font-size',
 	paragraph_font_size: '--cem-paragraph-font-size',
 	footer_font_size: '--cem-footer-font-size',
-	button_font_size: '--cem-button-font-size',
+	button_radius: '--cem-button-radius',
 	image_radius: '--cem-image-radius',
 	main_gap: '--cem-main-gap',
 	content_gap: '--cem-content-gap',
@@ -612,6 +612,16 @@ export function buildThemeVars(theme = {}) {
 
 	const radius = String(theme.radius ?? '').trim();
 	if (radius) set('--cem-radius', radius);
+	// Arrondi des boutons : 0 est une valeur explicite (coins carrés).
+	if (
+		theme.button_radius !== undefined &&
+		theme.button_radius !== null &&
+		theme.button_radius !== '' &&
+		Number.isFinite(Number(theme.button_radius))
+	) {
+		const buttonRadius = Math.max(0, Math.min(200, Number(theme.button_radius)));
+		set('--cem-button-radius', `${buttonRadius}px`);
+	}
 
 	// Largeur du contenu du site
 	const siteWidthMode = theme.site_width_mode === 'fixed' ? 'fixed' : 'full';

@@ -43,7 +43,22 @@ export function effectiveSiteValue(key, value) {
 		return base === undefined ? null : structuredClone(base);
 	}
 	if (base === undefined) return structuredClone(value);
-	return deepMerge(base, value);
+	let patch = value;
+	// Compatibilité : les anciens thèmes stockaient l'arrondi des boutons dans
+	// `radius` (chaîne "8px") sans clé `button_radius`.
+	if (
+		key === 'theme' &&
+		value &&
+		typeof value === 'object' &&
+		!Array.isArray(value) &&
+		!('button_radius' in value)
+	) {
+		const legacyRadius = Number.parseFloat(String(value.radius ?? '').trim());
+		if (Number.isFinite(legacyRadius)) {
+			patch = { ...value, button_radius: Math.max(0, Math.min(200, legacyRadius)) };
+		}
+	}
+	return deepMerge(base, patch);
 }
 
 async function loadAllData() {

@@ -240,15 +240,15 @@ html.rolly-active .background-objects {
 }
 
 .cem-site .wp-block-button__link {
-	border-radius: var(--cem-radius) !important;
+	border-radius: var(--cem-button-radius, var(--cem-radius, 8px)) !important;
 	padding: 15px 20px;
-	font-size: 12px;
+	font-size: var(--cem-paragraph-font-size, inherit);
 	line-height: 1;
 	display: inline-block;
 }
 
 .cem-site .wpcf7-submit {
-	border-radius: var(--cem-radius) !important;
+	border-radius: var(--cem-button-radius, var(--cem-radius, 8px)) !important;
 	padding: 15px 20px;
 }
 
@@ -1308,9 +1308,8 @@ html.rolly-active .background-objects {
 		var(--cem-button-border-width-bottom, 0px) var(--cem-button-border-width-left, 0px);
 	padding: var(--cem-button-padding-top, 15px) var(--cem-button-padding-right, 20px)
 		var(--cem-button-padding-bottom, 15px) var(--cem-button-padding-left, 20px);
-	/* Même charte typographique que les liens-boutons (.wp-block-button__link) :
-	   le bouton « Envoyer » des formulaires n'hérite plus de la taille du texte. */
-	font-size: var(--cem-button-font-size, 12px);
+	/* Même taille que les paragraphes du contenu (bureau et mobile). */
+	font-size: var(--cem-paragraph-font-size, inherit);
 	line-height: 1;
 	transition:
 		background-color var(--cem-button-transition, 250ms) var(--cem-button-transition-easing, ease),
@@ -1327,8 +1326,8 @@ html.rolly-active .background-objects {
 		var(--cem-button-border-width-bottom, 0px) var(--cem-button-border-width-left, 0px);
 	padding: var(--cem-button-padding-top, 15px) var(--cem-button-padding-right, 20px)
 		var(--cem-button-padding-bottom, 15px) var(--cem-button-padding-left, 20px);
-	font-size: var(--cem-button-font-size, 12px);
-	border-radius: var(--cem-radius, 8px) !important;
+	font-size: var(--cem-paragraph-font-size, inherit);
+	border-radius: var(--cem-button-radius, var(--cem-radius, 8px)) !important;
 	transition:
 		background-color var(--cem-button-transition, 250ms) var(--cem-button-transition-easing, ease),
 		color var(--cem-button-transition, 250ms) var(--cem-button-transition-easing, ease),
@@ -1345,7 +1344,7 @@ html.rolly-active .background-objects {
 
 .cem-site .wpcf7-submit,
 .cem-site input[type='submit'] {
-	border-radius: var(--cem-radius, 12px) !important;
+	border-radius: var(--cem-button-radius, var(--cem-radius, 8px)) !important;
 }
 
 .cem-site .wp-block-image img {
@@ -4126,7 +4125,10 @@ html.cem-page-exiting .cem-site main {
 	}
 	.cem-site .wp-block-image img,
 	.cem-site .cem-holo-overlay {
-		border-radius: var(--cem-image-radius-mobile, var(--cem-image-radius, clamp(10px, 2vw, 20px)));
+		border-radius: var(
+			--cem-image-radius-mobile,
+			var(--cem-image-radius, clamp(10px, 2vw, 20px))
+		);
 	}
 
 	/* Boutons (mêmes règles mobiles sur les liens-boutons et boutons de formulaire). */
@@ -4142,7 +4144,15 @@ html.cem-page-exiting .cem-site main {
 			var(--cem-button-padding-mobile-right, var(--cem-button-padding-right, 20px))
 			var(--cem-button-padding-mobile-bottom, var(--cem-button-padding-bottom, 15px))
 			var(--cem-button-padding-mobile-left, var(--cem-button-padding-left, 20px));
-		font-size: var(--cem-button-font-size-mobile, var(--cem-button-font-size, 12px));
+		font-size: var(--cem-paragraph-font-size-mobile, var(--cem-paragraph-font-size, inherit));
+	}
+	.cem-site .wp-block-button__link,
+	.cem-site .wpcf7-submit,
+	.cem-site input[type='submit'] {
+		border-radius: var(
+			--cem-button-radius-mobile,
+			var(--cem-button-radius, var(--cem-radius, 8px))
+		) !important;
 	}
 
 	/* Espacements et boîtes mobiles surchargeables. */
@@ -4563,24 +4573,30 @@ html.cem-page-exiting .cem-site main {
 .cem-site main .wp-block-group__inner-container > h1 + .cem-paragraph-row,
 .cem-site main .wp-block-group__inner-container > h2 + .cem-paragraph-row,
 .cem-site main .wp-block-group__inner-container > h3 + .cem-paragraph-row,
-.cem-site main .wp-block-group__inner-container > h4 + .cem-paragraph-row {
+.cem-site main .wp-block-group__inner-container > h4 + .cem-paragraph-row,
+.cem-site main .wp-block-group__inner-container > h1 + ul.wp-block-list,
+.cem-site main .wp-block-group__inner-container > h2 + ul.wp-block-list,
+.cem-site main .wp-block-group__inner-container > h3 + ul.wp-block-list,
+.cem-site main .wp-block-group__inner-container > h4 + ul.wp-block-list {
 	margin-top: calc(var(--cem-paragraph-margin-top, 0px) + 10px);
 }
+/* Listes (dont le bloc Horaires et tarifs) : mêmes propriétés typographiques
+   que les paragraphes du contenu. */
 .cem-site main .wp-block-list,
 .cem-site main .wp-block-list li,
-.cem-site main .cem-faq-answer,
+.cem-site main .wp-block-list .cem-list-line,
+.cem-site main .wp-block-list .cem-list-line > span:not(.cem-mini-btn),
+.cem-site main .cem-faq-answer {
+	color: var(--cem-paragraph-color, var(--cem-text));
+	font-family: var(--cem-font-body, Poppins, sans-serif);
+	font-size: var(--cem-paragraph-font-size, inherit);
+	line-height: var(--cem-paragraph-line-height, inherit);
+	font-weight: var(--cem-paragraph-weight, inherit);
+	letter-spacing: normal;
+}
 .cem-site .form-label,
 .cem-site .form-help {
 	font-size: var(--cem-paragraph-font-size, inherit);
-}
-.cem-site main .wp-block-list,
-.cem-site main .wp-block-list li,
-.cem-site main .cem-faq-answer {
-	line-height: var(--cem-paragraph-line-height, inherit);
-	font-weight: var(--cem-paragraph-weight, inherit);
-}
-.cem-site .form-label,
-.cem-site .form-help {
 	line-height: 1.5;
 }
 .cem-site .form-label {
@@ -4592,6 +4608,7 @@ html.cem-page-exiting .cem-site main {
 	display: flex;
 	flex-direction: column;
 	width: 100%;
+	margin-top: 12px;
 }
 .cem-site main .cem-faq-item {
 	margin-top: var(--cem-faq-item-margin-top, 0px);
@@ -4605,7 +4622,7 @@ html.cem-page-exiting .cem-site main {
 	border-bottom: 1px solid rgb(0 0 0 / 0.12);
 }
 .cem-site main .cem-faq-item:first-child {
-	border-top: 1px solid rgb(0 0 0 / 0.12);
+	border-top: 0;
 }
 .cem-site main .cem-faq-heading {
 	margin: 0;
@@ -4613,7 +4630,9 @@ html.cem-page-exiting .cem-site main {
 }
 .cem-site main .cem-faq-question,
 .cem-site main .cem-faq-question:hover,
-.cem-site main .cem-faq-question:focus {
+.cem-site main .cem-faq-question:focus,
+.cem-site main .cem-faq-question:active,
+.cem-site main .cem-faq-question:focus-visible {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -4627,14 +4646,21 @@ html.cem-page-exiting .cem-site main {
 	box-shadow: none;
 	color: var(--cem-heading-color, var(--cem-text));
 	font-family: var(--cem-font-body, Poppins, sans-serif);
-	font-size: var(--cem-paragraph-font-size, inherit);
+	font-size: var(--cem-paragraph-font-size, inherit) !important;
 	font-weight: 700;
 	line-height: 1.4;
 	letter-spacing: normal;
 	text-align: left;
 	text-transform: none;
+	transform: none;
 	cursor: pointer;
 	transition: color 0.25s ease;
+}
+.cem-site main .cem-faq-question-text {
+	font-size: inherit !important;
+	font-weight: inherit;
+	line-height: inherit;
+	letter-spacing: inherit;
 }
 .cem-site main .cem-faq-icon {
 	display: inline-flex;
@@ -4687,14 +4713,19 @@ html.cem-page-exiting .cem-site main {
 	.cem-site main .wp-block-group__inner-container > h1 + .cem-paragraph-row,
 	.cem-site main .wp-block-group__inner-container > h2 + .cem-paragraph-row,
 	.cem-site main .wp-block-group__inner-container > h3 + .cem-paragraph-row,
-	.cem-site main .wp-block-group__inner-container > h4 + .cem-paragraph-row {
+	.cem-site main .wp-block-group__inner-container > h4 + .cem-paragraph-row,
+	.cem-site main .wp-block-group__inner-container > h1 + ul.wp-block-list,
+	.cem-site main .wp-block-group__inner-container > h2 + ul.wp-block-list,
+	.cem-site main .wp-block-group__inner-container > h3 + ul.wp-block-list,
+	.cem-site main .wp-block-group__inner-container > h4 + ul.wp-block-list {
 		margin-top: calc(
 			var(--cem-paragraph-margin-mobile-top, var(--cem-paragraph-margin-top, 0px)) + 10px
 		);
 	}
 	.cem-site main .wp-block-list,
 	.cem-site main .wp-block-list li,
-	.cem-site main .cem-faq-question,
+	.cem-site main .wp-block-list .cem-list-line,
+	.cem-site main .wp-block-list .cem-list-line > span:not(.cem-mini-btn),
 	.cem-site main .cem-faq-answer,
 	.cem-site .form-label,
 	.cem-site .form-help {
@@ -4702,12 +4733,24 @@ html.cem-page-exiting .cem-site main {
 	}
 	.cem-site main .wp-block-list,
 	.cem-site main .wp-block-list li,
+	.cem-site main .wp-block-list .cem-list-line,
+	.cem-site main .wp-block-list .cem-list-line > span:not(.cem-mini-btn),
 	.cem-site main .cem-faq-answer {
 		line-height: var(
 			--cem-paragraph-line-height-mobile,
 			var(--cem-paragraph-line-height, inherit)
 		);
 		font-weight: var(--cem-paragraph-weight-mobile, var(--cem-paragraph-weight, inherit));
+	}
+	.cem-site main .cem-faq-accordion {
+		margin-top: 10px;
+	}
+	.cem-site main .cem-faq-question,
+	.cem-site main .cem-faq-question:hover,
+	.cem-site main .cem-faq-question:focus,
+	.cem-site main .cem-faq-question:active,
+	.cem-site main .cem-faq-question:focus-visible {
+		font-size: var(--cem-paragraph-font-size-mobile, var(--cem-paragraph-font-size, inherit)) !important;
 	}
 	.cem-site main .cem-faq-item {
 		margin-top: var(--cem-faq-item-margin-mobile-top, var(--cem-faq-item-margin-top, 0px));
