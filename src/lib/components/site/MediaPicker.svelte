@@ -1,5 +1,7 @@
 <script>
-	import { editor, chooseMedia, closeMedia, uploadMedia } from '$lib/edit/editor.svelte.js';
+	import { browser } from '$app/environment';
+	import { editor, chooseMedia, closeMedia, uploadMedia, loadMedia } from '$lib/edit/editor.svelte.js';
+	import { live } from '$lib/live/live.svelte.js';
 	import { mediaUrl } from '$lib/utils.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import { toast } from '$lib/ui/toast.svelte.js';
@@ -7,6 +9,16 @@
 	let uploading = $state(false);
 	let alt = $state('');
 	let fileInput;
+	let seenMediaVersion = live.mediaVersion;
+
+	// Médiathèque synchronisée en direct entre les onglets et l'administration.
+	$effect(() => {
+		if (!browser) return;
+		if (live.mediaVersion !== seenMediaVersion) {
+			seenMediaVersion = live.mediaVersion;
+			if (editor.mediaOpen) void loadMedia();
+		}
+	});
 
 	async function onFile(event) {
 		const file = event.currentTarget.files?.[0];

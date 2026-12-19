@@ -50,8 +50,7 @@ export const COLLECTIONS = [
 		fields: [
 			text('title', { required: true }),
 			text('slug', { required: true }),
-			json('published'),
-			json('draft')
+			json('published')
 		],
 		rules: { list: S, view: S, create: S, update: S, delete: S },
 		indexes: ['CREATE UNIQUE INDEX `idx_pages_slug` ON `pages` (`slug`)']
@@ -61,8 +60,7 @@ export const COLLECTIONS = [
 		type: 'base',
 		fields: [
 			text('key', { required: true }),
-			json('published'),
-			json('draft')
+			json('published')
 		],
 		rules: { list: S, view: S, create: S, update: S, delete: S },
 		indexes: ['CREATE UNIQUE INDEX `idx_site_data_key` ON `site_data` (`key`)']
@@ -218,7 +216,11 @@ async function main() {
 		if (!current) throw new Error(`Collection manquante: ${def.name}`);
 		const existingFields = (current.fields || []).filter((field) => !field.system);
 		const managed = new Set(def.fields.map((field) => field.name));
-		const preserved = existingFields.filter((field) => !managed.has(field.name));
+		// Champs hérités de l'ancien système de brouillon, supprimés du schéma.
+		const legacy = new Set(['draft']);
+		const preserved = existingFields.filter(
+			(field) => !managed.has(field.name) && !legacy.has(field.name)
+		);
 		const fields = [...relationFields(def.fields, ids), ...preserved];
 		const body = {
 			name: def.name,

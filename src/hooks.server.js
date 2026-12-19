@@ -1,9 +1,13 @@
 import { redirect, json } from '@sveltejs/kit';
 import { getSessionUser } from '$server/auth.js';
+import { initRealtime } from '$server/realtime.js';
 
 const API_PREFIXES = ['/api/admin', '/api/edit'];
 
 export async function handle({ event, resolve }) {
+	// Démarre (une seule fois par processus) la souscription PocketBase Realtime
+	// qui alimente le flux SSE temps réel des visiteurs.
+	initRealtime();
 	const { pathname, search } = event.url;
 	const user = getSessionUser(event.cookies);
 	event.locals.user = user;

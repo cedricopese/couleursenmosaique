@@ -5,8 +5,8 @@ export const editor = $state({
 	active: false,
 	loading: false,
 	saving: false,
-	publishing: false,
 	dirty: false,
+	lastSavedAt: 0,
 	slug: '',
 	page: null,
 	site: null,
@@ -18,6 +18,84 @@ export const editor = $state({
 });
 
 let mediaCallback = null;
+
+// --- Enregistrement en direct (sans brouillon) ------------------------------
+// Chaque modification est envoyée à PocketBase après un très court délai (100 ms)
+// puis rediffusée en temps réel à tous les visiteurs. Seules les sections
+// réellement modifiées (page et/ou clés du site) sont transmises.
+const LIVE_SITE_KEYS = ['identity', 'theme', 'navigation', 'reservation', 'seo'];
+const LIVE_SAVE_DELAY = 100;
+let liveTimer = null;
+let liveInFlight = null;
+let liveQueued = false;
+let liveRetryTimer = null;
+let liveFailureNotified = false;
+let savedPageJson = null;
+let savedSiteJson = {};
+let savedSlug = '';
+
+function isClient() {
+	return typeof window !== 'undefined';
+}
+
+function cancelLiveTimers() {
+	if (liveTimer) {
+		clearTimeout(liveTimer);
+		liveTimer = null;
+	}
+	if (liveRetryTimer) {
+		clearTimeout(liveRetryTimer);
+		liveRetryTimer = null;
+	}
+}
+
+function resetLiveBaseline() {
+	savedSlug = editor.slug || '';
+	savedPageJson = editor.page ? JSON.stringify(editor.page.doc) : null;
+	savedSiteJson = {};
+	if (editor.site) {
+		for (const key of LIVE_SITE_KEYS) {
+			savedSiteJson[key] = JSON.stringify(editor.site[key] ?? null);
+		}
+	}
+}
+
+function collectLivePayload() {
+	if (!editor.page || !editor.slug) return null;
+	const pageJson = JSON.stringify(editor.page.doc);
+	const payload = {};
+	const hasPage = savedSlug !== editor.slug || pageJson !== savedPageJson;
+	if (hasPage) {
+		payload.slug = editor.slug;
+		payload.doc = JSON.parse(pageJson);
+		payload.title = editor.page.doc?.title || editor.page.title || editor.slug;
+	}
+	const sitePatch = {};
+	const siteSnapshots = {};
+	for (const key of LIVE_SITE_KEYS) {
+		const json = JSON.stringify(editor.site?.[key] ?? null);
+		if (json !== savedSiteJson[key]) {
+			sitePatch[key] = JSON.parse(json);
+			siteSnapshots[key] = json;
+		}
+	}
+	if (Object.keys(sitePatch).length) payload.site = sitePatch;
+	if (!hasPage && !Object.keys(sitePatch).length) return null;
+	return { payload, pageJson, siteSnapshots, hasPage };
+}
+
+function scheduleLiveSave(delay = LIVE_SAVE_DELAY) {
+	if (!isClient() || !editor.active || !editor.page) return;
+	if (liveInFlight) {
+		liveQueued = true;
+		return;
+	}
+	if (liveTimer) return;
+	liveTimer = setTimeout(() => {
+		liveTimer = null;
+		void flushLive();
+	}, delay);
+}
 
 const COLOR_VARS = {
 	text_color: '--cem-text',
@@ -848,14 +926,27 @@ export function themeStyleText(theme) {
 	return `html:root{${lines.join('')}}`;
 }
 
+function cloneSiteData(value) {
+	if (value === null || value === undefined) return value;
+	try {
+		return structuredClone(value);
+	} catch {
+		// Les proxys réactifs Svelte ne sont pas clonables par structuredClone.
+		return JSON.parse(JSON.stringify(value));
+	}
+}
+
 function mergeSite(published, drafts) {
-	const out = structuredClone(published || {});
+	const out = cloneSiteData(published || {});
 	for (const [key, value] of Object.entries(drafts || {})) {
 		if (value === null || value === undefined) continue;
 		if (Array.isArray(value)) {
-			out[key] = structuredClone(value);
+			out[key] = cloneSiteData(value);
 		} else if (typeof value === 'object') {
-			out[key] = { ...(out[key] && typeof out[key] === 'object' ? out[key] : {}), ...structuredClone(value) };
+			out[key] = {
+				...(out[key] && typeof out[key] === 'object' ? out[key] : {}),
+				...cloneSiteData(value)
+			};
 		} else {
 			out[key] = value;
 		}
@@ -867,10 +958,10 @@ export async function startEditing(slug, publishedSite) {
 	editor.loading = true;
 	try {
 		const res = await fetch(`/api/edit/state?slug=${encodeURIComponent(slug)}`);
-		if (!res.ok) throw new Error('Impossible de charger les brouillons.');
+		if (!res.ok) throw new Error('Impossible de charger l’état de la page.');
 		const state = await res.json();
 		const record = state.page;
-		const doc = record?.draft || record?.published || null;
+		const doc = record?.published || null;
 		if (!doc) throw new Error('Page introuvable pour l’édition.');
 		editor.slug = slug;
 		editor.page = {
@@ -880,8 +971,15 @@ export async function startEditing(slug, publishedSite) {
 		};
 		editor.site = mergeSite(publishedSite, state.site);
 		editor.dirty = false;
-		editor.status = record?.draft ? 'Brouillon chargé' : 'Aucun brouillon';
+		editor.saving = false;
+		editor.lastSavedAt = 0;
+		editor.status = 'Édition en direct';
 		editor.active = true;
+		cancelLiveTimers();
+		liveInFlight = null;
+		liveQueued = false;
+		liveFailureNotified = false;
+		resetLiveBaseline();
 		applyThemeVars(editor.site.theme);
 		ensureThemeFonts(editor.site.theme).catch(() => {});
 	} catch (error) {
@@ -892,84 +990,126 @@ export async function startEditing(slug, publishedSite) {
 }
 
 export function stopEditing() {
+	cancelLiveTimers();
+	liveInFlight = null;
+	liveQueued = false;
+	liveFailureNotified = false;
+	savedPageJson = null;
+	savedSiteJson = {};
+	savedSlug = '';
 	editor.active = false;
 	editor.settingsOpen = false;
 	editor.mediaOpen = false;
 	editor.dirty = false;
+	editor.saving = false;
 	editor.page = null;
 	editor.site = null;
 	if (typeof document !== 'undefined') {
 		const styleEl = document.getElementById('cem-theme-vars');
 		if (styleEl) {
-			// Re-apply the published theme by reloading the server stylesheet state.
+			// Réapplique le thème enregistré via la feuille de style serveur.
 			document.documentElement.removeAttribute('style');
 		}
 	}
 }
 
-export function touch(status = 'Modifications non enregistrées') {
+export function touch(status = '') {
+	if (!editor.active) return;
 	editor.dirty = true;
-	editor.status = status;
+	if (status) editor.status = status;
+	else if (!editor.saving) editor.status = 'Enregistrement en direct…';
+	scheduleLiveSave();
 }
 
-export async function saveDraft() {
-	if (!editor.page) return false;
+/**
+ * Envoie immédiatement les modifications en attente (les modifications déjà
+ * en cours d'envoi sont attendues puis suivies d'un second envoi si besoin).
+ */
+export async function flushLive() {
+	if (!isClient() || !editor.active || !editor.page) return true;
+	if (liveTimer) {
+		clearTimeout(liveTimer);
+		liveTimer = null;
+	}
+	if (liveRetryTimer) {
+		clearTimeout(liveRetryTimer);
+		liveRetryTimer = null;
+	}
+	if (liveInFlight) {
+		const ok = await liveInFlight;
+		if (!ok) return false;
+		if (liveQueued) {
+			liveQueued = false;
+			return flushLive();
+		}
+		return true;
+	}
+
+	const diff = collectLivePayload();
+	if (!diff) {
+		editor.dirty = false;
+		if (editor.active && !editor.saving) editor.status = 'En direct — à jour';
+		return true;
+	}
+
+	const { payload, pageJson, siteSnapshots, hasPage } = diff;
 	editor.saving = true;
-	editor.status = 'Enregistrement…';
-	try {
-		const res = await fetch('/api/edit/draft', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({
-				slug: editor.slug,
-				doc: editor.page.doc,
-				site: editor.site,
-				title: editor.page.doc.title
-			})
-		});
-		const data = await res.json().catch(() => null);
-		if (!res.ok) throw new Error(data?.message || 'Enregistrement impossible.');
-		editor.dirty = false;
-		editor.status = 'Brouillon enregistré';
-		toast('Brouillon enregistré.', 'success');
-		return true;
-	} catch (error) {
-		editor.status = 'Erreur';
-		toast(error.message, 'error');
-		return false;
-	} finally {
-		editor.saving = false;
-	}
-}
+	editor.status = 'Enregistrement en direct…';
+	let nextDelay = 0;
 
-export async function publishAll() {
-	if (!editor.page) return false;
-	editor.publishing = true;
-	editor.status = 'Publication…';
-	try {
-		const res = await fetch('/api/edit/publish', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({
-				slug: editor.slug,
-				doc: editor.page.doc,
-				site: editor.site,
-				title: editor.page.doc.title
-			})
-		});
-		const data = await res.json().catch(() => null);
-		if (!res.ok) throw new Error(data?.message || 'Publication impossible.');
-		editor.dirty = false;
-		editor.status = 'Publié';
-		toast('Modifications publiées.', 'success');
-		return true;
-	} catch (error) {
-		editor.status = 'Erreur';
-		toast(error.message, 'error');
-		return false;
-	} finally {
-		editor.publishing = false;
+	const run = (async () => {
+		try {
+			const res = await fetch('/api/edit/live', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(payload)
+			});
+			const data = await res.json().catch(() => null);
+			if (!res.ok) throw new Error(data?.message || 'Enregistrement en direct impossible.');
+			if (hasPage) savedPageJson = pageJson;
+			for (const [key, json] of Object.entries(siteSnapshots)) savedSiteJson[key] = json;
+			liveFailureNotified = false;
+			editor.lastSavedAt = Date.now();
+			const currentPageJson = JSON.stringify(editor.page?.doc ?? null);
+			const stillDirty =
+				editor.active && editor.page
+					? currentPageJson !== savedPageJson ||
+						LIVE_SITE_KEYS.some(
+							(key) => JSON.stringify(editor.site?.[key] ?? null) !== savedSiteJson[key]
+						)
+					: false;
+			editor.dirty = stillDirty;
+			editor.status = stillDirty ? 'Enregistrement en direct…' : 'En direct — enregistré';
+			nextDelay = stillDirty || liveQueued ? 20 : 0;
+			return true;
+		} catch (error) {
+			editor.dirty = true;
+			editor.status = 'Enregistrement impossible — nouvelle tentative…';
+			if (!liveFailureNotified) {
+				liveFailureNotified = true;
+				toast(error.message || 'Enregistrement en direct impossible.', 'error');
+			}
+			liveQueued = false;
+			if (editor.active && editor.page) {
+				if (liveRetryTimer) clearTimeout(liveRetryTimer);
+				liveRetryTimer = setTimeout(() => {
+					liveRetryTimer = null;
+					void flushLive();
+				}, 1500);
+			}
+			return false;
+		}
+	})();
+
+	liveInFlight = run;
+	const ok = await run;
+	if (liveInFlight === run) liveInFlight = null;
+	editor.saving = false;
+	if (ok && nextDelay) {
+		liveQueued = false;
+		scheduleLiveSave(nextDelay);
 	}
+	return ok;
 }
 
 export async function loadMedia() {

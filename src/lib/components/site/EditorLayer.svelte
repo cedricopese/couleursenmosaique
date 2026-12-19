@@ -1,5 +1,5 @@
 <script>
-	import { onDestroy } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import { browser } from '$app/environment';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -7,12 +7,12 @@
 		editor,
 		startEditing,
 		stopEditing,
-		saveDraft,
-		publishAll,
+		flushLive,
 		applyThemeVars,
 		openMedia,
 		themeResponsiveNumber
 	} from '$lib/edit/editor.svelte.js';
+	import { live } from '$lib/live/live.svelte.js';
 	import { updateRollySettings } from '$lib/scroll/rolly-store.js';
 	import SettingsPanel from './SettingsPanel.svelte';
 	import MediaPicker from './MediaPicker.svelte';
@@ -52,7 +52,13 @@
 	async function toggleEditing() {
 		if (editor.loading) return;
 		if (editor.active) {
-			if (editor.dirty && !confirm('Des modifications ne sont pas enregistrées. Quitter le mode édition ?')) {
+			const ok = await flushLive();
+			if (
+				!ok &&
+				!confirm(
+					'La dernière modification n’a pas pu être enregistrée. Quitter le mode édition quand même ?'
+				)
+			) {
 				return;
 			}
 			stopEditing();
@@ -72,16 +78,21 @@
 		}
 	}
 
-	async function save() {
-		await saveDraft();
-	}
-
-	async function publish() {
-		const ok = await publishAll();
-		if (ok) {
-			if (browser) await invalidateAll();
-		}
-	}
+	onMount(() => {
+		if (!browser) return;
+		const flushIfEditing = () => {
+			if (editor.active) void flushLive();
+		};
+		const onVisibility = () => {
+			if (document.visibilityState === 'hidden') flushIfEditing();
+		};
+		window.addEventListener('pagehide', flushIfEditing);
+		document.addEventListener('visibilitychange', onVisibility);
+		return () => {
+			window.removeEventListener('pagehide', flushIfEditing);
+			document.removeEventListener('visibilitychange', onVisibility);
+		};
+	});
 
 	onDestroy(() => {
 		if (browser) {
@@ -111,18 +122,15 @@
 		</div>
 	{:else}
 		<div class="cem-editor-toolbar" role="toolbar" aria-label="Outils d’édition du site" data-mosa-chrome>
-			<span class="status">
-				{editor.status || 'Mode édition'}
-				{#if editor.dirty} • non enregistré{/if}
+			<span
+				class="status"
+				title={live.connected ? 'Temps réel connecté' : 'Reconnexion au temps réel…'}
+			>
+				<span class="cem-live-dot" class:is-online={live.connected} aria-hidden="true"></span>
+				{editor.status || 'Édition en direct'}
 			</span>
 			<button type="button" onclick={() => (editor.settingsOpen = !editor.settingsOpen)}>Réglages</button>
 			<button type="button" onclick={() => openMedia(null)}>Médiathèque</button>
-			<button type="button" onclick={save} disabled={editor.saving || editor.publishing}>
-				{editor.saving ? 'Enregistrement…' : 'Enregistrer'}
-			</button>
-			<button type="button" class="primary" onclick={publish} disabled={editor.saving || editor.publishing}>
-				{editor.publishing ? 'Publication…' : 'Publier'}
-			</button>
 			<button type="button" onclick={toggleEditing}>Quitter</button>
 		</div>
 	{/if}

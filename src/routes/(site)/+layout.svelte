@@ -18,8 +18,18 @@
 	import { refreshRolly, resetRollyScroll, updateRollySettings } from '$lib/scroll/rolly-store.js';
 	import { refreshMotion } from '$lib/scroll/motion.js';
 	import { page as pageState } from '$app/state';
+	import { live, syncLiveSite } from '$lib/live/live.svelte.js';
 
 	let { data, children } = $props();
+
+	// Site effectif : données SSR/navigation complétées en direct par le flux
+	// temps réel (PocketBase Realtime → SSE /api/live).
+	const currentSite = $derived(live.site || data.site || {});
+
+	$effect(() => {
+		if (!browser) return;
+		syncLiveSite(data.site);
+	});
 
 	// Images décoratives de fond (objets mosaïques) préchargées dès le HTML SSR.
 	const BACKGROUND_OBJECT_IMAGES = [
@@ -29,13 +39,13 @@
 		'/images/couleurs_mosaique_objets_4_marie.png'
 	];
 
-	const themeCss = $derived(themeStyleText(data.site?.theme || {}));
-	const seo = $derived(data.site?.seo || {});
-	const identity = $derived(data.site?.identity || {});
+	const themeCss = $derived(themeStyleText(currentSite.theme || {}));
+	const seo = $derived(currentSite.seo || {});
+	const identity = $derived(currentSite.identity || {});
 	const seoThemeColor = $derived(
 		resolveColorValue(
-			data.site?.theme || {},
-			seo.theme_color || data.site?.theme?.background_color,
+			currentSite.theme || {},
+			seo.theme_color || currentSite.theme?.background_color,
 			'#ffffff'
 		) || '#ffffff'
 	);
@@ -47,7 +57,7 @@
 		const raw = String(seo.gtm_id || '').trim();
 		return /^GTM-[A-Z0-9]+$/i.test(raw) ? raw.toUpperCase() : '';
 	});
-	const introEnabled = $derived(data.site?.theme?.page_animation?.enabled !== false);
+	const introEnabled = $derived(currentSite.theme?.page_animation?.enabled !== false);
 	const introScript =
 		"(function(){try{var d=document.documentElement;if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('cem-intro-pending','cem-intro-running');setTimeout(function(){d.classList.remove('cem-intro-pending','cem-intro-running');},4000);}catch(e){}})();";
 	const jsonLdHtml = $derived.by(() => {
@@ -126,7 +136,7 @@
 		);
 	});
 	const rollyParams = $derived.by(() => {
-		const theme = data.site?.theme || {};
+		const theme = currentSite.theme || {};
 		return {
 			ease: themeResponsiveNumber(theme, 'rolly_ease', 0.12),
 			virtualScroll: {
@@ -153,7 +163,8 @@
 		});
 	});
 
-	const liveTheme = () => (editor.active && editor.site?.theme) || pageState.data?.site?.theme || {};
+	const liveTheme = () =>
+		(editor.active && editor.site?.theme) || live.site?.theme || pageState.data?.site?.theme || {};
 	// Sur mobile, la page d'accueil (/) affiche le header complet ; les autres
 	// pages affichent une barre compacte (logo + hamburger) et masquent le header.
 	const isHomeRoute = $derived((pageState.url?.pathname || '/') === '/');
@@ -195,7 +206,7 @@
 	{/each}
 </svelte:head>
 
-<BackgroundObjects theme={data.site?.theme || {}} />
+<BackgroundObjects theme={currentSite.theme || {}} />
 
 <div class="site-shell" use:rollyScene={rollyParams}>
 	<div
@@ -204,12 +215,12 @@
 		class:cem-mobile-home={isHomeRoute}
 		data-rolly-scene
 	>
-		<Header site={data.site} user={data.user} isHome={isHomeRoute} />
+		<Header site={currentSite} user={data.user} isHome={isHomeRoute} />
 		<main id="contenu">
 			{@render children()}
 		</main>
-		<Footer site={data.site} />
+		<Footer site={currentSite} />
 	</div>
 </div>
 
-<EditorLayer user={data.user} site={data.site} />
+<EditorLayer user={data.user} site={currentSite} />

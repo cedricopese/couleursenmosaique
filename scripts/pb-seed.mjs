@@ -74,8 +74,7 @@ for (const page of PAGES) {
 	await upsert('pages', `slug = "${esc(page.slug)}"`, {
 		title: page.title,
 		slug: page.slug,
-		published: page.doc,
-		draft: null
+		published: page.doc
 	});
 }
 
@@ -83,8 +82,7 @@ console.log('Réglages du site');
 for (const [key, value] of Object.entries(DEFAULT_SITE_DATA)) {
 	await upsert('site_data', `key = "${esc(key)}"`, {
 		key,
-		published: value,
-		draft: null
+		published: value
 	});
 }
 

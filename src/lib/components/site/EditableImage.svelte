@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
 	import { editor, openMedia, touch, resolveColorValue } from '$lib/edit/editor.svelte.js';
+	import { live } from '$lib/live/live.svelte.js';
 	import HoloMosaic from './HoloMosaic.svelte';
 
 	let {
@@ -18,7 +19,9 @@
 	let activated = $state(false);
 	let deactivateTimer = null;
 
-	const theme = $derived((editor.active && editor.site?.theme) || page.data?.site?.theme || {});
+	const theme = $derived(
+		(editor.active && editor.site?.theme) || live.site?.theme || page.data?.site?.theme || {}
+	);
 	const halo = $derived(theme.image_halo || null);
 	// Aperçu en direct possible dès que le panneau de réglages est ouvert
 	// (les guides d'édition sont masqués dans ce mode).

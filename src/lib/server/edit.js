@@ -665,7 +665,7 @@ export function sanitizeSite(site) {
 	if (site.identity && typeof site.identity === 'object') {
 		const identity = {};
 		for (const [key, value] of Object.entries(site.identity)) {
-			if (!/^[a-z_]+$/i.test(key)) continue;
+			if (!/^[a-z0-9_]+$/i.test(key)) continue;
 			if (key.endsWith('_href')) identity[key] = cleanUrl(value, '/');
 			else identity[key] = cleanString(value, 1000);
 		}

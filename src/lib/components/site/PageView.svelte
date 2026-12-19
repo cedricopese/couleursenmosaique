@@ -10,10 +10,14 @@
 		preloadImages,
 		setInitialPageImagesPromise
 	} from '$lib/navigation/image-preload.js';
+	import { live } from '$lib/live/live.svelte.js';
 	import EditableText from './EditableText.svelte';
 	import PageBlocks from './PageBlocks.svelte';
 
 	let { page } = $props();
+	// Horodatage de montage : seuls les événements live postérieurs prennent le
+	// pas sur le document chargé côté serveur (toujours à jour).
+	const mountedAt = Date.now();
 	let introTween = null;
 	let enterFrame = 0;
 	let finishTimer = 0;
@@ -30,7 +34,11 @@
 		'rolly_parallax_buttons'
 	];
 	const parallaxSignature = $derived.by(() => {
-		const theme = (editor.active && editor.site?.theme) || pageState.data?.site?.theme || {};
+		const theme =
+			(editor.active && editor.site?.theme) ||
+			live.site?.theme ||
+			pageState.data?.site?.theme ||
+			{};
 		return JSON.stringify(PARALLAX_KEYS.map((key) => Number(theme[key]) || 0));
 	});
 
@@ -65,10 +73,17 @@
 		delete html._cemIntroOwner;
 	}
 
+	const livePage = $derived(live.pages[page.slug] || null);
 	const doc = $derived(
-		editor.active && editor.page && editor.page.slug === page.slug ? editor.page.doc : page.doc
+		editor.active && editor.page && editor.page.slug === page.slug
+			? editor.page.doc
+			: livePage && livePage.at >= mountedAt
+				? livePage.doc
+				: page.doc
 	);
-	const site = $derived(editor.active && editor.site ? editor.site : pageState.data?.site || {});
+	const site = $derived(
+		editor.active && editor.site ? editor.site : live.site || pageState.data?.site || {}
+	);
 	// Images de la page préchargées dès le HTML SSR (links rel=preload) puis en JS.
 	const pageImageUrls = $derived(collectDocImageUrls(doc));
 	const siteSeo = $derived(site.seo || {});
@@ -216,7 +231,11 @@
 		// Active aussi pendant l'aperçu du panneau de réglages (panneau ouvert).
 		parallaxCtl?.destroy();
 		parallaxCtl = setupContentParallax(main, {
-			getTheme: () => (editor.active && editor.site?.theme) || pageState.data?.site?.theme || {},
+			getTheme: () =>
+				(editor.active && editor.site?.theme) ||
+				live.site?.theme ||
+				pageState.data?.site?.theme ||
+				{},
 			isActive: () => !editor.active || editor.settingsOpen
 		});
 
@@ -227,7 +246,7 @@
 			return;
 		}
 
-		const theme = pageState.data?.site?.theme || {};
+		const theme = (live.site || pageState.data?.site || {}).theme || {};
 		const schedule = computePageEntrySchedule(theme, { navigation: !isInitialLoad });
 		if (!schedule) {
 			setInitialPageImagesPromise(null);

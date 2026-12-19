@@ -1,7 +1,9 @@
 <script>
 	import { onMount } from 'svelte';
+	import { browser } from '$app/environment';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import { notify } from '$lib/ui/toast.svelte.js';
+	import { live } from '$lib/live/live.svelte.js';
 
 	let items = $state([]);
 	let loading = $state(true);
@@ -34,6 +36,16 @@
 	});
 
 	const totalSize = $derived(items.reduce((sum, item) => sum + (Number(item.size) || 0), 0));
+
+	let seenMediaVersion = live.mediaVersion;
+
+	$effect(() => {
+		if (!browser) return;
+		if (live.mediaVersion !== seenMediaVersion) {
+			seenMediaVersion = live.mediaVersion;
+			void load();
+		}
+	});
 
 	onMount(load);
 

@@ -6,12 +6,13 @@
 	import {
 		editor,
 		touch,
-		saveDraft,
+		flushLive,
 		stopEditing,
 		startEditing,
 		ensureThemeFonts,
 		resolveColorValue
 	} from '$lib/edit/editor.svelte.js';
+	import { live } from '$lib/live/live.svelte.js';
 	import { DEFAULT_SETTINGS } from '$lib/settings-defaults.js';
 	import { toast } from '$lib/ui/toast.svelte.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
@@ -259,6 +260,26 @@
 		previewTimer = setTimeout(previewPageEntry, 280);
 	});
 
+	let seenPagesVersion = live.pagesVersion;
+	let seenThemesVersion = live.themesVersion;
+
+	// Les listes de pages et de thèmes se rafraîchissent en direct quand un
+	// autre onglet (ou cet onglet) modifie PocketBase.
+	$effect(() => {
+		if (!browser) return;
+		if (live.pagesVersion !== seenPagesVersion) {
+			seenPagesVersion = live.pagesVersion;
+			if (editor.active) void loadPages();
+		}
+	});
+	$effect(() => {
+		if (!browser) return;
+		if (live.themesVersion !== seenThemesVersion) {
+			seenThemesVersion = live.themesVersion;
+			if (editor.active) void loadThemes();
+		}
+	});
+
 	onMount(() => {
 		loadPages();
 		loadThemes();
@@ -440,17 +461,15 @@
 	}
 
 	async function openPage(slug) {
-		if (editor.dirty) {
-			const ok = await saveDraft();
-			if (!ok) return;
-		}
-		const publishedSite = site || structuredClone(editor.site);
+		const ok = await flushLive();
+		if (!ok) return;
+		const latestSite = JSON.parse(JSON.stringify(editor.site));
 		editor.settingsOpen = false;
 		stopEditing();
 		await invalidateAll();
 		await goto(slug === 'atelier' ? '/' : `/${slug}`);
 		await tick();
-		await startEditing(slug, publishedSite);
+		await startEditing(slug, latestSite);
 	}
 
 	async function createPageAndOpen({ title, slug, addToMenu = false, existing = null }) {
@@ -2838,7 +2857,7 @@
 			</div>
 
 			<footer class="cem-settings-footer">
-				<p>Brouillon puis publication avec la page.</p>
+				<p>Les modifications sont enregistrées et diffusées en direct.</p>
 				<button type="button" class="cem-btn cem-btn-dark" onclick={() => (editor.settingsOpen = false)}>
 					Fermer
 				</button>

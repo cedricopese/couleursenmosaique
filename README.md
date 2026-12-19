@@ -41,6 +41,7 @@ Variables `.env` (voir `.env.example`) :
 | Variable | Rôle |
 | --- | --- |
 | `PB_URL` | URL interne PocketBase (`http://127.0.0.1:8090` en local) |
+| `PB_SOCKET_PATH` | facultatif en production : socket Unix de PocketBase (`/home/.../couleursenmosaique-pb/pb.sock`) pour la souscription Realtime serveur sans repasser par Apache |
 | `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD` | superutilisateur PocketBase ; sert aussi de connexion à `/admin` et à l'édition du site |
 | `SESSION_SECRET` | signature HMAC des sessions d'administration |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | envoi des notifications de contact/réservation (optionnel en local) |
@@ -56,14 +57,20 @@ Le schéma et les contenus sont versionnés dans `scripts/` :
 
 Collections :
 
-- `pages` : `published` / `draft` (JSON structuré en blocs + `seo` optionnel par page), `slug`, `title`
-- `site_data` : réglages `identity`, `theme`, `navigation`, `reservation`, `seo` avec `published` / `draft`
+- `pages` : `published` (contenu live : JSON structuré en blocs + `seo` optionnel par page), `slug`, `title` — plus de champ brouillon
+- `site_data` : réglages `identity`, `theme`, `navigation`, `reservation`, `seo` dans `published` (valeur live) — plus de champ brouillon
 - `site_themes` : thèmes visuels enregistrés depuis l'onglet **Thèmes**
 - `media` : médiathèque (images existantes + téléversements)
 - `contact_messages` : messages du formulaire de contact
 - `appointments` : rendez-vous de cours (demandes du site + créés/modifiés dans l'admin)
 
 Toutes les collections sont verrouillées (règles superuser) ; le site passe par le serveur SvelteKit et jamais directement par le navigateur pour les données privées.
+
+### Temps réel et enregistrement en direct (sans brouillon)
+
+- **Aucun brouillon ni publication manuelle** : chaque modification (texte, image, bloc, identité, navigation, thème, réglages, SEO, page) est écrite immédiatement dans la valeur live `published` de PocketBase via `POST /api/edit/live` (envoi limité aux sections réellement modifiées). Les routes `/api/edit/draft` et `/api/edit/publish` ainsi que les champs `draft` de `pages` et `site_data` ont été supprimés (`node scripts/pb-schema.mjs` retire le champ hérité).
+- **Enregistrement optimiste et ultra-réactif** : l'éditeur applique les changements localement sans délai, puis les envoie après un throttling de 100 ms (les modifications survenues pendant un envoi déclenchent un second envoi immédiat). La barre d'outils affiche l'état en direct (`Enregistrement en direct…`, `En direct — enregistré`, point vert de connexion temps réel) sans boutons Enregistrer/Publier ; quitter l'édition ou changer de page force l'envoi des modifications en attente.
+- **Diffusion à tous les visiteurs en même temps (PocketBase Realtime)** : le serveur SvelteKit maintient une souscription PocketBase Realtime unique (`/api/realtime`, collections `pages`, `site_data`, `site_themes`, `media`, `appointments`), invalide son cache et rediffuse chaque événement aux navigateurs connectés via le flux SSE public `/api/live`. Chaque visiteur met à jour sa page **sans rechargement** : contenus et images, titres/SEO, thème et variables CSS (polices comprises), en-tête/menu/pied de page, réglages Rolly, médiathèque, thèmes enregistrés et rendez-vous dans l'administration. Les visiteurs reçoivent les événements via `EventSource` et rechargent les données manquées après une coupure (`resync`).
 
 ## Édition du site (même principe que Mosamaritano)
 
@@ -82,13 +89,10 @@ Toutes les collections sont verrouillées (règles superuser) ; le site passe pa
      - **Animations** : états normal/survol des éléments (menu, titres, paragraphes, liens), dynamiques d'animation (durée, délai, stagger, easing fluide ou stop motion), entrée de page complète, animation du logo et effet Halo Mosaic sur les images. Toutes les modifications s'affichent en direct lorsque le panneau est ouvert : le logo s'anime au survol et rejoue un aperçu à chaque changement de paramètre, l'effet Halo Mosaic est prévisualisable au survol des images, et l'animation d'entrée de page se rejoue automatiquement (ou via le bouton « Rejouer l'aperçu ») ;
      - **SEO** : balises meta, Open Graph / Twitter, JSON-LD LocalBusiness, vérifications Google/Bing, Google Tag Manager, robots et sitemap ;
      - **Réservation** : textes et capacité maximale par atelier.
-   - **Enregistrer** sauvegarde un brouillon dans PocketBase (les visiteurs ne le voient pas) ;
-   - **Publier** copie le brouillon dans la version publiée (page et réglages du site) ;
-   - **Quitter** revient à la version publiée.
+   - **Toutes les modifications sont en direct** : elles sont enregistrées automatiquement dans PocketBase et diffusées instantanément à tous les visiteurs connectés (aucun bouton Enregistrer/Publier, aucun brouillon) ; la barre d'outils affiche l'état de l'enregistrement et de la connexion temps réel ;
+   - **Quitter** enregistre les dernières modifications en attente puis revient au site public.
 
-Les brouillons sont conservés par page et par clé de réglage ; le site public lit toujours la version publiée.
-
-Le panneau de réglages (430 px) s'ouvre sur un menu en une colonne : au clic d'une section, le menu glisse vers la gauche et le contenu arrive en glissant depuis la droite. Les sous-menus (Thème & mise en page, Animations) fonctionnent exactement de la même manière (clic → glissement → paramètres, avec bouton retour hiérarchique). La poignée n'a que ses deux coins gauches arrondis. Le scroll dans le panneau ne défile jamais la page (Rolly mis en pause, propagation bloquée, `overscroll-behavior: contain`). Il n'y a pas de bordure entre chaque paramètre mais uniquement entre les groupes ; les noms de groupes (rendus en capitales) sont en bleu tandis que les noms directs des paramètres gardent leur couleur d'origine, les paramètres à deux options sont des switches affichant leur valeur à côté, les sliders n'affichent que leur valeur en petit à droite, et tous les paddings/marges/épaisseurs de bordure utilisent un slider multidimensionnel avec bouton chaîne (1 slider lié ou 4 sliders Haut/Droite/Bas/Gauche). Les boutons de suppression/ajout et les switches sont compacts ; les Dynamiques sont présentées en accordéons (nom puis durée, délai, stagger, easing).
+Le panneau de réglages (430 px) s'ouvre sur un menu en une colonne : au clic d'une section, le menu glisse vers la gauche et le contenu arrive en glissant depuis la droite. Les sous-menus (Thème & mise en page, Animations) fonctionnent exactement de la même manière (clic → glissement → paramètres, avec bouton retour hiérarchique). La poignée n'a que ses deux coins gauches arrondis. Le scroll au-dessus du panneau ne défile jamais la page (propagation bloquée vers Rolly, `overscroll-behavior: contain`) tout en laissant Rolly actif hors du panneau. Il n'y a pas de bordure entre chaque paramètre mais uniquement entre les groupes ; les noms de groupes (rendus en capitales) sont en bleu tandis que les noms directs des paramètres gardent leur couleur d'origine, les paramètres à deux options sont des switches affichant leur valeur à côté, les sliders n'affichent que leur valeur en petit à droite, et tous les paddings/marges/épaisseurs de bordure utilisent un slider multidimensionnel avec bouton chaîne (1 slider lié ou 4 sliders Haut/Droite/Bas/Gauche). Les boutons de suppression/ajout et les switches sont compacts ; les Dynamiques sont présentées en accordéons (nom puis durée, délai, stagger, easing).
 
 ### Palette de couleurs du thème
 
@@ -131,7 +135,7 @@ Au survol d'une image (hors mode édition), un canvas WebGL **HoloMosaic** (insp
 
 - Onglet **Pages** : saisir un titre (le slug est proposé automatiquement), cocher « Ajouter automatiquement un lien dans le menu » puis cliquer sur **« Créer la page et l'ouvrir »**. La page est créée dans PocketBase avec son titre (affiché en H1), ajoutée au menu et ouverte directement en mode édition pour ajouter des blocs.
 - Ou flux **Navigation** : ajouter un lien interne (ex. `/nouvelle-page`), puis cliquer sur **« Créer la page »** à côté de ce lien.
-- N'oubliez pas de cliquer sur **« Publier »** pour rendre la page et le lien de menu visibles publiquement.
+- La page créée, son contenu et le lien de menu sont immédiatement visibles et diffusés en direct aux visiteurs connectés (aucune publication manuelle).
 
 ### Polices locales
 

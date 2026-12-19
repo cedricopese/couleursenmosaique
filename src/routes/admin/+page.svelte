@@ -1,12 +1,25 @@
 <script>
 	import { invalidateAll, goto } from '$app/navigation';
+	import { browser } from '$app/environment';
 	import { COURSES, SLOTS, STATUS_LABELS, SLOT_LABELS } from '$lib/config.js';
 	import { formatDateShort, isoDate } from '$lib/utils.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import MediaManager from '$lib/components/admin/MediaManager.svelte';
 	import { notify } from '$lib/ui/toast.svelte.js';
+	import { live } from '$lib/live/live.svelte.js';
 
 	let { data } = $props();
+	let seenAppointmentsVersion = live.appointmentsVersion;
+
+	// Les rendez-vous se mettent à jour en direct (nouvelle demande, modification
+	// depuis un autre onglet) sans recharger la page.
+	$effect(() => {
+		if (!browser) return;
+		if (live.appointmentsVersion !== seenAppointmentsVersion) {
+			seenAppointmentsVersion = live.appointmentsVersion;
+			invalidateAll().catch(() => {});
+		}
+	});
 
 	let section = $state('appointments');
 	let search = $state('');

@@ -59,8 +59,7 @@ export async function POST({ request }) {
 		const record = await pbCreate('pages', {
 			title,
 			slug,
-			published: { title, blocks: [] },
-			draft: null
+			published: { title, blocks: [] }
 		});
 		invalidateContentCache();
 		return json({ ok: true, page: { id: record.id, slug, title } }, { status: 201 });

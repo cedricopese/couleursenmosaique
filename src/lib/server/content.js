@@ -1,4 +1,4 @@
-import { pbList, pbCreate, pbUpdate, pbDelete, pbGetOne } from './pb.js';
+import { pbList, pbCreate, pbUpdate, pbDelete } from './pb.js';
 import { PAGES } from '../../../scripts/content-data.mjs';
 import { DEFAULT_SETTINGS, mergeSettings } from '$lib/settings-defaults.js';
 
@@ -8,13 +8,20 @@ let cache = null;
 let cacheTime = 0;
 const CACHE_TTL = 4000;
 
+// Identifiants PocketBase mémorisés pour éviter une requête de recherche à
+// chaque enregistrement en direct (les collections sont stables).
+const recordIds = {
+	site: new Map(),
+	pages: new Map()
+};
+
 export function invalidateContentCache() {
 	cache = null;
 	cacheTime = 0;
 }
 
 function deepMerge(base, patch) {
-	if (Array.isArray(patch)) return patch;
+	if (Array.isArray(patch)) return structuredClone(patch);
 	if (patch && typeof patch === 'object' && !Array.isArray(patch)) {
 		const out = { ...(base && typeof base === 'object' && !Array.isArray(base) ? base : {}) };
 		for (const [key, value] of Object.entries(patch)) {
@@ -22,7 +29,21 @@ function deepMerge(base, patch) {
 		}
 		return out;
 	}
-	return patch === undefined ? base : patch;
+	return patch === undefined ? structuredClone(base) : structuredClone(patch);
+}
+
+/**
+ * Valeur effective d'une clé de réglage site : réglages par défaut fusionnés
+ * avec la valeur enregistrée dans PocketBase (utilisée côté serveur, pour
+ * l'état de l'éditeur et pour les événements temps réel).
+ */
+export function effectiveSiteValue(key, value) {
+	const base = DEFAULT_SETTINGS[key];
+	if (value === null || value === undefined) {
+		return base === undefined ? null : structuredClone(base);
+	}
+	if (base === undefined) return structuredClone(value);
+	return deepMerge(base, value);
 }
 
 async function loadAllData() {
@@ -30,7 +51,6 @@ async function loadAllData() {
 
 	const result = {
 		site: structuredClone(DEFAULT_SETTINGS),
-		siteDrafts: {},
 		pages: new Map(),
 		pageRecords: []
 	};
@@ -42,23 +62,21 @@ async function loadAllData() {
 		]);
 
 		for (const row of siteRows.items) {
-			const value = row.published ?? row.draft;
+			recordIds.site.set(row.key, row.id);
+			const value = row.published ?? null;
 			if (value !== null && value !== undefined) {
-				result.site[row.key] = deepMerge(result.site[row.key], value);
-			}
-			if (row.draft !== null && row.draft !== undefined) {
-				result.siteDrafts[row.key] = row.draft;
+				result.site[row.key] = effectiveSiteValue(row.key, value);
 			}
 		}
 
 		for (const row of pageRows.items) {
-			const published = row.published || row.draft || PAGES_FALLBACK.get(row.slug) || null;
+			recordIds.pages.set(row.slug, row.id);
+			const doc = row.published || PAGES_FALLBACK.get(row.slug) || null;
 			const entry = {
 				id: row.id,
 				slug: row.slug,
-				title: row.title,
-				published,
-				draft: row.draft || null
+				title: row.title || doc?.title || row.slug,
+				doc
 			};
 			result.pages.set(row.slug, entry);
 			result.pageRecords.push(entry);
@@ -73,8 +91,7 @@ async function loadAllData() {
 				id: null,
 				slug: page.slug,
 				title: page.title,
-				published: page.doc,
-				draft: null
+				doc: page.doc
 			});
 		}
 	}
@@ -89,21 +106,15 @@ export async function getSiteSettings() {
 	return mergeSettings(DEFAULT_SETTINGS, data.site);
 }
 
-export async function getSiteDrafts() {
-	const data = await loadAllData();
-	return data.siteDrafts;
-}
-
 export async function getPage(slug) {
 	const data = await loadAllData();
 	const page = data.pages.get(slug);
 	if (!page) return null;
-	const doc = structuredClone(page.published || page.draft || { title: page.title, blocks: [] });
+	const doc = structuredClone(page.doc || { title: page.title, blocks: [] });
 	return {
 		slug: page.slug,
 		title: doc.title || page.title,
-		doc,
-		hasDraft: Boolean(page.draft)
+		doc
 	};
 }
 
@@ -111,101 +122,109 @@ export async function listPages() {
 	const data = await loadAllData();
 	return Array.from(data.pages.values()).map((page) => ({
 		slug: page.slug,
-		title: page.title,
-		noindex: page.published?.seo?.robots === 'noindex'
+		title: page.doc?.title || page.title || page.slug,
+		noindex: page.doc?.seo?.robots === 'noindex'
 	}));
 }
 
 export async function getEditorState(slug) {
-	const pageRecord = await pbList('pages', { perPage: 1, filter: `slug = "${slug.replace(/"/g, '')}"` });
+	const pageRecord = await pbList('pages', {
+		perPage: 1,
+		filter: `slug = "${String(slug).replace(/"/g, '')}"`
+	});
 	const row = pageRecord.items[0] || null;
+	if (row) recordIds.pages.set(row.slug, row.id);
 	const siteRows = await pbList('site_data', { perPage: 100 });
 	const site = {};
 	for (const item of siteRows.items) {
-		site[item.key] = item.draft ?? item.published ?? null;
+		recordIds.site.set(item.key, item.id);
+		site[item.key] = effectiveSiteValue(item.key, item.published ?? null);
 	}
 	return {
 		page: row
 			? {
 					id: row.id,
 					slug: row.slug,
-					title: row.title,
-					published: row.published,
-					draft: row.draft
+					title: row.title || row.published?.title || row.slug,
+					published: row.published ?? null
 				}
 			: null,
 		site
 	};
 }
 
-export async function savePageDraft(slug, doc, title = null) {
-	const existing = await pbList('pages', { perPage: 1, filter: `slug = "${slug.replace(/"/g, '')}"` });
-	const row = existing.items[0];
-	if (!row) {
-		const created = await pbCreate('pages', {
-			slug,
-			title: title || doc?.title || slug,
-			published: doc,
-			draft: null
-		});
-		return created.id;
+/**
+ * Enregistrement en direct d'une page : la version `published` est mise à jour
+ * immédiatement (plus de brouillon) et PocketBase Realtime diffuse la modification.
+ */
+export async function savePageLive(slug, doc, title = null) {
+	const cleanSlug = String(slug || '').replace(/"/g, '');
+	let id = recordIds.pages.get(slug);
+	if (id) {
+		try {
+			const record = await pbUpdate('pages', id, {
+				...(title || doc?.title ? { title: title || doc.title } : {}),
+				published: doc
+			});
+			return record;
+		} catch (error) {
+			if (error?.status !== 404) throw error;
+			recordIds.pages.delete(slug);
+		}
 	}
-	// Le titre de la page publiée n'est jamais modifié par un brouillon.
-	await pbUpdate('pages', row.id, { draft: doc });
-	return row.id;
-}
-
-export async function publishPage(slug, doc, title = null) {
-	const existing = await pbList('pages', { perPage: 1, filter: `slug = "${slug.replace(/"/g, '')}"` });
+	const existing = await pbList('pages', { perPage: 1, filter: `slug = "${cleanSlug}"` });
 	const row = existing.items[0];
-	if (!row) {
-		const created = await pbCreate('pages', {
-			slug,
-			title: title || doc?.title || slug,
-			published: doc,
-			draft: null
+	if (row) {
+		recordIds.pages.set(slug, row.id);
+		return pbUpdate('pages', row.id, {
+			...(title || doc?.title ? { title: title || doc.title } : {}),
+			published: doc
 		});
-		return created.id;
 	}
-	await pbUpdate('pages', row.id, {
-		...(title ? { title } : {}),
-		published: doc,
-		draft: null
+	const created = await pbCreate('pages', {
+		slug,
+		title: title || doc?.title || slug,
+		published: doc
 	});
-	return row.id;
+	recordIds.pages.set(slug, created.id);
+	return created;
 }
 
-export async function saveSiteDrafts(values) {
-	const existing = await pbList('site_data', { perPage: 100 });
-	const byKey = new Map(existing.items.map((item) => [item.key, item]));
-	for (const [key, value] of Object.entries(values || {})) {
-		if (byKey.has(key)) {
-			await pbUpdate('site_data', byKey.get(key).id, { draft: value });
-		} else {
-			await pbCreate('site_data', { key, published: value, draft: null });
+async function saveSiteRowLive(key, value) {
+	let id = recordIds.site.get(key);
+	if (id) {
+		try {
+			return await pbUpdate('site_data', id, { published: value });
+		} catch (error) {
+			if (error?.status !== 404) throw error;
+			recordIds.site.delete(key);
 		}
 	}
+	const cleanKey = String(key).replace(/"/g, '');
+	const existing = await pbList('site_data', { perPage: 1, filter: `key = "${cleanKey}"` });
+	const row = existing.items[0];
+	if (row) {
+		recordIds.site.set(key, row.id);
+		return pbUpdate('site_data', row.id, { published: value });
+	}
+	const created = await pbCreate('site_data', { key, published: value });
+	recordIds.site.set(key, created.id);
+	return created;
 }
 
-export async function publishSite(values) {
-	const existing = await pbList('site_data', { perPage: 100 });
-	const byKey = new Map(existing.items.map((item) => [item.key, item]));
-	for (const [key, value] of Object.entries(values || {})) {
-		if (byKey.has(key)) {
-			await pbUpdate('site_data', byKey.get(key).id, { published: value, draft: null });
-		} else {
-			await pbCreate('site_data', { key, published: value, draft: null });
-		}
-	}
+/**
+ * Enregistrement en direct des réglages du site (uniquement les clés fournies).
+ * Chaque clé modifiée est écrite immédiatement dans `published`.
+ */
+export async function saveSiteLive(values) {
+	const entries = Object.entries(values || {});
+	if (!entries.length) return [];
+	return Promise.all(entries.map(([key, value]) => saveSiteRowLive(key, value)));
 }
 
 export async function listMedia() {
 	const data = await pbList('media', { perPage: 200, sort: '-created' });
 	return data.items;
-}
-
-export async function getPageRecordById(id) {
-	return pbGetOne('pages', id);
 }
 
 /* Thèmes visuels enregistrés */
