@@ -4789,12 +4789,17 @@ html.cem-site-intro-active body {
 	justify-content: center;
 	padding: 24px;
 	box-sizing: border-box;
-	background: #ffffff;
+	background: var(--cem-intro-bg, #ffffff);
 	text-align: center;
 	overflow: visible;
 }
 .cem-site-intro.is-active {
 	display: flex;
+}
+/* Pendant l'aperçu de l'intro depuis l'éditeur, le panneau reste au-dessus
+   de l'overlay pour continuer à régler les paramètres en direct. */
+html.cem-site-intro-active .cem-settings-root {
+	z-index: 30001;
 }
 .cem-site-intro .cem-intro-logo {
 	display: inline-flex;
@@ -4804,7 +4809,7 @@ html.cem-site-intro-active body {
 	margin: 0 auto;
 	font-family: var(--cem-font-accent, Poppins, sans-serif);
 	font-weight: var(--cem-logo-weight, 800);
-	font-size: clamp(3.4rem, 9.8vw, 10rem);
+	font-size: var(--cem-intro-logo-size, 140px);
 	line-height: 1.02;
 	letter-spacing: -0.03em;
 	text-align: center;
@@ -4822,14 +4827,19 @@ html.cem-site-intro-active body {
 	transform-origin: 50% 50%;
 	will-change: transform, opacity, color;
 }
+.cem-site-intro .cem-intro-letter-glyph {
+	display: inline-block;
+	transform-origin: 50% 50%;
+	will-change: transform;
+}
 .cem-site-intro.is-mobile .cem-intro-logo {
-	font-size: clamp(2.25rem, 13vw, 5.5rem);
+	font-size: var(--cem-intro-logo-size, 54px);
 	line-height: 1.04;
 	letter-spacing: -0.025em;
 }
 @media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
 	.cem-site-intro .cem-intro-logo {
-		font-size: clamp(2.25rem, 13vw, 5.5rem);
+		font-size: var(--cem-intro-logo-size, 54px);
 		line-height: 1.04;
 		letter-spacing: -0.025em;
 	}

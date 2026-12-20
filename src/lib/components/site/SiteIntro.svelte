@@ -1,13 +1,14 @@
 <script>
-	import { onMount, onDestroy } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import { browser } from '$app/environment';
 	import gsap from 'gsap';
-	import { resolveDynamic } from '$lib/edit/editor.svelte.js';
+	import { resolveDynamic, resolveColorValue } from '$lib/edit/editor.svelte.js';
 	import {
 		HARMONY_OFFSETS,
 		harmonyBaseHsla,
 		randomHarmonyColor
 	} from '$lib/edit/harmony.js';
+	import { resolveIntroConfig } from '$lib/intro/intro-config.js';
 	import {
 		siteIntro,
 		resolveSiteIntro,
@@ -21,6 +22,10 @@
 	let logoEl = $state(null);
 	let cancelled = false;
 	let timeline = null;
+	let runSeq = 0;
+	let lastRunVersion = -1;
+
+	const INTRO_FALLBACK_LOGO_SIZE = { desktop: 140, mobile: 54 };
 
 	const identity = $derived(site?.identity || {});
 	const logoLines = $derived([identity.logo_line1 || '', identity.logo_line2 || '']);
@@ -96,91 +101,167 @@
 	}
 
 	async function runIntro() {
+		const seq = ++runSeq;
 		if (!browser || !rootEl || !logoEl) {
-			abortSiteIntro();
+			if (seq === runSeq) abortSiteIntro();
 			return;
 		}
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			abortSiteIntro();
 			return;
 		}
+
+		timeline?.kill();
+		timeline = null;
+
+		const theme = site?.theme || {};
+		const config = resolveIntroConfig(theme);
+		const mobile = Boolean(siteIntro.mobile);
+		const core = mobile ? config.mobile : config;
+		const background =
+			resolveColorValue(theme, config.background_color, '#ffffff') || '#ffffff';
+		const logoSize = Math.max(
+			0,
+			Number(core.logo_size) || Number(INTRO_FALLBACK_LOGO_SIZE[mobile ? 'mobile' : 'desktop'])
+		);
+
+		// Applique immédiatement le fond et la taille du logo configurés pour
+		// éviter tout flash pendant l'attente des polices.
+		rootEl.style.setProperty('--cem-intro-bg', background);
+		rootEl.style.setProperty('--cem-intro-logo-size', `${logoSize}px`);
+
 		try {
 			await waitFonts();
-			if (cancelled) {
-				abortSiteIntro();
-				return;
-			}
+			if (cancelled || seq !== runSeq) return;
 			await nextFrame();
-			if (cancelled) {
-				abortSiteIntro();
-				return;
-			}
+			if (cancelled || seq !== runSeq) return;
 
-			const sourceLetters = Array.from(
-				logoEl.querySelectorAll('.cem-intro-letter:not(.is-space)')
-			);
+			const allLetters = Array.from(logoEl.querySelectorAll('.cem-intro-letter'));
+			const sourceLetters = allLetters.filter((el) => !el.classList.contains('is-space'));
 			if (!sourceLetters.length) {
 				abortSiteIntro();
 				return;
 			}
+			const glyphs = sourceLetters.map(
+				(el) => el.querySelector('.cem-intro-letter-glyph') || el
+			);
 
-			const theme = site?.theme || {};
-			const config = theme.logo_animation || {};
-			const dynamic = resolveDynamic(theme, config.dynamic);
-			const offsets = HARMONY_OFFSETS[config.harmony] || HARMONY_OFFSETS.analogous;
-			const base = harmonyBaseHsla(theme, config);
-			const colorsCount = Math.max(2, Math.min(8, Math.round(Number(config.colors_per_letter) || 4)));
+			// Repart d'un état propre (rejeu depuis le panneau de réglages).
+			timeline?.kill();
+			timeline = null;
+			gsap.killTweensOf([rootEl, logoEl, ...allLetters, ...glyphs]);
+			gsap.set(rootEl, { clearProps: 'opacity' });
+			gsap.set(logoEl, { clearProps: 'opacity,color' });
+			gsap.set(allLetters, { clearProps: 'all' });
+			gsap.set(glyphs, { clearProps: 'all' });
 
-			const mobile = Boolean(siteIntro.mobile);
+			// Mesure des cibles mobiles avant toute transformation.
 			const targets = mobile ? measureMobileTargets(sourceLetters) : null;
 			// Si la cible mobile n'est pas mesurable, le repli est l'animation desktop
 			// (le Header ne doit alors pas sauter l'entrée de son logo).
 			siteIntro.mobilePlayed = Boolean(mobile && targets);
 
+			const dynamic = resolveDynamic(theme, config.dynamic);
+			const offsets = HARMONY_OFFSETS[config.harmony] || HARMONY_OFFSETS.analogous;
+			const base = harmonyBaseHsla(theme, { base_color: config.base_color });
+			const colorsCount = Math.max(
+				2,
+				Math.min(12, Math.round(Number(core.colors_per_letter) || 4))
+			);
+			// Les deux amplitudes du rendu du logo : rotation et déplacement vertical.
+			const ampRot = Math.max(0, Number(core.rotation_amplitude) || 0);
+			const ampY = Math.max(0, Number(core.vertical_amplitude) || 0);
+
+			const appearDuration = Math.max(0.05, (Number(core.appear_duration) || 420) / 1000);
+			const appearStagger = Math.max(0, (Number(core.appear_stagger) || 0) / 1000);
+			const colorDuration = Math.max(0.05, (Number(core.color_duration) || 420) / 1000);
+			const settleDuration = Math.max(0, (Number(core.settle_duration) || 0) / 1000);
+			const startScale = Math.max(0.01, Number(core.appear_start_scale) || 0.55);
+			const startY = Math.max(0, Number(core.appear_start_y) || 0);
+			const appearEase = config.appear_ease || 'back.out(2.2)';
+			const startDelay = Math.max(0, (Number(core.start_delay) || 0) / 1000);
+
 			gsap.set(rootEl, { opacity: 1 });
-			gsap.set(sourceLetters, {
+			// Apparition sur la lettre englobante (opacité / échelle / décalage),
+			// tandis que le glyphe interne porte les couleurs, la rotation et le
+			// déplacement vertical du rendu du logo, sans conflit de transformation.
+			gsap.set(allLetters, {
 				opacity: 0,
-				scale: 0.55,
-				y: 18,
+				scale: startScale,
+				y: startY,
+				x: 0,
 				rotation: 0,
 				transformOrigin: '50% 50%'
 			});
+			gsap.set(glyphs, { rotation: 0, y: 0, transformOrigin: '50% 50%' });
 
-			timeline = gsap.timeline();
-			const appearStagger =
-				Math.min(0.07, Math.max(0.032, (dynamic.stagger / 1000) * 0.6)) * (mobile ? 0.84 : 1);
-			const appearDuration = 0.42;
-			const colorDuration = Math.min(0.46, Math.max(0.26, (dynamic.duration / 1000) * 0.55));
+			timeline = gsap.timeline({ delay: startDelay });
 			const colorStep = colorDuration / colorsCount;
 
 			sourceLetters.forEach((letter, index) => {
+				const glyph = glyphs[index];
 				const start = index * appearStagger;
 				gsap.set(letter, { color: randomHarmonyColor(base, offsets) });
 				timeline.to(
 					letter,
-					{ opacity: 1, scale: 1, y: 0, duration: appearDuration, ease: 'back.out(2.2)' },
+					{ opacity: 1, scale: 1, y: 0, duration: appearDuration, ease: appearEase },
 					start
 				);
 				for (let c = 0; c < colorsCount; c += 1) {
 					const color = randomHarmonyColor(base, offsets);
+					const stepAt = start + c * colorStep;
 					timeline.to(
 						letter,
 						{ color, duration: colorStep, ease: dynamic.gsapEase },
-						start + c * colorStep
+						stepAt
+					);
+					timeline.to(
+						glyph,
+						{
+							rotation: (Math.random() * 2 - 1) * ampRot,
+							y: (Math.random() * 2 - 1) * ampY,
+							duration: colorStep,
+							ease: dynamic.gsapEase
+						},
+						stepAt
 					);
 				}
+				// Retour au repos des amplitudes avant la sortie / l'envol.
+				timeline.to(
+					glyph,
+					{
+						rotation: 0,
+						y: 0,
+						duration: settleDuration,
+						ease: 'power2.out'
+					},
+					start + Math.max(appearDuration, colorDuration)
+				);
 			});
 
-			const appearEnd =
-				(sourceLetters.length - 1) * appearStagger + Math.max(appearDuration, colorDuration);
+			const lastStart = Math.max(0, sourceLetters.length - 1) * appearStagger;
+			const coreEnd =
+				lastStart + Math.max(appearDuration, colorDuration) + settleDuration;
 
 			if (mobile && targets) {
 				// Mobile : chaque lettre remonte une par une vers sa position exacte
 				// dans le header (ou la barre compacte) avec un élan élastique, puis
 				// l'overlay s'efface sur le vrai logo déjà en place.
-				const flightStart = appearEnd + 0.1;
-				const flightStagger = Math.min(0.06, Math.max(0.032, appearStagger * 0.85));
-				const flightDuration = 0.84;
+				const flightDelay = Math.max(0, (Number(config.mobile_flight_delay) || 0) / 1000);
+				const flightDuration = Math.max(
+					0.08,
+					(Number(config.mobile_flight_duration) || 840) / 1000
+				);
+				const flightStagger = Math.max(
+					0,
+					(Number(config.mobile_flight_stagger) || 0) / 1000
+				);
+				const flightEase = config.mobile_flight_ease || 'elastic.out(1, 0.62)';
+				const overlayFade = Math.max(
+					0,
+					(Number(config.mobile_overlay_fade) || 0) / 1000
+				);
+				const flightStart = coreEnd + flightDelay;
 				sourceLetters.forEach((letter, index) => {
 					const target = targets[index];
 					timeline.to(
@@ -192,27 +273,31 @@
 							scaleY: target.scaleY,
 							color: target.color,
 							duration: flightDuration,
-							ease: 'elastic.out(1, 0.62)'
+							ease: flightEase
 						},
 						flightStart + index * flightStagger
 					);
 				});
 				const flightEnd =
-					flightStart + (sourceLetters.length - 1) * flightStagger + flightDuration;
+					flightStart +
+					Math.max(0, sourceLetters.length - 1) * flightStagger +
+					flightDuration;
 				timeline.call(
 					() => {
+						if (cancelled || seq !== runSeq) return;
 						resolveSiteIntro();
 						requestAnimationFrame(() =>
 							requestAnimationFrame(() => {
-								if (cancelled) {
+								if (cancelled || seq !== runSeq) {
 									completeSiteIntro();
 									return;
 								}
 								gsap.to(rootEl, {
 									opacity: 0,
-									duration: 0.22,
+									duration: overlayFade,
 									ease: 'power1.out',
 									onComplete: () => {
+										if (seq !== runSeq) return;
 										completeSiteIntro();
 										gsap.set(rootEl, { clearProps: 'opacity' });
 									}
@@ -226,13 +311,31 @@
 			} else {
 				// Desktop : petit agrandissement cartoon, puis réduction et disparition,
 				// avant de lancer l'animation d'entrée de la page.
-				const shrinkStart = appearEnd + 0.14;
-				const popDuration = 0.2;
-				const shrinkDuration = 0.6;
+				const holdDelay = Math.max(0, (Number(config.desktop_hold_delay) || 0) / 1000);
+				const popScale = Math.max(1.01, Number(config.desktop_pop_scale) || 1.14);
+				const popDuration = Math.max(
+					0.04,
+					(Number(config.desktop_pop_duration) || 200) / 1000
+				);
+				const popEase = config.desktop_pop_ease || 'back.out(2.6)';
+				const shrinkDuration = Math.max(
+					0.08,
+					(Number(config.desktop_shrink_duration) || 600) / 1000
+				);
+				const shrinkStagger = Math.max(
+					0,
+					(Number(config.desktop_shrink_stagger) || 0) / 1000
+				);
+				const shrinkEase = config.desktop_shrink_ease || 'back.in(1.7)';
+				const overlayFade = Math.max(
+					0,
+					(Number(config.desktop_overlay_fade) || 0) / 1000
+				);
+				const exitStart = coreEnd + holdDelay;
 				timeline.to(
 					sourceLetters,
-					{ scale: 1.14, duration: popDuration, ease: 'back.out(2.6)' },
-					shrinkStart
+					{ scale: popScale, duration: popDuration, ease: popEase },
+					exitStart
 				);
 				timeline.to(
 					sourceLetters,
@@ -240,40 +343,50 @@
 						scale: 0,
 						opacity: 0,
 						duration: shrinkDuration,
-						ease: 'back.in(1.7)',
-						stagger: { each: 0.012, from: 'center' }
+						ease: shrinkEase,
+						stagger: { each: shrinkStagger, from: 'center' }
 					},
-					shrinkStart + popDuration
+					exitStart + popDuration
 				);
-				const shrinkEnd = shrinkStart + popDuration + shrinkDuration + 0.14;
+				const shrinkSpread =
+					Math.max(0, sourceLetters.length - 1) * shrinkStagger;
+				const fadeAt = exitStart + popDuration + shrinkDuration + shrinkSpread + 0.04;
 				timeline.to(
 					rootEl,
 					{
 						opacity: 0,
-						duration: 0.16,
+						duration: overlayFade,
 						ease: 'power1.out',
 						onComplete: () => {
+							if (seq !== runSeq) return;
 							resolveSiteIntro();
 							completeSiteIntro();
 							gsap.set(rootEl, { clearProps: 'opacity' });
 						}
 					},
-					shrinkEnd
+					fadeAt
 				);
 			}
 		} catch {
-			abortSiteIntro();
+			if (seq === runSeq) abortSiteIntro();
 		}
 	}
 
-	onMount(() => {
+	// Démarre à l'activation initiale et à chaque rejeu depuis le panneau.
+	$effect(() => {
+		const version = siteIntro.version;
+		const active = siteIntro.active;
+		if (!browser || !active) return;
+		if (!rootEl || !logoEl) return;
+		if (lastRunVersion === version) return;
+		lastRunVersion = version;
 		cancelled = false;
-		if (!siteIntro.active) return;
 		void runIntro();
 	});
 
 	onDestroy(() => {
 		cancelled = true;
+		runSeq += 1;
 		timeline?.kill();
 		timeline = null;
 		if (siteIntro.active && !siteIntro.resolved) abortSiteIntro();
@@ -294,8 +407,10 @@
 					{#if token.type === 'word'}
 						<span class="cem-logo-word">
 							{#each token.letters as item (item.index)}
-								<span class="cem-logo-letter cem-anim-letter cem-intro-letter" aria-hidden="true"
-									>{item.char}</span
+								<span
+									class="cem-logo-letter cem-anim-letter cem-intro-letter"
+									aria-hidden="true"
+								><span class="cem-intro-letter-glyph">{item.char}</span></span
 								>
 							{/each}
 						</span>

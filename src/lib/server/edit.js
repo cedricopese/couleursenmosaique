@@ -69,6 +69,16 @@ const HARMONY_MODES = ['analogous', 'complementary', 'split', 'triadic', 'tetrad
 const HALO_PRESETS = ['chrome', 'prism', 'gold', 'opal', 'glacier', 'shatter'];
 const HALO_SPECTRUMS = ['full', 'warm', 'cool', 'pearl'];
 const HALO_FILTERS = ['none', 'ascii', 'dither'];
+const INTRO_APPEAR_EASES = ['back.out(2.2)', 'back.out(1.6)', 'power3.out', 'power2.out'];
+const INTRO_POP_EASES = ['back.out(2.6)', 'back.out(1.8)', 'power3.out', 'power2.out'];
+const INTRO_SHRINK_EASES = ['back.in(1.7)', 'back.in(2.4)', 'power2.in', 'power3.in', 'elastic.in(1, 0.4)'];
+const INTRO_FLIGHT_EASES = [
+	'elastic.out(1, 0.62)',
+	'elastic.out(1, 0.45)',
+	'elastic.out(1, 0.8)',
+	'back.out(1.8)',
+	'power3.out'
+];
 const ELEMENT_TYPES = ['menu', 'heading', 'paragraph', 'link'];
 
 const THEME_COLOR_KEYS = [
@@ -482,6 +492,98 @@ function sanitizeTheme(input) {
 			auto_interval_min: cleanNumber(la.auto_interval_min, 1, 300, 3),
 			auto_interval_max: cleanNumber(la.auto_interval_max, 1, 300, 10)
 		};
+	}
+
+	if (input.intro_animation && typeof input.intro_animation === 'object') {
+		const ia = input.intro_animation;
+		// Le cœur visuel reprend les réglages de l'animation du logo s'ils ne
+		// sont pas encore présents dans la section Intro (thèmes existants).
+		const logo = theme.logo_animation || input.logo_animation || {};
+		const core = (key, fallback) =>
+			ia[key] !== undefined && ia[key] !== null && ia[key] !== ''
+				? ia[key]
+				: logo[key] !== undefined && logo[key] !== null && logo[key] !== ''
+					? logo[key]
+					: fallback;
+		const n = (key, min, max, fallback) => cleanNumber(ia[key], min, max, fallback);
+		const intro = {
+			enabled: cleanBool(ia.enabled, true),
+			background_color: cleanColor(ia.background_color, '#ffffff') || '#ffffff',
+			logo_size: Math.round(n('logo_size', 20, 500, 140)),
+			start_delay: Math.round(n('start_delay', 0, 3000, 0)),
+			appear_duration: Math.round(n('appear_duration', 50, 2000, 420)),
+			appear_stagger: Math.round(n('appear_stagger', 0, 300, 66)),
+			appear_start_scale: n('appear_start_scale', 0.1, 1.5, 0.55),
+			appear_start_y: Math.round(n('appear_start_y', 0, 200, 18)),
+			appear_ease: INTRO_APPEAR_EASES.includes(ia.appear_ease)
+				? ia.appear_ease
+				: 'back.out(2.2)',
+			color_duration: Math.round(n('color_duration', 50, 3000, 420)),
+			settle_duration: Math.round(n('settle_duration', 0, 2000, 350)),
+			colors_per_letter: Math.round(
+				cleanNumber(core('colors_per_letter', 4), 2, 12, 4)
+			),
+			dynamic: cleanString(core('dynamic', 'fluid'), 60) || 'fluid',
+			harmony: HARMONY_MODES.includes(core('harmony'))
+				? core('harmony')
+				: 'analogous',
+			base_color:
+				cleanColor(core('base_color', 'palette:logo-hover'), 'palette:logo-hover') ||
+				'palette:logo-hover',
+			rotation_amplitude: cleanNumber(core('rotation_amplitude', 24), 0, 360, 24),
+			vertical_amplitude: cleanNumber(core('vertical_amplitude', 10), 0, 200, 10),
+			desktop_hold_delay: Math.round(n('desktop_hold_delay', 0, 2000, 140)),
+			desktop_pop_scale: n('desktop_pop_scale', 1, 2.5, 1.14),
+			desktop_pop_duration: Math.round(n('desktop_pop_duration', 40, 1000, 200)),
+			desktop_pop_ease: INTRO_POP_EASES.includes(ia.desktop_pop_ease)
+				? ia.desktop_pop_ease
+				: 'back.out(2.6)',
+			desktop_shrink_duration: Math.round(n('desktop_shrink_duration', 80, 3000, 600)),
+			desktop_shrink_stagger: Math.round(n('desktop_shrink_stagger', 0, 200, 12)),
+			desktop_shrink_ease: INTRO_SHRINK_EASES.includes(ia.desktop_shrink_ease)
+				? ia.desktop_shrink_ease
+				: 'back.in(1.7)',
+			desktop_overlay_fade: Math.round(n('desktop_overlay_fade', 0, 2000, 160)),
+			mobile_flight_delay: Math.round(n('mobile_flight_delay', 0, 2000, 100)),
+			mobile_flight_duration: Math.round(n('mobile_flight_duration', 80, 3000, 840)),
+			mobile_flight_stagger: Math.round(n('mobile_flight_stagger', 0, 300, 55)),
+			mobile_flight_ease: INTRO_FLIGHT_EASES.includes(ia.mobile_flight_ease)
+				? ia.mobile_flight_ease
+				: 'elastic.out(1, 0.62)',
+			mobile_overlay_fade: Math.round(n('mobile_overlay_fade', 0, 2000, 220))
+		};
+		// Surcharges mobiles : conservées uniquement si elles sont définies, afin
+		// que sans surcharge la valeur bureau reste utilisée (et suive ses edits).
+		const mobileNumbers = {
+			logo_size: [20, 500],
+			start_delay: [0, 3000],
+			appear_duration: [50, 2000],
+			appear_stagger: [0, 300],
+			appear_start_scale: [0.1, 1.5],
+			appear_start_y: [0, 200],
+			color_duration: [50, 3000],
+			settle_duration: [0, 2000],
+			colors_per_letter: [2, 12],
+			rotation_amplitude: [0, 360],
+			vertical_amplitude: [0, 200]
+		};
+		const integerKeys = new Set([
+			'logo_size',
+			'start_delay',
+			'appear_duration',
+			'appear_stagger',
+			'appear_start_y',
+			'color_duration',
+			'settle_duration',
+			'colors_per_letter'
+		]);
+		for (const [key, [min, max]] of Object.entries(mobileNumbers)) {
+			const sourceKey = `${key}_mobile`;
+			if (!(sourceKey in ia)) continue;
+			const value = cleanNumber(ia[sourceKey], min, max, intro[key]);
+			intro[sourceKey] = integerKeys.has(key) ? Math.round(value) : value;
+		}
+		theme.intro_animation = intro;
 	}
 
 	if (input.image_halo && typeof input.image_halo === 'object') {

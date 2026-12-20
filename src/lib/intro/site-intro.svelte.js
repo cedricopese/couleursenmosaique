@@ -19,7 +19,9 @@ export const siteIntro = $state({
 	mobilePlayed: false,
 	home: false,
 	resolved: false,
-	finished: false
+	finished: false,
+	preview: false,
+	version: 0
 });
 
 let initialized = false;
@@ -48,7 +50,23 @@ function writeSeen() {
 	}
 }
 
-export function initSiteIntro(pathname) {
+function startIntroSession(mobile, home, preview = false) {
+	siteIntro.mobile = mobile;
+	siteIntro.mobilePlayed = mobile;
+	siteIntro.home = home;
+	siteIntro.active = true;
+	siteIntro.resolved = false;
+	siteIntro.finished = false;
+	siteIntro.preview = preview;
+	siteIntro.version += 1;
+	document.documentElement.classList.add('cem-site-intro-active');
+	setRollyPaused(true, 'site-intro');
+	introPromise = new Promise((resolve) => {
+		resolveIntro = resolve;
+	});
+}
+
+export function initSiteIntro(pathname, theme = null) {
 	if (!browser || initialized) return;
 	initialized = true;
 	const current = normalizePath(pathname || window.location.pathname);
@@ -61,20 +79,20 @@ export function initSiteIntro(pathname) {
 	const seen = readSeen();
 	const shouldPlay = !seen || isHome;
 	if (!shouldPlay) return;
+	if (theme?.intro_animation?.enabled === false) return;
 	if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 	writeSeen();
 
-	siteIntro.mobile = window.matchMedia(MOBILE_MEDIA).matches;
-	siteIntro.mobilePlayed = siteIntro.mobile;
-	siteIntro.home = isHome;
-	siteIntro.active = true;
-	siteIntro.resolved = false;
-	siteIntro.finished = false;
-	document.documentElement.classList.add('cem-site-intro-active');
-	setRollyPaused(true, 'site-intro');
-	introPromise = new Promise((resolve) => {
-		resolveIntro = resolve;
-	});
+	startIntroSession(window.matchMedia(MOBILE_MEDIA).matches, isHome, false);
+}
+
+/** Rejoue l'intro depuis le panneau de réglages (aperçu immédiat). */
+export function previewSiteIntro() {
+	if (!browser) return;
+	const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if (reduce) return;
+	const isHome = normalizePath(window.location.pathname) === '/';
+	startIntroSession(window.matchMedia(MOBILE_MEDIA).matches, isHome, true);
 }
 
 /** Promesse résolue quand l'animation d'intro est terminée (ou immédiatement si aucune intro). */

@@ -25,11 +25,12 @@
 	let { data, children } = $props();
 
 	// Introduction de première arrivée / arrivée directe sur l'accueil.
-	if (browser) initSiteIntro(window.location.pathname || '/');
+	if (browser) initSiteIntro(window.location.pathname || '/', data.site?.theme || null);
 
 	// Site effectif : données SSR/navigation complétées en direct par le flux
 	// temps réel (PocketBase Realtime → SSE /api/live).
 	const currentSite = $derived(live.site || data.site || {});
+	const introSite = $derived(editor.active && editor.site ? editor.site : currentSite);
 
 	$effect(() => {
 		if (!browser) return;
@@ -228,5 +229,5 @@
 	</div>
 </div>
 
-<SiteIntro site={currentSite} />
+<SiteIntro site={introSite} />
 <EditorLayer user={data.user} site={currentSite} />

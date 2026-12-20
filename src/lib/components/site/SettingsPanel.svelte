@@ -13,6 +13,8 @@
 		resolveColorValue
 	} from '$lib/edit/editor.svelte.js';
 	import { live } from '$lib/live/live.svelte.js';
+	import { previewSiteIntro } from '$lib/intro/site-intro.svelte.js';
+	import { resolveIntroConfig } from '$lib/intro/intro-config.js';
 	import { DEFAULT_SETTINGS } from '$lib/settings-defaults.js';
 	import { toast } from '$lib/ui/toast.svelte.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
@@ -112,6 +114,22 @@
 		MOBILE_NUMBER_KEYS.add(`h${level}_line_height`);
 		MOBILE_NUMBER_KEYS.add(`h${level}_letter_spacing`);
 	}
+	// Paramètres numériques de l'intro disposant d'une valeur mobile dédiée.
+	for (const key of [
+		'logo_size',
+		'start_delay',
+		'appear_duration',
+		'appear_stagger',
+		'appear_start_scale',
+		'appear_start_y',
+		'color_duration',
+		'settle_duration',
+		'colors_per_letter',
+		'rotation_amplitude',
+		'vertical_amplitude'
+	]) {
+		MOBILE_NUMBER_KEYS.add(key);
+	}
 	const MOBILE_BOX_KEYS = new Set([
 		'site_padding',
 		'header_padding',
@@ -153,6 +171,7 @@
 		)
 	);
 	const pageAnim = $derived(currentTheme.page_animation || {});
+	const introAnim = $derived(resolveIntroConfig(currentTheme));
 	const logoAnim = $derived(currentTheme.logo_animation || {});
 	const imageHalo = $derived(currentTheme.image_halo || {});
 	const siteSeo = $derived(editor.site?.seo || {});
@@ -399,7 +418,7 @@
 		const defaults = structuredClone(DEFAULT_SETTINGS.theme);
 		const saved = structuredClone(theme || {});
 		const merged = { ...defaults, ...saved };
-		for (const key of ['page_animation', 'logo_animation', 'image_halo']) {
+		for (const key of ['page_animation', 'intro_animation', 'logo_animation', 'image_halo']) {
 			if (saved[key] && typeof saved[key] === 'object') {
 				merged[key] = { ...defaults[key], ...saved[key] };
 			}
@@ -575,6 +594,7 @@
 		['elements', 'Survol'],
 		['dynamics', 'Dynamiques'],
 		['page', 'Entrée de page'],
+		['intro', 'Intro'],
 		['logo', 'Logo'],
 		['halo', 'Images']
 	];
@@ -1301,6 +1321,32 @@
 		['tetradic', 'Tétradiques'],
 		['square', 'Carrées']
 	];
+	const INTRO_APPEAR_EASE_OPTIONS = [
+		['back.out(2.2)', 'Rebond (back.out)'],
+		['back.out(1.6)', 'Rebond doux'],
+		['power3.out', 'Fluide'],
+		['power2.out', 'Doux']
+	];
+	const INTRO_POP_EASE_OPTIONS = [
+		['back.out(2.6)', 'Rebond (back.out)'],
+		['back.out(1.8)', 'Rebond doux'],
+		['power3.out', 'Fluide'],
+		['power2.out', 'Doux']
+	];
+	const INTRO_SHRINK_EASE_OPTIONS = [
+		['back.in(1.7)', 'Élastique (back.in)'],
+		['back.in(2.4)', 'Très élastique'],
+		['power2.in', 'Accélération'],
+		['power3.in', 'Accélération forte'],
+		['elastic.in(1, 0.4)', 'Élastique marqué']
+	];
+	const INTRO_FLIGHT_EASE_OPTIONS = [
+		['elastic.out(1, 0.62)', 'Élastique'],
+		['elastic.out(1, 0.45)', 'Très élastique'],
+		['elastic.out(1, 0.8)', 'Élastique doux'],
+		['back.out(1.8)', 'Rebond'],
+		['power3.out', 'Fluide']
+	];
 	const BLEND_MODE_OPTIONS = [
 		['normal', 'Normal'],
 		['multiply', 'Produit (multiply)'],
@@ -1359,6 +1405,39 @@
 		{ key: 'exit_stagger', label: 'Décalage entre éléments (haut → bas)', kind: 'number', min: 0, max: 400, step: 5, unit: 'ms' },
 		{ key: 'background_delay', label: 'Délai des images de fond après le contenu', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms' },
 		{ key: 'background_stagger', label: 'Décalage entre images de fond', kind: 'number', min: 0, max: 800, step: 10, unit: 'ms' }
+	];
+
+	const introAnimationFields = [
+		{ key: 'enabled', label: "Activer l'introduction", kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'background_color', label: 'Fond de l’introduction', kind: 'color', fallback: '#ffffff' },
+		{ key: 'logo_size', label: 'Taille du logo d’introduction', kind: 'number', min: 20, max: 500, step: 1, unit: 'px', default: 140 },
+		{ key: 'start_delay', label: 'Délai avant le début', kind: 'number', min: 0, max: 3000, step: 10, unit: 'ms', default: 0 },
+		{ key: 'appear_duration', label: 'Durée d’apparition d’une lettre', kind: 'number', min: 50, max: 2000, step: 10, unit: 'ms', default: 420 },
+		{ key: 'appear_stagger', label: 'Décalage entre les lettres', kind: 'number', min: 0, max: 300, step: 5, unit: 'ms', default: 66 },
+		{ key: 'appear_start_scale', label: 'Échelle de départ des lettres', kind: 'number', min: 0.1, max: 1.5, step: 0.05, default: 0.55 },
+		{ key: 'appear_start_y', label: 'Décalage vertical de départ', kind: 'number', min: 0, max: 200, step: 1, unit: 'px', default: 18 },
+		{ key: 'appear_ease', label: 'Courbe d’apparition', kind: 'choice', options: INTRO_APPEAR_EASE_OPTIONS },
+		{ key: 'color_duration', label: 'Durée du cycle couleurs & amplitudes', kind: 'number', min: 50, max: 3000, step: 10, unit: 'ms', default: 420 },
+		{ key: 'settle_duration', label: 'Durée du retour au repos (amplitudes)', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 350 },
+		{ key: 'colors_per_letter', label: 'Nombre de couleurs par lettre', kind: 'number', min: 2, max: 12, step: 1, default: 4 },
+		{ key: 'dynamic', label: 'Dynamique (courbe des couleurs et mouvements)', kind: 'dynamic' },
+		{ key: 'harmony', label: 'Mode harmonique', kind: 'choice', options: HARMONY_OPTIONS },
+		{ key: 'base_color', label: 'Couleur de base de l’harmonie', kind: 'color', fallback: '#96f021' },
+		{ key: 'rotation_amplitude', label: 'Amplitude de rotation aléatoire', kind: 'number', min: 0, max: 180, step: 1, unit: '°', default: 24 },
+		{ key: 'vertical_amplitude', label: 'Amplitude de déplacement vertical aléatoire', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', default: 10 },
+		{ key: 'desktop_hold_delay', label: 'Pause avant la sortie', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 140 },
+		{ key: 'desktop_pop_scale', label: 'Agrandissement cartoon (échelle)', kind: 'number', min: 1, max: 2.5, step: 0.01, default: 1.14 },
+		{ key: 'desktop_pop_duration', label: 'Durée de l’agrandissement', kind: 'number', min: 40, max: 1000, step: 10, unit: 'ms', default: 200 },
+		{ key: 'desktop_pop_ease', label: 'Courbe de l’agrandissement', kind: 'choice', options: INTRO_POP_EASE_OPTIONS },
+		{ key: 'desktop_shrink_duration', label: 'Durée de réduction d’une lettre', kind: 'number', min: 80, max: 3000, step: 10, unit: 'ms', default: 600 },
+		{ key: 'desktop_shrink_stagger', label: 'Décalage entre lettres (réduction)', kind: 'number', min: 0, max: 200, step: 1, unit: 'ms', default: 12 },
+		{ key: 'desktop_shrink_ease', label: 'Courbe de réduction', kind: 'choice', options: INTRO_SHRINK_EASE_OPTIONS },
+		{ key: 'desktop_overlay_fade', label: 'Durée du fondu de sortie', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 160 },
+		{ key: 'mobile_flight_delay', label: 'Pause avant l’envol', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 100 },
+		{ key: 'mobile_flight_duration', label: 'Durée du vol d’une lettre', kind: 'number', min: 80, max: 3000, step: 10, unit: 'ms', default: 840 },
+		{ key: 'mobile_flight_stagger', label: 'Décalage entre lettres (vol)', kind: 'number', min: 0, max: 300, step: 1, unit: 'ms', default: 55 },
+		{ key: 'mobile_flight_ease', label: 'Courbe de l’envol', kind: 'choice', options: INTRO_FLIGHT_EASE_OPTIONS },
+		{ key: 'mobile_overlay_fade', label: 'Durée du fondu de sortie mobile', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 220 }
 	];
 
 	const logoAnimationFields = [
@@ -1583,6 +1662,7 @@
 			if (obj.dynamic === removed.id) obj.dynamic = fallback;
 		};
 		replaceDynamic(editor.site.theme.page_animation);
+		replaceDynamic(editor.site.theme.intro_animation);
 		replaceDynamic(editor.site.theme.logo_animation);
 		for (const type of Object.values(editor.site.theme.element_states || {})) {
 			replaceDynamic(type?.normal);
@@ -1745,6 +1825,38 @@
 			background_delay: 'Objets de fond',
 			background_stagger: 'Objets de fond'
 		},
+		intro_animation: {
+			enabled: 'Général',
+			background_color: 'Général',
+			logo_size: 'Logo & apparition',
+			start_delay: 'Logo & apparition',
+			appear_duration: 'Logo & apparition',
+			appear_stagger: 'Logo & apparition',
+			appear_start_scale: 'Logo & apparition',
+			appear_start_y: 'Logo & apparition',
+			appear_ease: 'Logo & apparition',
+			color_duration: 'Logo & apparition',
+			settle_duration: 'Logo & apparition',
+			colors_per_letter: 'Logo & apparition',
+			dynamic: 'Logo & apparition',
+			harmony: 'Couleurs & mouvements',
+			base_color: 'Couleurs & mouvements',
+			rotation_amplitude: 'Couleurs & mouvements',
+			vertical_amplitude: 'Couleurs & mouvements',
+			desktop_hold_delay: 'Sortie bureau (cartoon)',
+			desktop_pop_scale: 'Sortie bureau (cartoon)',
+			desktop_pop_duration: 'Sortie bureau (cartoon)',
+			desktop_pop_ease: 'Sortie bureau (cartoon)',
+			desktop_shrink_duration: 'Sortie bureau (cartoon)',
+			desktop_shrink_stagger: 'Sortie bureau (cartoon)',
+			desktop_shrink_ease: 'Sortie bureau (cartoon)',
+			desktop_overlay_fade: 'Sortie bureau (cartoon)',
+			mobile_flight_delay: 'Envol mobile',
+			mobile_flight_duration: 'Envol mobile',
+			mobile_flight_stagger: 'Envol mobile',
+			mobile_flight_ease: 'Envol mobile',
+			mobile_overlay_fade: 'Envol mobile'
+		},
 		logo_animation: {
 			hover_enabled: 'Survol du logo',
 			links_enabled: 'Liens du site',
@@ -1859,13 +1971,23 @@
 	}
 </script>
 
-{#snippet renderFieldControl(field, currentValue, onSet)}
+{#snippet renderFieldControl(field, currentValue, onSet, nested)}
+	{@const mobileId = nested ? `${nested.section}:${field.key}` : field.key}
 	{@const supportsMobile = fieldSupportsMobile(field)}
-	{@const mobileActive = supportsMobile && Boolean(mobileEditing[field.key])}
-	{@const activeValue = mobileActive ? editor.site?.theme?.[mobileKeyFor(field.key)] : currentValue}
-	{@const activeSet = mobileActive ? (value) => setTheme(mobileKeyFor(field.key), value) : onSet}
+	{@const mobileActive = supportsMobile && Boolean(mobileEditing[mobileId])}
+	{@const mobileKey = mobileKeyFor(field.key)}
+	{@const activeValue = mobileActive
+		? nested
+			? nested.object?.[mobileKey]
+			: editor.site?.theme?.[mobileKey]
+		: currentValue}
+	{@const activeSet = mobileActive
+		? nested
+			? (value) => setThemeSection(nested.section, mobileKey, value)
+			: (value) => setTheme(mobileKey, value)
+		: onSet}
 	{@const mobileProps = supportsMobile
-		? { mobileToggle: true, mobileActive, onmobile: () => toggleMobileField(field.key) }
+		? { mobileToggle: true, mobileActive, onmobile: () => toggleMobileField(mobileId) }
 		: {}}
 	{#if field.kind === 'number'}
 		<ParamSlider
@@ -1949,7 +2071,8 @@
 				{@render renderFieldControl(
 					field,
 					editor.site.theme?.[field.key],
-					(value) => setTheme(field.key, value)
+					(value) => setTheme(field.key, value),
+					null
 				)}
 			{/each}
 		</div>
@@ -1965,7 +2088,8 @@
 				{@render renderFieldControl(
 					field,
 					object?.[field.key],
-					(value) => setThemeSection(section, field.key, value)
+					(value) => setThemeSection(section, field.key, value),
+					{ section, object }
 				)}
 			{/each}
 		</div>
@@ -2479,7 +2603,8 @@
 								{@render renderFieldControl(
 									field,
 									editor.site.theme?.[field.key],
-									(value) => setTheme(field.key, value)
+									(value) => setTheme(field.key, value),
+									null
 								)}
 							{/each}
 						</div>
@@ -2502,7 +2627,8 @@
 								{@render renderFieldControl(
 									field,
 									editor.site.theme?.[field.key],
-									(value) => setTheme(field.key, value)
+									(value) => setTheme(field.key, value),
+									null
 								)}
 							{/each}
 						</div>
@@ -2748,6 +2874,22 @@
 							Rejouer l'aperçu de l'animation d'entrée
 						</button>
 						{@render renderSectionFields('page_animation', pageAnim, pageAnimationFields)}
+					{:else if animSection === 'intro'}
+						<p class="cem-settings-note">
+							Animation d'introduction affichée à la première visite du site (toutes les pages) et à
+							chaque arrivée directe sur l'accueil. Le cœur de l'animation reprend le rendu du logo :
+							apparition lettre par lettre, cycle de couleurs harmoniques et <strong>les deux
+							amplitudes</strong> (rotation et déplacement vertical aléatoires). Sur bureau, les lettres
+							effectuent ensuite un petit agrandissement puis se réduisent et disparaissent ; sur mobile,
+							elles s'envolent une par une vers leur position exacte dans le header. Le bouton
+							<strong>Mobile</strong> règle la valeur mobile d'un paramètre (sans surcharge, la valeur
+							bureau est utilisée) ; les groupes « Sortie bureau » et « Envol mobile » sont propres à
+							chaque format.
+						</p>
+						<button type="button" class="cem-btn cem-btn-primary cem-preview-btn" onclick={previewSiteIntro}>
+							Rejouer l'intro
+						</button>
+						{@render renderSectionFields('intro_animation', introAnim, introAnimationFields)}
 					{:else if animSection === 'logo'}
 						<p class="cem-settings-note">
 							Au survol du logo, chaque lettre clignote avec plusieurs couleurs harmoniques et tourne
