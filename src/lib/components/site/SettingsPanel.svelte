@@ -31,6 +31,7 @@
 	} from '$lib/mosaic-logo/mosaic-logo-view.svelte.js';
 	import {
 		resolveMosaicLogoConfig,
+		MOSAIC_ANIMATION_TYPE_OPTIONS,
 		MOSAIC_CUT_TYPE_OPTIONS,
 		MOSAIC_COLOR_MODE_OPTIONS,
 		MOSAIC_ORDER_OPTIONS,
@@ -1836,6 +1837,9 @@
 		{ key: 'active_rotation', label: 'Menu actif - rotation', kind: 'number', min: -180, max: 180, step: 1, unit: '°' }
 	];
 
+	const isMosaicAssembly = (t) => (t.animation_type || 'heartbeat') === 'assembly';
+	const isMosaicHeartbeat = (t) => (t.animation_type || 'heartbeat') !== 'assembly';
+
 	const mosaicLogoFields = [
 		{ key: 'background_color', label: 'Fond de la vue', kind: 'color', fallback: '#f4efe7' },
 		{ key: 'logo_size', label: 'Taille du logo', kind: 'number', min: 60, max: 1200, step: 1, unit: 'px', default: 340, help: 'Bouton Mobile pour la taille sur mobile (170 px par défaut)' },
@@ -1852,15 +1856,22 @@
 		{ key: 'custom_color_2', label: 'Couleur personnalisée 2', kind: 'color', fallback: '#f3a712', showIf: (t) => t.color_mode === 'custom' },
 		{ key: 'custom_color_3', label: 'Couleur personnalisée 3', kind: 'color', fallback: '#2a9d8f', showIf: (t) => t.color_mode === 'custom' },
 		{ key: 'custom_color_4', label: 'Couleur personnalisée 4', kind: 'color', fallback: '#264653', showIf: (t) => t.color_mode === 'custom' },
-		{ key: 'start_delay', label: 'Délai avant le début de l’assemblage', kind: 'number', min: 0, max: 5000, step: 10, unit: 'ms', default: 250 },
-		{ key: 'assemble_duration', label: 'Durée d’assemblage d’un morceau', kind: 'number', min: 80, max: 5000, step: 10, unit: 'ms', default: 900 },
-		{ key: 'assemble_stagger', label: 'Décalage entre morceaux', kind: 'number', min: 0, max: 300, step: 1, unit: 'ms', default: 18 },
-		{ key: 'assemble_ease', label: 'Courbe d’assemblage', kind: 'choice', options: MOSAIC_EASE_OPTIONS },
-		{ key: 'assemble_order', label: 'Ordre d’assemblage', kind: 'choice', options: MOSAIC_ORDER_OPTIONS },
-		{ key: 'scatter_distance', label: 'Distance de dispersion initiale', kind: 'number', min: 0, max: 2000, step: 5, unit: 'px', default: 220 },
-		{ key: 'scatter_rotation', label: 'Rotation initiale aléatoire', kind: 'number', min: 0, max: 360, step: 1, unit: '°', default: 45 },
-		{ key: 'scatter_scale', label: 'Échelle initiale des morceaux', kind: 'number', min: 0.05, max: 2, step: 0.05, default: 0.35 },
-		{ key: 'start_opacity', label: 'Opacité initiale des morceaux', kind: 'number', min: 0, max: 1, step: 0.01, default: 0 },
+		{ key: 'animation_type', label: 'Type d’animation (ouverture / Rejouer)', kind: 'choice', options: MOSAIC_ANIMATION_TYPE_OPTIONS, help: 'Le battement de cœur disperse tous les morceaux comme un feu d’artifice (élastique), marque un léger délai puis les rassemble (élastique). L’assemblage part de l’éclaté.' },
+		{ key: 'start_delay', label: 'Délai avant le début de l’animation', kind: 'number', min: 0, max: 5000, step: 10, unit: 'ms', default: 250 },
+		{ key: 'heartbeat_beats', label: 'Nombre de battements', kind: 'number', min: 1, max: 10, step: 1, default: 1, showIf: isMosaicHeartbeat },
+		{ key: 'explode_duration', label: 'Durée de la dispersion (feu d’artifice)', kind: 'number', min: 80, max: 5000, step: 10, unit: 'ms', default: 750, showIf: isMosaicHeartbeat },
+		{ key: 'explode_ease', label: 'Courbe de dispersion', kind: 'choice', options: MOSAIC_EASE_OPTIONS, showIf: isMosaicHeartbeat },
+		{ key: 'heartbeat_hold', label: 'Délai entre la dispersion et le retour', kind: 'number', min: 0, max: 5000, step: 10, unit: 'ms', default: 180, showIf: isMosaicHeartbeat },
+		{ key: 'heartbeat_return_duration', label: 'Durée du retour (rassemblement)', kind: 'number', min: 80, max: 5000, step: 10, unit: 'ms', default: 900, showIf: isMosaicHeartbeat },
+		{ key: 'heartbeat_return_ease', label: 'Courbe de retour', kind: 'choice', options: MOSAIC_EASE_OPTIONS, showIf: isMosaicHeartbeat },
+		{ key: 'scatter_distance', label: 'Distance de dispersion (éclaté / feu d’artifice)', kind: 'number', min: 0, max: 2000, step: 5, unit: 'px', default: 220 },
+		{ key: 'scatter_rotation', label: 'Rotation aléatoire en dispersion', kind: 'number', min: 0, max: 360, step: 1, unit: '°', default: 45 },
+		{ key: 'scatter_scale', label: 'Échelle des morceaux dispersés', kind: 'number', min: 0.05, max: 2, step: 0.05, default: 0.35 },
+		{ key: 'assemble_duration', label: 'Durée d’assemblage d’un morceau', kind: 'number', min: 80, max: 5000, step: 10, unit: 'ms', default: 900, showIf: isMosaicAssembly },
+		{ key: 'assemble_stagger', label: 'Décalage entre morceaux', kind: 'number', min: 0, max: 300, step: 1, unit: 'ms', default: 18, showIf: isMosaicAssembly },
+		{ key: 'assemble_ease', label: 'Courbe d’assemblage', kind: 'choice', options: MOSAIC_EASE_OPTIONS, showIf: isMosaicAssembly },
+		{ key: 'assemble_order', label: 'Ordre d’assemblage', kind: 'choice', options: MOSAIC_ORDER_OPTIONS, showIf: isMosaicAssembly },
+		{ key: 'start_opacity', label: 'Opacité initiale des morceaux', kind: 'number', min: 0, max: 1, step: 0.01, default: 0, showIf: isMosaicAssembly },
 		{ key: 'hover_enabled', label: 'Interaction au survol des morceaux', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
 		{ key: 'hover_radius', label: 'Rayon d’influence du survol', kind: 'number', min: 10, max: 800, step: 5, unit: 'px', default: 130, showIf: (t) => t.hover_enabled !== false, help: 'Le pointeur agit comme un aimant répulsif sur les morceaux proches de la même lettre ou d’une lettre voisine, y compris dans les joints et espaces vides, avec une force qui décroît jusqu’à ce rayon.' },
 		{ key: 'hover_distance', label: 'Déplacement maximal des morceaux', kind: 'number', min: 0, max: 300, step: 1, unit: 'px', default: 26, showIf: (t) => t.hover_enabled !== false },
@@ -2338,15 +2349,22 @@
 			custom_color_2: 'Couleurs des morceaux',
 			custom_color_3: 'Couleurs des morceaux',
 			custom_color_4: 'Couleurs des morceaux',
-			start_delay: 'Assemblage',
-			assemble_duration: 'Assemblage',
-			assemble_stagger: 'Assemblage',
-			assemble_ease: 'Assemblage',
-			assemble_order: 'Assemblage',
-			scatter_distance: 'Assemblage',
-			scatter_rotation: 'Assemblage',
-			scatter_scale: 'Assemblage',
-			start_opacity: 'Assemblage',
+			animation_type: 'Animation',
+			start_delay: 'Animation',
+			heartbeat_beats: 'Battement de cœur',
+			explode_duration: 'Battement de cœur',
+			explode_ease: 'Battement de cœur',
+			heartbeat_hold: 'Battement de cœur',
+			heartbeat_return_duration: 'Battement de cœur',
+			heartbeat_return_ease: 'Battement de cœur',
+			scatter_distance: 'Dispersion (éclaté / feu d’artifice)',
+			scatter_rotation: 'Dispersion (éclaté / feu d’artifice)',
+			scatter_scale: 'Dispersion (éclaté / feu d’artifice)',
+			assemble_duration: 'Assemblage (éclaté)',
+			assemble_stagger: 'Assemblage (éclaté)',
+			assemble_ease: 'Assemblage (éclaté)',
+			assemble_order: 'Assemblage (éclaté)',
+			start_opacity: 'Assemblage (éclaté)',
 			hover_enabled: 'Survol des morceaux',
 			hover_radius: 'Survol des morceaux',
 			hover_distance: 'Survol des morceaux',
@@ -3540,11 +3558,14 @@
 							Vue plein écran <strong>Mosaïque du logo</strong>, affichée uniquement lorsque vous
 							l'activez ci-dessous (comme l'aperçu live de l'intro). Chaque lettre du logo est
 							découpée indépendamment en morceaux de mosaïque (Voronoï, grille régulière, briques
-							ou triangles) : un morceau ne traverse jamais deux lettres. Les morceaux se
-							dispersent puis se recollent à l'ouverture ou avec <strong>Rejouer l'assemblage</strong> ;
-							les réglages de découpe, de couleurs ou de taille mettent la mosaïque à jour en
-							direct sans rejouer la dispersion. Au survol de la souris, les morceaux proches se
-							déplacent et se replacent automatiquement.
+							ou triangles) : un morceau ne traverse jamais deux lettres. Par défaut, un
+							<strong>battement de cœur</strong> disperse tous les morceaux comme un feu
+							d'artifice (élastique), marque un léger délai puis les rassemble (élastique) à
+							l'ouverture ou avec <strong>Rejouer l'assemblage</strong> ; le mode
+							<strong>Assemblage depuis l'éclaté</strong> reste disponible. Les réglages de découpe,
+							de couleurs ou de taille mettent la mosaïque à jour en direct sans rejouer
+							l'animation. Au survol de la souris, les morceaux proches se déplacent et se
+							replacent automatiquement.
 						</p>
 						<div class="cem-intro-live">
 							<div class="cem-intro-live-actions">

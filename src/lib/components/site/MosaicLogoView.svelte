@@ -429,8 +429,7 @@
 		renderCanvas();
 	}
 
-	function playAssembly(seq, cfg, list) {
-		if (!list.length) return;
+	function computeScatterTargets(cfg, list, orderMode = 'random') {
 		const centerX = viewBox.width / 2;
 		const centerY = viewBox.height / 2;
 		const seed = Math.round(Number(cfg.seed) || 7);
@@ -438,9 +437,7 @@
 		const scatterDistance = Math.max(0, Number(cfg.scatter_distance) || 0);
 		const scatterRotation = Math.max(0, Number(cfg.scatter_rotation) || 0);
 		const scatterScale = Math.max(0.05, Number(cfg.scatter_scale) || 0.35);
-		const startOpacity = clamp(Number(cfg.start_opacity) || 0, 0, 1);
-		const orderMode = cfg.assemble_order;
-		const prepared = list.map((piece) => {
+		return list.map((piece) => {
 			const dx = piece.cx - centerX;
 			const dy = piece.cy - centerY;
 			const radial = Math.hypot(dx, dy);
@@ -464,6 +461,39 @@
 				orderValue
 			};
 		});
+	}
+
+	function resetPieceMotion(list, opacity = 1) {
+		for (const piece of list) {
+			piece.anim.x = 0;
+			piece.anim.y = 0;
+			piece.anim.rotation = 0;
+			piece.anim.scale = 1;
+			piece.anim.opacity = opacity;
+			piece.hover.x = 0;
+			piece.hover.y = 0;
+			piece.hover.r = 0;
+			piece.hover.s = 1;
+			piece.goal.x = 0;
+			piece.goal.y = 0;
+			piece.goal.r = 0;
+			piece.goal.s = 1;
+		}
+	}
+
+	function finishPlayback(seq, list) {
+		if (seq !== buildSeq || disposed) return;
+		timeline = null;
+		timelineActive = false;
+		resetPieceMotion(list, 1);
+		hoverReady = true;
+		hoverCfg = resolveMosaicLogoConfig(theme);
+		renderCanvas();
+	}
+
+	function playAssembly(seq, cfg, list) {
+		if (!list.length) return;
+		const prepared = computeScatterTargets(cfg, list, cfg.assemble_order);
 		const ranks = new Array(list.length);
 		const sorted = prepared
 			.map((_, index) => index)
@@ -474,8 +504,10 @@
 		const startDelay = Math.max(0, (Number(cfg.start_delay) || 0) / 1000);
 		const stagger = Math.max(0, (Number(cfg.assemble_stagger) || 0) / 1000);
 		const duration = Math.max(0.05, (Number(cfg.assemble_duration) || 900) / 1000);
+		const startOpacity = clamp(Number(cfg.start_opacity) || 0, 0, 1);
 		const ease = cfg.assemble_ease || 'back.out(1.7)';
 
+		resetPieceMotion(list, 1);
 		for (let index = 0; index < list.length; index += 1) {
 			const piece = list[index];
 			const start = prepared[index];
@@ -484,33 +516,10 @@
 			piece.anim.rotation = start.startRotation;
 			piece.anim.scale = start.startScale;
 			piece.anim.opacity = startOpacity;
-			piece.hover.x = 0;
-			piece.hover.y = 0;
-			piece.hover.r = 0;
-			piece.hover.s = 1;
-			piece.goal.x = 0;
-			piece.goal.y = 0;
-			piece.goal.r = 0;
-			piece.goal.s = 1;
 		}
 		timelineActive = true;
 		timeline = gsap.timeline({
-			onComplete: () => {
-				if (seq !== buildSeq || disposed) return;
-				timeline = null;
-				timelineActive = false;
-				for (const piece of list) {
-					piece.anim.x = 0;
-					piece.anim.y = 0;
-					piece.anim.rotation = 0;
-					piece.anim.scale = 1;
-					piece.anim.opacity = 1;
-				}
-				hoverReady = true;
-				hoverCfg = resolveMosaicLogoConfig(theme);
-				resetHoverGoals();
-				renderCanvas();
-			}
+			onComplete: () => finishPlayback(seq, list)
 		});
 		for (let index = 0; index < list.length; index += 1) {
 			const delay = startDelay + (ranks[index] || 0) * stagger;
@@ -522,6 +531,77 @@
 		}
 		renderCanvas();
 		startRenderLoop();
+	}
+
+	// Battement de cœur : le logo assemblé se disperse d'un coup comme un feu
+	// d'artifice (élastique), marque un léger délai, puis tous les morceaux
+	// reviennent se rassembler (élastique).
+	function playHeartbeat(seq, cfg, list) {
+		if (!list.length) return;
+		const prepared = computeScatterTargets(cfg, list, 'random');
+		const startDelay = Math.max(0, (Number(cfg.start_delay) || 0) / 1000);
+		const explodeDuration = Math.max(0.08, (Number(cfg.explode_duration) || 750) / 1000);
+		const explodeEase = cfg.explode_ease || 'elastic.out(1, 0.55)';
+		const hold = Math.max(0, (Number(cfg.heartbeat_hold) || 0) / 1000);
+		const returnDuration = Math.max(
+			0.08,
+			(Number(cfg.heartbeat_return_duration) || 900) / 1000
+		);
+		const returnEase = cfg.heartbeat_return_ease || 'elastic.out(1, 0.65)';
+		const beats = clamp(Math.round(Number(cfg.heartbeat_beats) || 1), 1, 10);
+
+		resetPieceMotion(list, 1);
+		timelineActive = true;
+		timeline = gsap.timeline({
+			onComplete: () => finishPlayback(seq, list)
+		});
+		let cursor = startDelay;
+		for (let beat = 0; beat < beats; beat += 1) {
+			for (let index = 0; index < list.length; index += 1) {
+				const target = prepared[index];
+				timeline.to(
+					list[index].anim,
+					{
+						x: target.startX,
+						y: target.startY,
+						rotation: target.startRotation,
+						scale: target.startScale,
+						opacity: 1,
+						duration: explodeDuration,
+						ease: explodeEase
+					},
+					cursor
+				);
+			}
+			cursor += explodeDuration + hold;
+			for (let index = 0; index < list.length; index += 1) {
+				timeline.to(
+					list[index].anim,
+					{
+						x: 0,
+						y: 0,
+						rotation: 0,
+						scale: 1,
+						opacity: 1,
+						duration: returnDuration,
+						ease: returnEase
+					},
+					cursor
+				);
+			}
+			cursor += returnDuration;
+			if (beat < beats - 1) cursor += hold;
+		}
+		renderCanvas();
+		startRenderLoop();
+	}
+
+	function playIntroAnimation(seq, cfg, list) {
+		if ((cfg.animation_type || 'heartbeat') === 'assembly') {
+			playAssembly(seq, cfg, list);
+		} else {
+			playHeartbeat(seq, cfg, list);
+		}
 	}
 
 	async function startBuild(snapshot, play) {
@@ -664,7 +744,7 @@
 		await tick();
 		if (seq !== buildSeq || !mosaicLogoView.active || disposed) return;
 		updatePointerMapping();
-		if (play) playAssembly(seq, cfg, runtimePieces);
+		if (play) playIntroAnimation(seq, cfg, runtimePieces);
 		else setAssembled(runtimePieces);
 	}
 
@@ -828,7 +908,7 @@
 					const seq = ++buildSeq;
 					resetMotion();
 					updatePointerMapping();
-					playAssembly(seq, snapshot.cfg, runtimePieces);
+					playIntroAnimation(seq, snapshot.cfg, runtimePieces);
 				} else {
 					void startBuild(snapshot, true);
 				}

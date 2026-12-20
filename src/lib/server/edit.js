@@ -79,17 +79,20 @@ const INTRO_FLIGHT_EASES = [
 	'back.out(1.8)',
 	'power3.out'
 ];
+const MOSAIC_ANIMATION_TYPES = ['heartbeat', 'assembly'];
 const MOSAIC_CUT_TYPES = ['voronoi', 'grid', 'brick', 'triangles'];
 const MOSAIC_COLOR_MODES = ['harmony', 'custom', 'theme'];
 const MOSAIC_ORDERS = ['random', 'center', 'edges', 'bottom', 'top', 'left', 'right'];
 const MOSAIC_EASES = [
+	'elastic.out(1, 0.55)',
+	'elastic.out(1, 0.65)',
+	'elastic.out(1, 0.7)',
 	'back.out(1.7)',
 	'back.out(2.4)',
 	'power2.out',
 	'power3.out',
 	'power4.out',
 	'expo.out',
-	'elastic.out(1, 0.7)',
 	'none'
 ];
 const ELEMENT_TYPES = ['menu', 'heading', 'paragraph', 'link'];
@@ -761,7 +764,22 @@ function sanitizeTheme(input) {
 			custom_color_2: color('custom_color_2', '#f3a712'),
 			custom_color_3: color('custom_color_3', '#2a9d8f'),
 			custom_color_4: color('custom_color_4', '#264653'),
+			animation_type: MOSAIC_ANIMATION_TYPES.includes(m.animation_type)
+				? m.animation_type
+				: 'heartbeat',
 			start_delay: Math.round(num('start_delay', 0, 5000, 250)),
+			heartbeat_beats: Math.round(num('heartbeat_beats', 1, 10, 1)),
+			explode_duration: Math.round(num('explode_duration', 80, 5000, 750)),
+			explode_ease: MOSAIC_EASES.includes(m.explode_ease)
+				? m.explode_ease
+				: 'elastic.out(1, 0.55)',
+			heartbeat_hold: Math.round(num('heartbeat_hold', 0, 5000, 180)),
+			heartbeat_return_duration: Math.round(
+				num('heartbeat_return_duration', 80, 5000, 900)
+			),
+			heartbeat_return_ease: MOSAIC_EASES.includes(m.heartbeat_return_ease)
+				? m.heartbeat_return_ease
+				: 'elastic.out(1, 0.65)',
 			assemble_duration: Math.round(num('assemble_duration', 80, 5000, 900)),
 			assemble_stagger: Math.round(num('assemble_stagger', 0, 300, 18)),
 			assemble_ease: MOSAIC_EASES.includes(m.assemble_ease) ? m.assemble_ease : 'back.out(1.7)',
