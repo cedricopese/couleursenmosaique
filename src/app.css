@@ -5872,6 +5872,75 @@ html.cem-site-intro-active .cem-settings-root {
 	border-radius: 6px;
 }
 
+/* Vue « Mosaïque du logo » : plein écran, affichée uniquement par activation
+   depuis Animations > Mosaïque (comme l'aperçu live de l'intro). */
+html.cem-mosaic-view-active,
+html.cem-mosaic-view-active body {
+	overflow: hidden !important;
+}
+.cem-mosaic-view {
+	position: fixed;
+	inset: 0;
+	z-index: 30000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 32px;
+	box-sizing: border-box;
+	overflow: hidden;
+	user-select: none;
+	touch-action: none;
+}
+html.cem-mosaic-view-active .cem-settings-root {
+	z-index: 30001;
+}
+.cem-mosaic-logo-svg {
+	display: block;
+	height: auto;
+	max-width: calc(100vw - 64px);
+	max-height: calc(100vh - 64px);
+	overflow: visible;
+	pointer-events: none;
+}
+.cem-mosaic-piece {
+	will-change: transform, opacity;
+}
+.cem-mosaic-text {
+	font-family: var(--cem-font-accent, Poppins, sans-serif);
+	font-weight: var(--cem-logo-weight, 800);
+	letter-spacing: -0.03em;
+	user-select: none;
+	pointer-events: none;
+}
+.cem-mosaic-close {
+	position: absolute;
+	top: 16px;
+	left: 16px;
+	z-index: 2;
+	width: 42px;
+	height: 42px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	margin: 0;
+	border: 1px solid rgb(0 0 0 / 0.12) !important;
+	border-radius: 999px !important;
+	background: #ffffff !important;
+	color: #111827 !important;
+	font-family: Poppins, sans-serif;
+	font-size: 24px;
+	line-height: 1;
+	cursor: pointer;
+	box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.35);
+}
+.cem-mosaic-close:hover,
+.cem-mosaic-close:focus {
+	background: #f3f4f6 !important;
+	color: #111827 !important;
+	outline: none;
+}
+
 /* Aperçu live de l'intro : contrôles dans le panneau. */
 .cem-intro-live {
 	margin: 4px 0 10px;

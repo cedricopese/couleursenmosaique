@@ -23,6 +23,19 @@
 		setIntroPreviewLoop
 	} from '$lib/intro/site-intro.svelte.js';
 	import { resolveIntroConfig } from '$lib/intro/intro-config.js';
+	import {
+		mosaicLogoView,
+		toggleMosaicLogoView,
+		replayMosaicLogoView,
+		closeMosaicLogoView
+	} from '$lib/mosaic-logo/mosaic-logo-view.svelte.js';
+	import {
+		resolveMosaicLogoConfig,
+		MOSAIC_CUT_TYPE_OPTIONS,
+		MOSAIC_COLOR_MODE_OPTIONS,
+		MOSAIC_ORDER_OPTIONS,
+		MOSAIC_EASE_OPTIONS
+	} from '$lib/mosaic-logo/mosaic-logo-config.js';
 	import { resolveTitleAnimation } from '$lib/edit/title-animation.js';
 	import { DEFAULT_SETTINGS } from '$lib/settings-defaults.js';
 	import { toast } from '$lib/ui/toast.svelte.js';
@@ -232,6 +245,7 @@
 	);
 	const pageAnim = $derived(currentTheme.page_animation || {});
 	const introAnim = $derived(resolveIntroConfig(currentTheme));
+	const mosaicAnim = $derived(resolveMosaicLogoConfig(currentTheme));
 	const titleAnim = $derived(resolveTitleAnimation(currentTheme));
 	const logoAnim = $derived(currentTheme.logo_animation || {});
 	const imageHalo = $derived(currentTheme.image_halo || {});
@@ -309,6 +323,14 @@
 		if (!browser) return;
 		if (siteIntro.livePreview && (!editor.active || !editor.settingsOpen)) {
 			stopIntroLivePreview();
+		}
+	});
+
+	// La vue Mosaïque du logo n'est visible que par activation depuis le panneau.
+	$effect(() => {
+		if (!browser) return;
+		if (mosaicLogoView.active && (!editor.active || !editor.settingsOpen)) {
+			closeMosaicLogoView();
 		}
 	});
 
@@ -672,6 +694,7 @@
 		['page', 'Entrée de page'],
 		['intro', 'Intro'],
 		['logo', 'Logo'],
+		['mosaic', 'Mosaïque'],
 		['halo', 'Images']
 	];
 
@@ -1731,7 +1754,8 @@
 		{ key: 'mobile_flight_duration', label: 'Durée du vol d’une lettre', kind: 'number', min: 80, max: 3000, step: 10, unit: 'ms', default: 840 },
 		{ key: 'mobile_flight_stagger', label: 'Décalage entre lettres (vol)', kind: 'number', min: 0, max: 300, step: 1, unit: 'ms', default: 55 },
 		{ key: 'mobile_flight_ease', label: 'Courbe de l’envol', kind: 'choice', options: INTRO_FLIGHT_EASE_OPTIONS },
-		{ key: 'mobile_overlay_fade', label: 'Durée du fondu de sortie mobile', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 220 }
+		{ key: 'mobile_overlay_fade', label: 'Durée du fondu de sortie mobile', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 220 },
+		{ key: 'mobile_flight_header_delay', label: 'Délai entre l’envol et le départ de l’animation du header', kind: 'number', min: 0, max: 5000, step: 10, unit: 'ms', default: 0, help: 'L’overlay reste posé sur le logo pendant ce délai, puis l’animation du header et le fondu de sortie mobile démarrent ensemble.' }
 	];
 
 	const logoAnimationFields = [
@@ -1810,6 +1834,39 @@
 		{ key: 'active_x', label: 'Menu actif - déplacement horizontal', kind: 'number', min: -100, max: 100, step: 1, unit: 'px' },
 		{ key: 'active_y', label: 'Menu actif - déplacement vertical', kind: 'number', min: -60, max: 60, step: 1, unit: 'px' },
 		{ key: 'active_rotation', label: 'Menu actif - rotation', kind: 'number', min: -180, max: 180, step: 1, unit: '°' }
+	];
+
+	const mosaicLogoFields = [
+		{ key: 'background_color', label: 'Fond de la vue', kind: 'color', fallback: '#f4efe7' },
+		{ key: 'logo_size', label: 'Taille du logo', kind: 'number', min: 60, max: 1200, step: 1, unit: 'px', default: 340, help: 'Bouton Mobile pour la taille sur mobile (170 px par défaut)' },
+		{ key: 'cut_type', label: 'Type de découpe', kind: 'choice', options: MOSAIC_CUT_TYPE_OPTIONS },
+		{ key: 'piece_count', label: 'Nombre de morceaux', kind: 'number', min: 8, max: 240, step: 1, default: 90 },
+		{ key: 'voronoi_jitter', label: 'Irrégularité des cellules Voronoï', kind: 'number', min: 0, max: 0.95, step: 0.01, default: 0.42, showIf: (t) => t.cut_type === 'voronoi' },
+		{ key: 'piece_gap', label: 'Épaisseur des joints (écart entre morceaux)', kind: 'number', min: 0, max: 0.6, step: 0.01, default: 0.06 },
+		{ key: 'seed', label: 'Graine aléatoire (motif)', kind: 'number', min: 1, max: 999999, step: 1, default: 7 },
+		{ key: 'color_mode', label: 'Mode de couleurs des morceaux', kind: 'choice', options: MOSAIC_COLOR_MODE_OPTIONS },
+		{ key: 'base_color', label: 'Couleur de base de l’harmonie', kind: 'color', fallback: '#96f021', showIf: (t) => t.color_mode === 'harmony' },
+		{ key: 'harmony', label: 'Mode harmonique', kind: 'choice', options: HARMONY_OPTIONS, showIf: (t) => t.color_mode === 'harmony' },
+		{ key: 'color_count', label: 'Nombre de couleurs de la palette', kind: 'number', min: 2, max: 12, step: 1, default: 6, showIf: (t) => t.color_mode === 'harmony' },
+		{ key: 'custom_color_1', label: 'Couleur personnalisée 1', kind: 'color', fallback: '#e4572e', showIf: (t) => t.color_mode === 'custom' },
+		{ key: 'custom_color_2', label: 'Couleur personnalisée 2', kind: 'color', fallback: '#f3a712', showIf: (t) => t.color_mode === 'custom' },
+		{ key: 'custom_color_3', label: 'Couleur personnalisée 3', kind: 'color', fallback: '#2a9d8f', showIf: (t) => t.color_mode === 'custom' },
+		{ key: 'custom_color_4', label: 'Couleur personnalisée 4', kind: 'color', fallback: '#264653', showIf: (t) => t.color_mode === 'custom' },
+		{ key: 'start_delay', label: 'Délai avant le début de l’assemblage', kind: 'number', min: 0, max: 5000, step: 10, unit: 'ms', default: 250 },
+		{ key: 'assemble_duration', label: 'Durée d’assemblage d’un morceau', kind: 'number', min: 80, max: 5000, step: 10, unit: 'ms', default: 900 },
+		{ key: 'assemble_stagger', label: 'Décalage entre morceaux', kind: 'number', min: 0, max: 300, step: 1, unit: 'ms', default: 18 },
+		{ key: 'assemble_ease', label: 'Courbe d’assemblage', kind: 'choice', options: MOSAIC_EASE_OPTIONS },
+		{ key: 'assemble_order', label: 'Ordre d’assemblage', kind: 'choice', options: MOSAIC_ORDER_OPTIONS },
+		{ key: 'scatter_distance', label: 'Distance de dispersion initiale', kind: 'number', min: 0, max: 2000, step: 5, unit: 'px', default: 220 },
+		{ key: 'scatter_rotation', label: 'Rotation initiale aléatoire', kind: 'number', min: 0, max: 360, step: 1, unit: '°', default: 45 },
+		{ key: 'scatter_scale', label: 'Échelle initiale des morceaux', kind: 'number', min: 0.05, max: 2, step: 0.05, default: 0.35 },
+		{ key: 'start_opacity', label: 'Opacité initiale des morceaux', kind: 'number', min: 0, max: 1, step: 0.01, default: 0 },
+		{ key: 'hover_enabled', label: 'Interaction au survol des morceaux', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'hover_radius', label: 'Rayon d’influence du survol', kind: 'number', min: 10, max: 800, step: 5, unit: 'px', default: 130, showIf: (t) => t.hover_enabled !== false },
+		{ key: 'hover_distance', label: 'Déplacement maximal des morceaux', kind: 'number', min: 0, max: 300, step: 1, unit: 'px', default: 26, showIf: (t) => t.hover_enabled !== false },
+		{ key: 'hover_rotation', label: 'Rotation maximale au survol', kind: 'number', min: 0, max: 180, step: 1, unit: '°', default: 12, showIf: (t) => t.hover_enabled !== false },
+		{ key: 'hover_scale', label: 'Échelle des morceaux au survol', kind: 'number', min: 0.5, max: 2, step: 0.01, default: 1.06, showIf: (t) => t.hover_enabled !== false },
+		{ key: 'hover_duration', label: 'Durée du déplacement / retour au survol', kind: 'number', min: 40, max: 3000, step: 10, unit: 'ms', default: 450, showIf: (t) => t.hover_enabled !== false }
 	];
 
 	const haloFields = [
@@ -2262,7 +2319,40 @@
 			mobile_flight_duration: 'Envol mobile (accueil uniquement)',
 			mobile_flight_stagger: 'Envol mobile (accueil uniquement)',
 			mobile_flight_ease: 'Envol mobile (accueil uniquement)',
-			mobile_overlay_fade: 'Envol mobile (accueil uniquement)'
+			mobile_overlay_fade: 'Envol mobile (accueil uniquement)',
+			mobile_flight_header_delay: 'Envol mobile (accueil uniquement)'
+		},
+		mosaic_logo_animation: {
+			background_color: 'Général',
+			logo_size: 'Général',
+			cut_type: 'Découpe & morceaux',
+			piece_count: 'Découpe & morceaux',
+			voronoi_jitter: 'Découpe & morceaux',
+			piece_gap: 'Découpe & morceaux',
+			seed: 'Découpe & morceaux',
+			color_mode: 'Couleurs des morceaux',
+			base_color: 'Couleurs des morceaux',
+			harmony: 'Couleurs des morceaux',
+			color_count: 'Couleurs des morceaux',
+			custom_color_1: 'Couleurs des morceaux',
+			custom_color_2: 'Couleurs des morceaux',
+			custom_color_3: 'Couleurs des morceaux',
+			custom_color_4: 'Couleurs des morceaux',
+			start_delay: 'Assemblage',
+			assemble_duration: 'Assemblage',
+			assemble_stagger: 'Assemblage',
+			assemble_ease: 'Assemblage',
+			assemble_order: 'Assemblage',
+			scatter_distance: 'Assemblage',
+			scatter_rotation: 'Assemblage',
+			scatter_scale: 'Assemblage',
+			start_opacity: 'Assemblage',
+			hover_enabled: 'Survol des morceaux',
+			hover_radius: 'Survol des morceaux',
+			hover_distance: 'Survol des morceaux',
+			hover_rotation: 'Survol des morceaux',
+			hover_scale: 'Survol des morceaux',
+			hover_duration: 'Survol des morceaux'
 		},
 		title_animation: {
 			load_enabled: 'Chargement & survol',
@@ -3445,6 +3535,44 @@
 							sous-onglet dédié « Titres » ; ceux du menu de la page active restent ci-dessous.
 						</p>
 						{@render renderSectionFields('logo_animation', logoAnim, logoAnimationFields)}
+					{:else if animSection === 'mosaic'}
+						<p class="cem-settings-note">
+							Vue plein écran <strong>Mosaïque du logo</strong>, affichée uniquement lorsque vous
+							l'activez ci-dessous (comme l'aperçu live de l'intro). Le logo est découpé en morceaux
+							de mosaïque (Voronoï, grille régulière, briques ou triangles) qui se dispersent puis
+							se recollent ; au survol de la souris, les morceaux proches se déplacent et se
+							replacent automatiquement. Tous les réglages sont appliqués en direct dans la vue.
+						</p>
+						<div class="cem-intro-live">
+							<div class="cem-intro-live-actions">
+								<button
+									type="button"
+									class="cem-btn cem-btn-primary"
+									onclick={toggleMosaicLogoView}
+								>
+									{mosaicLogoView.active
+										? 'Arrêter la vue Mosaïque du logo'
+										: 'Afficher la vue Mosaïque du logo'}
+								</button>
+								<button
+									type="button"
+									class="cem-btn cem-btn-dark"
+									onclick={replayMosaicLogoView}
+								>
+									Rejouer l’assemblage
+								</button>
+							</div>
+							<p class="cem-param-help">
+								La vue s'affiche par-dessus la page et se ferme avec le bouton ci-dessus, la
+								croix en haut à gauche ou Échap. Elle se ferme aussi automatiquement à la
+								fermeture du panneau ou à la sortie de l'édition.
+							</p>
+						</div>
+						{@render renderSectionFields(
+							'mosaic_logo_animation',
+							mosaicAnim,
+							mosaicLogoFields
+						)}
 					{:else if animSection === 'halo'}
 						<p class="cem-settings-note">
 							Effet <strong>Halo Mosaic</strong> (svelte-bits HoloMosaic) : un canvas WebGL de tuiles

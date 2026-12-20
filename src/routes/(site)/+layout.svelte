@@ -22,6 +22,7 @@
 	import { live, syncLiveSite } from '$lib/live/live.svelte.js';
 	import { siteIntro, initSiteIntro } from '$lib/intro/site-intro.svelte.js';
 	import SiteIntro from '$lib/components/site/SiteIntro.svelte';
+	import MosaicLogoView from '$lib/components/site/MosaicLogoView.svelte';
 
 	let { data, children } = $props();
 
@@ -234,4 +235,5 @@
 </div>
 
 <SiteIntro site={introSite} />
+<MosaicLogoView site={introSite} />
 <EditorLayer user={data.user} site={currentSite} />

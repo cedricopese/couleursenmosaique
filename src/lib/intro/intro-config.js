@@ -40,7 +40,8 @@ export const INTRO_DEFAULTS = {
 	mobile_flight_duration: 840,
 	mobile_flight_stagger: 55,
 	mobile_flight_ease: 'elastic.out(1, 0.62)',
-	mobile_overlay_fade: 220
+	mobile_overlay_fade: 220,
+	mobile_flight_header_delay: 0
 };
 
 // Paramètres du cœur visuel repris de l'animation du logo s'ils ne sont pas

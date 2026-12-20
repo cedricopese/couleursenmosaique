@@ -26,6 +26,13 @@
 	let runSeq = 0;
 	let lastRunVersion = -1;
 	let lastLiveSignature = null;
+	let headerDelayTimer = 0;
+
+	function clearHeaderDelayTimer() {
+		if (!headerDelayTimer) return;
+		clearTimeout(headerDelayTimer);
+		headerDelayTimer = 0;
+	}
 
 	const INTRO_FALLBACK_LOGO_SIZE = { desktop: 140, mobile: 54 };
 
@@ -131,6 +138,7 @@
 	}
 
 	function clearIntroElements() {
+		clearHeaderDelayTimer();
 		if (rootEl) {
 			gsap.killTweensOf(rootEl);
 			gsap.set(rootEl, { clearProps: 'opacity' });
@@ -164,6 +172,7 @@
 		const previousPreviewTime = startState.time;
 		const previousPreviewPlaying = startState.playing;
 
+		clearHeaderDelayTimer();
 		timeline?.kill();
 		timeline = null;
 
@@ -338,6 +347,10 @@
 					0,
 					(Number(config.mobile_overlay_fade) || 0) / 1000
 				);
+				const headerDelay = Math.max(
+					0,
+					(Number(config.mobile_flight_header_delay) || 0) / 1000
+				);
 				const flightStart = coreEnd + flightDelay;
 				sourceLetters.forEach((letter, index) => {
 					const target = targets[index];
@@ -361,35 +374,52 @@
 					flightDuration;
 				if (live) {
 					// Aperçu live : le fondu reste dans la chronologie pour être
-					// contrôlable au curseur de temps et rejouable en boucle.
+					// contrôlable au curseur de temps et rejouable en boucle. Le délai
+					// avant l'animation du header est inclus pour être visualisé.
 					timeline.to(
 						rootEl,
 						{ opacity: 0, duration: overlayFade, ease: 'power1.out' },
-						flightEnd
+						flightEnd + headerDelay
 					);
 				} else {
 					timeline.call(
 						() => {
 							if (cancelled || seq !== runSeq) return;
-							resolveSiteIntro();
-							requestAnimationFrame(() =>
-								requestAnimationFrame(() => {
-									if (cancelled || seq !== runSeq) {
-										completeSiteIntro();
-										return;
-									}
-									gsap.to(rootEl, {
-										opacity: 0,
-										duration: overlayFade,
-										ease: 'power1.out',
-										onComplete: () => {
-											if (seq !== runSeq) return;
+							const startHeaderAndFade = () => {
+								headerDelayTimer = 0;
+								if (cancelled || seq !== runSeq) return;
+								resolveSiteIntro();
+								requestAnimationFrame(() =>
+									requestAnimationFrame(() => {
+										if (cancelled || seq !== runSeq) {
 											completeSiteIntro();
-											gsap.set(rootEl, { clearProps: 'opacity' });
+											return;
 										}
-									});
-								})
-							);
+										gsap.to(rootEl, {
+											opacity: 0,
+											duration: overlayFade,
+											ease: 'power1.out',
+											onComplete: () => {
+												if (seq !== runSeq) return;
+												completeSiteIntro();
+												gsap.set(rootEl, { clearProps: 'opacity' });
+											}
+										});
+									})
+								);
+							};
+							// L'overlay reste posé sur le logo pendant le délai
+							// configuré, puis l'animation du header et le fondu
+							// de l'overlay démarrent ensemble.
+							if (headerDelay > 0) {
+								clearHeaderDelayTimer();
+								headerDelayTimer = window.setTimeout(
+									startHeaderAndFade,
+									headerDelay * 1000
+								);
+							} else {
+								startHeaderAndFade();
+							}
 						},
 						null,
 						flightEnd
@@ -572,6 +602,7 @@
 	onDestroy(() => {
 		cancelled = true;
 		runSeq += 1;
+		clearHeaderDelayTimer();
 		timeline?.kill();
 		timeline = null;
 		if (siteIntro.active && !siteIntro.resolved) abortSiteIntro();

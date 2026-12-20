@@ -79,6 +79,19 @@ const INTRO_FLIGHT_EASES = [
 	'back.out(1.8)',
 	'power3.out'
 ];
+const MOSAIC_CUT_TYPES = ['voronoi', 'grid', 'brick', 'triangles'];
+const MOSAIC_COLOR_MODES = ['harmony', 'custom', 'theme'];
+const MOSAIC_ORDERS = ['random', 'center', 'edges', 'bottom', 'top', 'left', 'right'];
+const MOSAIC_EASES = [
+	'back.out(1.7)',
+	'back.out(2.4)',
+	'power2.out',
+	'power3.out',
+	'power4.out',
+	'expo.out',
+	'elastic.out(1, 0.7)',
+	'none'
+];
 const ELEMENT_TYPES = ['menu', 'heading', 'paragraph', 'link'];
 
 const THEME_COLOR_KEYS = [
@@ -688,7 +701,10 @@ function sanitizeTheme(input) {
 			mobile_flight_ease: INTRO_FLIGHT_EASES.includes(ia.mobile_flight_ease)
 				? ia.mobile_flight_ease
 				: 'elastic.out(1, 0.62)',
-			mobile_overlay_fade: Math.round(n('mobile_overlay_fade', 0, 2000, 220))
+			mobile_overlay_fade: Math.round(n('mobile_overlay_fade', 0, 2000, 220)),
+			mobile_flight_header_delay: Math.round(
+				n('mobile_flight_header_delay', 0, 5000, 0)
+			)
 		};
 		// Surcharges mobiles : conservées uniquement si elles sont définies, afin
 		// que sans surcharge la valeur bureau reste utilisée (et suive ses edits).
@@ -722,6 +738,45 @@ function sanitizeTheme(input) {
 			intro[sourceKey] = integerKeys.has(key) ? Math.round(value) : value;
 		}
 		theme.intro_animation = intro;
+	}
+
+	if (input.mosaic_logo_animation && typeof input.mosaic_logo_animation === 'object') {
+		const m = input.mosaic_logo_animation;
+		const num = (key, min, max, fallback) => cleanNumber(m[key], min, max, fallback);
+		const color = (key, fallback) => cleanColor(m[key], fallback) || fallback;
+		theme.mosaic_logo_animation = {
+			background_color: color('background_color', '#f4efe7'),
+			logo_size: Math.round(num('logo_size', 60, 1200, 340)),
+			logo_size_mobile: Math.round(num('logo_size_mobile', 30, 800, 170)),
+			cut_type: MOSAIC_CUT_TYPES.includes(m.cut_type) ? m.cut_type : 'voronoi',
+			piece_count: Math.round(num('piece_count', 8, 240, 90)),
+			voronoi_jitter: num('voronoi_jitter', 0, 0.95, 0.42),
+			piece_gap: num('piece_gap', 0, 0.6, 0.06),
+			seed: Math.round(num('seed', 1, 999999, 7)),
+			color_mode: MOSAIC_COLOR_MODES.includes(m.color_mode) ? m.color_mode : 'harmony',
+			base_color: color('base_color', 'palette:logo-hover'),
+			harmony: HARMONY_MODES.includes(m.harmony) ? m.harmony : 'analogous',
+			color_count: Math.round(num('color_count', 2, 12, 6)),
+			custom_color_1: color('custom_color_1', '#e4572e'),
+			custom_color_2: color('custom_color_2', '#f3a712'),
+			custom_color_3: color('custom_color_3', '#2a9d8f'),
+			custom_color_4: color('custom_color_4', '#264653'),
+			start_delay: Math.round(num('start_delay', 0, 5000, 250)),
+			assemble_duration: Math.round(num('assemble_duration', 80, 5000, 900)),
+			assemble_stagger: Math.round(num('assemble_stagger', 0, 300, 18)),
+			assemble_ease: MOSAIC_EASES.includes(m.assemble_ease) ? m.assemble_ease : 'back.out(1.7)',
+			assemble_order: MOSAIC_ORDERS.includes(m.assemble_order) ? m.assemble_order : 'random',
+			scatter_distance: Math.round(num('scatter_distance', 0, 2000, 220)),
+			scatter_rotation: Math.round(num('scatter_rotation', 0, 360, 45)),
+			scatter_scale: num('scatter_scale', 0.05, 2, 0.35),
+			start_opacity: num('start_opacity', 0, 1, 0),
+			hover_enabled: cleanBool(m.hover_enabled, true),
+			hover_radius: Math.round(num('hover_radius', 10, 800, 130)),
+			hover_distance: Math.round(num('hover_distance', 0, 300, 26)),
+			hover_rotation: Math.round(num('hover_rotation', 0, 180, 12)),
+			hover_scale: num('hover_scale', 0.5, 2, 1.06),
+			hover_duration: Math.round(num('hover_duration', 40, 3000, 450))
+		};
 	}
 
 	if (input.image_halo && typeof input.image_halo === 'object') {
