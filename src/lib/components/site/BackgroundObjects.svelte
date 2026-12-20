@@ -4,6 +4,7 @@
 	import { page as pageState } from '$app/state';
 	import gsap from 'gsap';
 	import { onRollyChange } from '$lib/scroll/rolly-store.js';
+	import { whenSiteIntroDone } from '$lib/intro/site-intro.svelte.js';
 	import {
 		editor,
 		computePageEntrySchedule,
@@ -97,10 +98,15 @@
 
 		window.addEventListener('cem:page-enter', onPageEnter);
 		// PageView déclenche l'événement au montage ; ce délai sert de secours
-		// (page d'erreur sans PageView, par exemple).
-		const fallbackTimer = setTimeout(() => {
-			if (document.documentElement.dataset.cemEntered !== '1') playIntro();
-		}, 160);
+		// (page d'erreur sans PageView, par exemple), après l'éventuelle intro.
+		let fallbackTimer = 0;
+		let disposed = false;
+		whenSiteIntroDone().then(() => {
+			if (disposed) return;
+			fallbackTimer = setTimeout(() => {
+				if (document.documentElement.dataset.cemEntered !== '1') playIntro();
+			}, 160);
+		});
 
 		const onPreviewEntry = () => {
 			if (!editor.active || !editor.settingsOpen || reduce) return;
@@ -110,6 +116,7 @@
 		window.addEventListener('cem:preview-page-entry', onPreviewEntry);
 
 		return () => {
+			disposed = true;
 			clearTimeout(fallbackTimer);
 			introTweens.forEach((tween) => tween?.kill());
 			introTweens = [];

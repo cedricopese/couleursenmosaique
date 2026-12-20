@@ -4772,3 +4772,75 @@ html.cem-page-exiting .cem-site main {
 		padding-left: var(--cem-faq-item-padding-mobile-left, var(--cem-faq-item-padding-left, 0px));
 	}
 }
+
+/* -------------------------------------------------------------------------- */
+/* Introduction de première arrivée / arrivée directe sur l'accueil           */
+/* -------------------------------------------------------------------------- */
+html.cem-site-intro-active,
+html.cem-site-intro-active body {
+	overflow: hidden !important;
+}
+.cem-site-intro {
+	position: fixed;
+	inset: 0;
+	z-index: 30000;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	box-sizing: border-box;
+	background: #ffffff;
+	text-align: center;
+	overflow: visible;
+}
+.cem-site-intro.is-active {
+	display: flex;
+}
+.cem-site-intro .cem-intro-logo {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	margin: 0 auto;
+	font-family: var(--cem-font-accent, Poppins, sans-serif);
+	font-weight: var(--cem-logo-weight, 800);
+	font-size: clamp(3.4rem, 9.8vw, 10rem);
+	line-height: 1.02;
+	letter-spacing: -0.03em;
+	text-align: center;
+	white-space: nowrap;
+	pointer-events: none;
+	user-select: none;
+}
+.cem-site-intro .cem-intro-line {
+	display: block;
+	text-align: center;
+}
+.cem-site-intro .cem-intro-letter {
+	display: inline-block;
+	opacity: 0;
+	transform-origin: 50% 50%;
+	will-change: transform, opacity, color;
+}
+.cem-site-intro.is-mobile .cem-intro-logo {
+	font-size: clamp(2.25rem, 13vw, 5.5rem);
+	line-height: 1.04;
+	letter-spacing: -0.025em;
+}
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	.cem-site-intro .cem-intro-logo {
+		font-size: clamp(2.25rem, 13vw, 5.5rem);
+		line-height: 1.04;
+		letter-spacing: -0.025em;
+	}
+	.cem-site .cem-mobile-burger {
+		transition:
+			opacity 0.35s ease,
+			transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	html.cem-site-intro-active .cem-site .cem-mobile-burger {
+		opacity: 0;
+		transform: scale(0.55);
+		pointer-events: none;
+	}
+}

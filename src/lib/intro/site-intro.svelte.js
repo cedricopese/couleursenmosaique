@@ -1,0 +1,109 @@
+import { browser } from '$app/environment';
+import { setRollyPaused } from '$lib/scroll/rolly-store.js';
+
+const SEEN_KEY = 'cem_site_intro_seen_v1';
+const MOBILE_MEDIA = '(max-width: 1023px), (max-height: 767px)';
+
+/**
+ * Introduction de première arrivée sur le site.
+ * - Première visite (aucune entrée dans localStorage) : jouée sur n'importe
+ *   quelle page publique, en desktop comme en mobile.
+ * - Toute arrivée directe sur la page d'accueil (chargement complet de `/`) :
+ *   jouée à nouveau, même pour un visiteur déjà venu.
+ * - Les navigations internes (retour sur `/` depuis une autre page) ne
+ *   remontent pas le layout : l'intro n'est donc jamais rejouée dans ce cas.
+ */
+export const siteIntro = $state({
+	active: false,
+	mobile: false,
+	mobilePlayed: false,
+	home: false,
+	resolved: false,
+	finished: false
+});
+
+let initialized = false;
+let resolveIntro = null;
+let introPromise = Promise.resolve();
+
+function normalizePath(pathname) {
+	const value = String(pathname || '/').trim() || '/';
+	if (value.length > 1 && value.endsWith('/')) return value.replace(/\/+$/, '') || '/';
+	return value;
+}
+
+function readSeen() {
+	try {
+		return Boolean(window.localStorage.getItem(SEEN_KEY));
+	} catch {
+		return true;
+	}
+}
+
+function writeSeen() {
+	try {
+		window.localStorage.setItem(SEEN_KEY, '1');
+	} catch {
+		// stockage indisponible : l'intro sera simplement rejouée
+	}
+}
+
+export function initSiteIntro(pathname) {
+	if (!browser || initialized) return;
+	initialized = true;
+	const current = normalizePath(pathname || window.location.pathname);
+	const bootRaw = window.__cemBootPath;
+	// Si l'entrée initiale de l'application n'était pas cette page (ex. navigation
+	// interne depuis /admin vers le site), ce n'est pas une arrivée directe.
+	if (bootRaw && normalizePath(bootRaw) !== current) return;
+
+	const isHome = current === '/';
+	const seen = readSeen();
+	const shouldPlay = !seen || isHome;
+	if (!shouldPlay) return;
+	if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	writeSeen();
+
+	siteIntro.mobile = window.matchMedia(MOBILE_MEDIA).matches;
+	siteIntro.mobilePlayed = siteIntro.mobile;
+	siteIntro.home = isHome;
+	siteIntro.active = true;
+	siteIntro.resolved = false;
+	siteIntro.finished = false;
+	document.documentElement.classList.add('cem-site-intro-active');
+	setRollyPaused(true, 'site-intro');
+	introPromise = new Promise((resolve) => {
+		resolveIntro = resolve;
+	});
+}
+
+/** Promesse résolue quand l'animation d'intro est terminée (ou immédiatement si aucune intro). */
+export function whenSiteIntroDone() {
+	return introPromise;
+}
+
+/**
+ * Fin de l'animation d'intro : libère l'animation d'entrée de page (header,
+ * contenu, objets de fond) et réactive Rolly. Sur mobile, l'overlay reste
+ * affiché le temps de son fondu de sortie au-dessus du logo déjà en place.
+ */
+export function resolveSiteIntro() {
+	if (!browser || siteIntro.resolved) return;
+	siteIntro.resolved = true;
+	document.documentElement.classList.remove('cem-site-intro-active');
+	setRollyPaused(false, 'site-intro');
+	const resolve = resolveIntro;
+	resolveIntro = null;
+	resolve?.();
+}
+
+/** Retire définitivement l'overlay d'intro. */
+export function completeSiteIntro() {
+	siteIntro.active = false;
+	siteIntro.finished = true;
+}
+
+export function abortSiteIntro() {
+	resolveSiteIntro();
+	completeSiteIntro();
+}

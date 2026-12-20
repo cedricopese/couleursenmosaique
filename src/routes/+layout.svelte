@@ -7,6 +7,12 @@
 
 	let { children } = $props();
 
+	// Chemin réellement chargé au démarrage de l'application (avant toute
+	// navigation interne) : sert à distinguer une arrivée directe sur une page.
+	if (browser && !window.__cemBootPath) {
+		window.__cemBootPath = window.location.pathname || '/';
+	}
+
 	onMount(() => {
 		if (browser) startLive();
 	});

@@ -19,6 +19,7 @@
 		randomHarmonyColorForTheme
 	} from '$lib/edit/harmony.js';
 	import { whenInitialPageImagesReady } from '$lib/navigation/image-preload.js';
+	import { siteIntro } from '$lib/intro/site-intro.svelte.js';
 	import EditableText from './EditableText.svelte';
 
 	let { site, user = null, isHome = false } = $props();
@@ -224,6 +225,7 @@
 
 	function shouldRunMobileContinuous() {
 		if (!browser || destroyed || !isMobileViewport) return false;
+		if (siteIntro.active) return false;
 		if (editor.active && !editor.settingsOpen) return false;
 		const config = currentTheme?.logo_animation || {};
 		if (config.mobile_continuous === false) return false;
@@ -250,6 +252,7 @@
 	function scheduleAuto() {
 		clearAutoTimer();
 		if (!browser || destroyed) return;
+		if (siteIntro.active) return;
 		if (editor.active && !editor.settingsOpen) return;
 		if (mobileContinuousActive) return;
 		const config = currentTheme?.logo_animation || {};
@@ -400,6 +403,17 @@
 		}
 	}
 
+	function headerIntroItems(force = false) {
+		if (!headerEl) return [];
+		const all = Array.from(headerEl.querySelectorAll(HEADER_INTRO_SELECTOR));
+		// Sur mobile, les lettres du logo ont déjà volé jusqu'au header pendant
+		// l'intro du site : on ne rejoue pas l'entrée du logo, seulement le reste.
+		if (!force && siteIntro.mobilePlayed) {
+			return all.filter((item) => !item.matches('.site-logo'));
+		}
+		return all;
+	}
+
 	function playHeaderIntro(force = false) {
 		if (!browser || !headerEl) return;
 		if (editor.active && !force) return;
@@ -408,12 +422,17 @@
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const schedule = computePageEntrySchedule(currentTheme || {});
 		if (reduce || !schedule) {
-			const items = headerEl.querySelectorAll(HEADER_INTRO_SELECTOR);
+			const items = headerIntroItems(force);
 			gsap.killTweensOf(items);
 			gsap.set(items, { clearProps: 'transform,opacity' });
+			// Le logo mobile ayant atterri doit rester visible même sans mouvement.
+			if (!force && siteIntro.mobilePlayed) {
+				const logo = headerEl.querySelector('.site-logo');
+				if (logo) gsap.set(logo, { clearProps: 'transform,opacity' });
+			}
 			return;
 		}
-		const items = headerEl.querySelectorAll(HEADER_INTRO_SELECTOR);
+		const items = headerIntroItems(force);
 		if (!items.length) return;
 		// Désactive les transitions CSS de survol pendant l'entrée GSAP.
 		document.documentElement.classList.add('cem-intro-running');
@@ -648,6 +667,13 @@
 			clearAutoTimer();
 			mobileContinuousActive = false;
 			stopAllRuns(true);
+			return;
+		}
+		// Pendant l'intro du site (logo plein écran), aucune animation de logo
+		// dans le header : elle démarre à la fin de l'intro.
+		if (siteIntro.active) {
+			clearAutoTimer();
+			mobileContinuousActive = false;
 			return;
 		}
 		// Sur mobile, le logo (et le petit logo de la barre) peut être animé en

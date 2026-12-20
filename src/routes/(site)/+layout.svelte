@@ -19,8 +19,13 @@
 	import { refreshMotion } from '$lib/scroll/motion.js';
 	import { page as pageState } from '$app/state';
 	import { live, syncLiveSite } from '$lib/live/live.svelte.js';
+	import { siteIntro, initSiteIntro } from '$lib/intro/site-intro.svelte.js';
+	import SiteIntro from '$lib/components/site/SiteIntro.svelte';
 
 	let { data, children } = $props();
+
+	// Introduction de première arrivée / arrivée directe sur l'accueil.
+	if (browser) initSiteIntro(window.location.pathname || '/');
 
 	// Site effectif : données SSR/navigation complétées en direct par le flux
 	// temps réel (PocketBase Realtime → SSE /api/live).
@@ -208,7 +213,7 @@
 
 <BackgroundObjects theme={currentSite.theme || {}} />
 
-<div class="site-shell" use:rollyScene={rollyParams}>
+<div class="site-shell" use:rollyScene={rollyParams} inert={siteIntro.active}>
 	<div
 		class="cem-site"
 		class:cem-mobile-content={!isHomeRoute}
@@ -223,4 +228,5 @@
 	</div>
 </div>
 
+<SiteIntro site={currentSite} />
 <EditorLayer user={data.user} site={currentSite} />

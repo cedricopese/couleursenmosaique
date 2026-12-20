@@ -11,6 +11,7 @@
 		setInitialPageImagesPromise
 	} from '$lib/navigation/image-preload.js';
 	import { live } from '$lib/live/live.svelte.js';
+	import { whenSiteIntroDone } from '$lib/intro/site-intro.svelte.js';
 	import EditableText from './EditableText.svelte';
 	import PageBlocks from './PageBlocks.svelte';
 
@@ -272,7 +273,14 @@
 		const preloadPromise = items.length
 			? preloadImages([...pageImageUrls, ...domImages], { timeout: isInitialLoad ? 1800 : 2200 })
 			: Promise.resolve([]);
-		if (isInitialLoad) setInitialPageImagesPromise(preloadPromise);
+		// Au premier chargement, l'animation d'entrée de la page attend la fin de
+		// l'intro du site (logo plein écran) avant de démarrer.
+		const introPromise = isInitialLoad ? whenSiteIntroDone() : Promise.resolve();
+		const readyPromise =
+			items.length || isInitialLoad
+				? Promise.all([preloadPromise, introPromise]).then(() => undefined)
+				: preloadPromise;
+		if (isInitialLoad) setInitialPageImagesPromise(readyPromise);
 
 		const startIntro = () => {
 			if (destroyed) return;
@@ -311,7 +319,7 @@
 			});
 		};
 
-		if (items.length) preloadPromise.then(startIntro, startIntro);
+		if (items.length || isInitialLoad) readyPromise.then(startIntro, startIntro);
 		else startIntro();
 	});
 
