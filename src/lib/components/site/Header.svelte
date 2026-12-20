@@ -100,16 +100,22 @@
 		return Array.from(rootEl.querySelectorAll('.cem-anim-letter:not(.is-space)'));
 	}
 
-	function isActiveNav(href) {
+	function normalizeMenuPath(value) {
+		const v = String(value || '/').replace(/\/+$/, '');
+		return v || '/';
+	}
+
+	function menuPathPart(href) {
 		const raw = String(href || '').trim();
-		if (!raw || raw.startsWith('#') || /^(https?:|mailto:|tel:)/i.test(raw)) return false;
+		if (!raw || raw.startsWith('#') || /^(https?:|mailto:|tel:)/i.test(raw)) return '';
 		const pathPart = raw.split('#')[0].split('?')[0];
-		if (!pathPart.startsWith('/')) return false;
-		const normalize = (value) => {
-			const v = String(value || '/').replace(/\/+$/, '');
-			return v || '/';
-		};
-		return normalize(pathPart) === normalize(browser ? pageState.url?.pathname : '/');
+		return pathPart.startsWith('/') ? pathPart : '';
+	}
+
+	function isActiveNav(href) {
+		const pathPart = menuPathPart(href);
+		if (!pathPart) return false;
+		return normalizeMenuPath(pathPart) === normalizeMenuPath(browser ? pageState.url?.pathname : '/');
 	}
 
 	function activeMenuStyle(href) {
@@ -231,6 +237,46 @@
 		}
 		activeMenuSuppressed = false;
 		hoveredMenuLink = null;
+	}
+
+	// Capture les couleurs par lettre du lien de menu avant que la navigation ne
+	// réinitialise les animations du header, puis les réapplique au lien devenu
+	// actif sur la nouvelle page. Un lien simplement survolé (sans animation ni
+	// couleur propre) n'est pas capturé : il garde le rendu actif par défaut.
+	function snapshotAnimatedMenuColors(pathname) {
+		if (!browser) return null;
+		const path = normalizeMenuPath(pathname);
+		const link = Array.from(
+			document.querySelectorAll('.cem-site > header .site-menu a')
+		).find((item) => normalizeMenuPath(menuPathPart(item.getAttribute('href'))) === path);
+		if (!(link instanceof HTMLElement)) return null;
+		const letters = getAnimLetters(link);
+		if (!letters.length) return null;
+		const hasOwnColors =
+			activeRuns.has(link) ||
+			Boolean(link.style.color) ||
+			letters.some((el) => Boolean(el.style.color));
+		if (!hasOwnColors) return null;
+		return {
+			path,
+			colors: letters.map((el) => el.style.color || getComputedStyle(el).color)
+		};
+	}
+
+	function restoreAnimatedMenuColors(snapshot) {
+		if (!browser || !snapshot) return;
+		const link = Array.from(
+			document.querySelectorAll('.cem-site > header .site-menu a')
+		).find((item) => normalizeMenuPath(menuPathPart(item.getAttribute('href'))) === snapshot.path);
+		if (!(link instanceof HTMLElement)) return;
+		const letters = getAnimLetters(link);
+		if (!letters.length || letters.length !== snapshot.colors.length) return;
+		gsap.killTweensOf(letters);
+		letters.forEach((el, index) => {
+			gsap.set(el, { rotation: 0, y: 0, clearProps: 'transform' });
+			el.style.color = snapshot.colors[index];
+		});
+		activeMenuColors.set(link, [...snapshot.colors]);
 	}
 
 	function runLetterAnimationOn(
@@ -723,7 +769,16 @@
 		}
 		if (pathname === lastHeaderPathname) return;
 		lastHeaderPathname = pathname;
+		const preservedMenuColors = snapshotAnimatedMenuColors(pathname);
 		resetMenuActiveState();
+		// Le lien de la nouvelle page est devenu actif : restaure les couleurs
+		// par lettre qu'il avait avant la navigation (après mise à jour du DOM).
+		if (preservedMenuColors) {
+			const snapshot = preservedMenuColors;
+			tick().then(() => {
+				if (!destroyed) restoreAnimatedMenuColors(snapshot);
+			});
+		}
 		mobileHeaderOpen = false;
 		setMobileBarHidden(false);
 		lastBarScrollY = 0;
