@@ -94,6 +94,12 @@
 		touch();
 	}
 
+	function isHorairesBlock(block) {
+		return String(block?.className || '')
+			.split(/\s+/)
+			.includes('horaires-tarifs');
+	}
+
 	function removeListItem(block, index) {
 		block.items.splice(index, 1);
 		touch();
@@ -309,28 +315,49 @@
 					bind:value={block.heading}
 					placeholder="Titre"
 				/>
-				<ul class="wp-block-list">
+				{#if isHorairesBlock(block)}
 					{#each block.items || [] as item, itemIndex (itemIndex)}
-						<li>
-							<span class="cem-list-line">
-								<EditableText
-									as="span"
-									bind:value={block.items[itemIndex]}
-									placeholder="Élément"
-									multiline
-								/>
-								{#if editor.active}
-									<button
-										type="button"
-										class="cem-mini-btn danger"
-										title="Supprimer l’élément"
-										onclick={() => removeListItem(block, itemIndex)}>×</button
-									>
-								{/if}
-							</span>
-						</li>
+						<div class="cem-paragraph-row">
+							<ParagraphText
+								as="p"
+								class="wp-block-paragraph"
+								bind:value={block.items[itemIndex]}
+								placeholder="Élément"
+							/>
+							{#if editor.active}
+								<button
+									type="button"
+									class="cem-mini-btn danger"
+									title="Supprimer l’élément"
+									onclick={() => removeListItem(block, itemIndex)}>×</button
+								>
+							{/if}
+						</div>
 					{/each}
-				</ul>
+				{:else}
+					<ul class="wp-block-list">
+						{#each block.items || [] as item, itemIndex (itemIndex)}
+							<li>
+								<span class="cem-list-line">
+									<EditableText
+										as="span"
+										bind:value={block.items[itemIndex]}
+										placeholder="Élément"
+										multiline
+									/>
+									{#if editor.active}
+										<button
+											type="button"
+											class="cem-mini-btn danger"
+											title="Supprimer l’élément"
+											onclick={() => removeListItem(block, itemIndex)}>×</button
+										>
+									{/if}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 				{#if editor.active}
 					<div class="cem-edit-controls">
 						<button type="button" onclick={() => addListItem(block)}>+ Élément</button>

@@ -35,7 +35,7 @@
 	});
 </script>
 
-{#snippet textLines(text)}<span>{#each String(text).split('\n') as line, index (index)}{#if index > 0}<br />{/if}{line}{/each}</span>{/snippet}
+{#snippet textLines(text)}{#each String(text).split('\n') as line, index (index)}{#if index > 0}<br />{/if}{line}{/each}{/snippet}
 
 {#if editable}
 	<EditableText as={as} class={className} bind:value {placeholder} multiline />
