@@ -16,7 +16,6 @@ const MOBILE_MEDIA = '(max-width: 1023px), (max-height: 767px)';
 export const siteIntro = $state({
 	active: false,
 	mobile: false,
-	mobilePlayed: false,
 	home: false,
 	resolved: false,
 	finished: false,
@@ -65,7 +64,6 @@ function writeSeen() {
 
 function startIntroSession(mobile, home, preview = false) {
 	siteIntro.mobile = mobile;
-	siteIntro.mobilePlayed = mobile;
 	siteIntro.home = home;
 	siteIntro.active = true;
 	siteIntro.resolved = false;

@@ -541,15 +541,9 @@
 		}
 	}
 
-	function headerIntroItems(force = false) {
+	function headerIntroItems() {
 		if (!headerEl) return [];
-		const all = Array.from(headerEl.querySelectorAll(HEADER_INTRO_SELECTOR));
-		// Sur mobile, les lettres du logo ont déjà volé jusqu'au header pendant
-		// l'intro du site : on ne rejoue pas l'entrée du logo, seulement le reste.
-		if (!force && siteIntro.mobilePlayed) {
-			return all.filter((item) => !item.matches('.site-logo'));
-		}
-		return all;
+		return Array.from(headerEl.querySelectorAll(HEADER_INTRO_SELECTOR));
 	}
 
 	function playHeaderIntro(force = false) {
@@ -560,17 +554,12 @@
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const schedule = computePageEntrySchedule(currentTheme || {});
 		if (reduce || !schedule) {
-			const items = headerIntroItems(force);
+			const items = headerIntroItems();
 			gsap.killTweensOf(items);
 			gsap.set(items, { clearProps: 'transform,opacity' });
-			// Le logo mobile ayant atterri doit rester visible même sans mouvement.
-			if (!force && siteIntro.mobilePlayed) {
-				const logo = headerEl.querySelector('.site-logo');
-				if (logo) gsap.set(logo, { clearProps: 'transform,opacity' });
-			}
 			return;
 		}
-		const items = headerIntroItems(force);
+		const items = headerIntroItems();
 		if (!items.length) return;
 		// Désactive les transitions CSS de survol pendant l'entrée GSAP.
 		document.documentElement.classList.add('cem-intro-running');

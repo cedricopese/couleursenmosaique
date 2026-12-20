@@ -103,35 +103,6 @@
 		return ((distance - min) / (max - min)) * each * (count - 1);
 	}
 
-	function measureMobileTargets(sourceLetters) {
-		const selector = siteIntro.home
-			? '.cem-site > header .site-logo .cem-logo-text'
-			: '.cem-site .cem-mobile-bar-logo .cem-logo-text';
-		const targetLogo =
-			document.querySelector(selector) ||
-			document.querySelector('.cem-site > header .site-logo .cem-logo-text');
-		if (!targetLogo) return null;
-		const targetLetters = Array.from(
-			targetLogo.querySelectorAll('.cem-logo-letter.cem-anim-letter:not(.is-space)')
-		);
-		if (targetLetters.length !== sourceLetters.length) return null;
-		const sourceRects = sourceLetters.map((el) => el.getBoundingClientRect());
-		const targets = [];
-		for (let i = 0; i < sourceLetters.length; i += 1) {
-			const s = sourceRects[i];
-			const t = targetLetters[i].getBoundingClientRect();
-			if (!s.width || !s.height || !t.width || !t.height) return null;
-			targets.push({
-				dx: t.left + t.width / 2 - (s.left + s.width / 2),
-				dy: t.top + t.height / 2 - (s.top + s.height / 2),
-				scaleX: t.width / s.width,
-				scaleY: t.height / s.height,
-				color: getComputedStyle(targetLetters[i]).color || getComputedStyle(targetLogo).color
-			});
-		}
-		return targets;
-	}
-
 	function clearIntroElements() {
 		if (rootEl) {
 			gsap.killTweensOf(rootEl);
@@ -210,12 +181,6 @@
 			gsap.set(logoEl, { clearProps: 'opacity,color' });
 			gsap.set(allLetters, { clearProps: 'all' });
 			gsap.set(glyphs, { clearProps: 'all' });
-
-			// Mesure des cibles mobiles avant toute transformation.
-			const targets = mobile ? measureMobileTargets(sourceLetters) : null;
-			// Si la cible mobile n'est pas mesurable, le repli est l'animation desktop
-			// (le Header ne doit alors pas sauter l'entrée de son logo).
-			siteIntro.mobilePlayed = Boolean(mobile && targets);
 
 			const dynamic = resolveDynamic(theme, config.dynamic);
 			const offsets = HARMONY_OFFSETS[config.harmony] || HARMONY_OFFSETS.analogous;
@@ -322,163 +287,88 @@
 			const coreEnd =
 				t0 + lastStart + Math.max(appearDuration, colorDuration) + settleDuration;
 
-			if (mobile && targets) {
-				// Mobile : chaque lettre remonte une par une vers sa position exacte
-				// dans le header (ou la barre compacte) avec un élan élastique, puis
-				// l'overlay s'efface sur le vrai logo déjà en place.
-				const flightDelay = Math.max(0, (Number(config.mobile_flight_delay) || 0) / 1000);
-				const flightDuration = Math.max(
-					0.08,
-					(Number(config.mobile_flight_duration) || 840) / 1000
+			// Sortie identique sur bureau et mobile : petit agrandissement cartoon
+			// (éventuellement décalé du centre vers les extrémités), puis réduction
+			// lettre par lettre et fondu de l'overlay avant l'animation d'entrée
+			// de la page.
+			const holdDelay = Math.max(0, (Number(config.desktop_hold_delay) || 0) / 1000);
+			const popScale = Math.max(1.01, Number(config.desktop_pop_scale) || 1.14);
+			const popDuration = Math.max(
+				0.04,
+				(Number(config.desktop_pop_duration) || 200) / 1000
+			);
+			const popStagger = Math.max(
+				0,
+				(Number(config.desktop_pop_stagger) || 0) / 1000
+			);
+			const popEase = config.desktop_pop_ease || 'back.out(2.6)';
+			const shrinkDuration = Math.max(
+				0.08,
+				(Number(config.desktop_shrink_duration) || 600) / 1000
+			);
+			const shrinkStagger = Math.max(
+				0,
+				(Number(config.desktop_shrink_stagger) || 0) / 1000
+			);
+			const shrinkEase = config.desktop_shrink_ease || 'back.in(1.7)';
+			const shrinkDelay = Math.max(
+				0,
+				(Number(config.desktop_shrink_delay) || 0) / 1000
+			);
+			const overlayFade = Math.max(
+				0,
+				(Number(config.desktop_overlay_fade) || 0) / 1000
+			);
+			const exitStart = coreEnd + holdDelay;
+			// Agrandissement décalé du centre vers les extrémités, puis
+			// réduction lettre par lettre : chacune commence dès que son
+			// propre agrandissement est terminé, augmenté du délai configuré
+			// (`desktop_shrink_delay`). Le décalage de réduction reste au
+			// moins aussi étalé que celui de l'agrandissement s'il est réglé
+			// plus grand, sans jamais retarder une lettre déjà agrandie.
+			const letterCount = Math.max(1, sourceLetters.length);
+			const shrinkStaggerSpan = Math.max(popStagger, shrinkStagger);
+			let exitEnd = exitStart;
+			sourceLetters.forEach((letter, index) => {
+				const popStart =
+					exitStart + centerStaggerDelay(index, letterCount, popStagger);
+				timeline.to(
+					letter,
+					{ scale: popScale, duration: popDuration, ease: popEase },
+					popStart
 				);
-				const flightStagger = Math.max(
-					0,
-					(Number(config.mobile_flight_stagger) || 0) / 1000
+				const shrinkStart =
+					exitStart +
+					popDuration +
+					shrinkDelay +
+					centerStaggerDelay(index, letterCount, shrinkStaggerSpan);
+				timeline.to(
+					letter,
+					{
+						scale: 0,
+						opacity: 0,
+						duration: shrinkDuration,
+						ease: shrinkEase
+					},
+					shrinkStart
 				);
-				const flightEase = config.mobile_flight_ease || 'elastic.out(1, 0.62)';
-				const overlayFade = Math.max(
-					0,
-					(Number(config.mobile_overlay_fade) || 0) / 1000
-				);
-				const flightStart = coreEnd + flightDelay;
-				sourceLetters.forEach((letter, index) => {
-					const target = targets[index];
-					timeline.to(
-						letter,
-						{
-							x: target.dx,
-							y: target.dy,
-							scaleX: target.scaleX,
-							scaleY: target.scaleY,
-							color: target.color,
-							duration: flightDuration,
-							ease: flightEase
-						},
-						flightStart + index * flightStagger
-					);
-				});
-				const flightEnd =
-					flightStart +
-					Math.max(0, sourceLetters.length - 1) * flightStagger +
-					flightDuration;
-				if (live) {
-					// Aperçu live : le fondu reste dans la chronologie pour être
-					// contrôlable au curseur de temps et rejouable en boucle.
-					timeline.to(
-						rootEl,
-						{ opacity: 0, duration: overlayFade, ease: 'power1.out' },
-						flightEnd
-					);
-				} else {
-					timeline.call(
-						() => {
-							if (cancelled || seq !== runSeq) return;
-							resolveSiteIntro();
-							requestAnimationFrame(() =>
-								requestAnimationFrame(() => {
-									if (cancelled || seq !== runSeq) {
-										completeSiteIntro();
-										return;
-									}
-									gsap.to(rootEl, {
-										opacity: 0,
-										duration: overlayFade,
-										ease: 'power1.out',
-										onComplete: () => {
-											if (seq !== runSeq) return;
-											completeSiteIntro();
-											gsap.set(rootEl, { clearProps: 'opacity' });
-										}
-									});
-								})
-							);
-						},
-						null,
-						flightEnd
-					);
-				}
-			} else {
-				// Desktop : petit agrandissement cartoon, puis réduction et disparition,
-				// avant de lancer l'animation d'entrée de la page.
-				const holdDelay = Math.max(0, (Number(config.desktop_hold_delay) || 0) / 1000);
-				const popScale = Math.max(1.01, Number(config.desktop_pop_scale) || 1.14);
-				const popDuration = Math.max(
-					0.04,
-					(Number(config.desktop_pop_duration) || 200) / 1000
-				);
-				const popStagger = Math.max(
-					0,
-					(Number(config.desktop_pop_stagger) || 0) / 1000
-				);
-				const popEase = config.desktop_pop_ease || 'back.out(2.6)';
-				const shrinkDuration = Math.max(
-					0.08,
-					(Number(config.desktop_shrink_duration) || 600) / 1000
-				);
-				const shrinkStagger = Math.max(
-					0,
-					(Number(config.desktop_shrink_stagger) || 0) / 1000
-				);
-				const shrinkEase = config.desktop_shrink_ease || 'back.in(1.7)';
-				const shrinkDelay = Math.max(
-					0,
-					(Number(config.desktop_shrink_delay) || 0) / 1000
-				);
-				const overlayFade = Math.max(
-					0,
-					(Number(config.desktop_overlay_fade) || 0) / 1000
-				);
-				const exitStart = coreEnd + holdDelay;
-				// Agrandissement décalé du centre vers les extrémités, puis
-				// réduction lettre par lettre : chacune commence dès que son
-				// propre agrandissement est terminé, augmenté du délai configuré
-				// (`desktop_shrink_delay`). Le décalage de réduction reste au
-				// moins aussi étalé que celui de l'agrandissement s'il est réglé
-				// plus grand, sans jamais retarder une lettre déjà agrandie.
-				const letterCount = Math.max(1, sourceLetters.length);
-				const shrinkStaggerSpan = Math.max(popStagger, shrinkStagger);
-				let exitEnd = exitStart;
-				sourceLetters.forEach((letter, index) => {
-					const popStart =
-						exitStart + centerStaggerDelay(index, letterCount, popStagger);
-					timeline.to(
-						letter,
-						{ scale: popScale, duration: popDuration, ease: popEase },
-						popStart
-					);
-					const shrinkStart =
-						exitStart +
-						popDuration +
-						shrinkDelay +
-						centerStaggerDelay(index, letterCount, shrinkStaggerSpan);
-					timeline.to(
-						letter,
-						{
-							scale: 0,
-							opacity: 0,
-							duration: shrinkDuration,
-							ease: shrinkEase
-						},
-						shrinkStart
-					);
-					exitEnd = Math.max(exitEnd, shrinkStart + shrinkDuration);
-				});
-				const fadeAt = exitEnd + 0.04;
-				const fadeVars = {
-					opacity: 0,
-					duration: overlayFade,
-					ease: 'power1.out'
+				exitEnd = Math.max(exitEnd, shrinkStart + shrinkDuration);
+			});
+			const fadeAt = exitEnd + 0.04;
+			const fadeVars = {
+				opacity: 0,
+				duration: overlayFade,
+				ease: 'power1.out'
+			};
+			if (!live) {
+				fadeVars.onComplete = () => {
+					if (seq !== runSeq) return;
+					resolveSiteIntro();
+					completeSiteIntro();
+					gsap.set(rootEl, { clearProps: 'opacity' });
 				};
-				if (!live) {
-					fadeVars.onComplete = () => {
-						if (seq !== runSeq) return;
-						resolveSiteIntro();
-						completeSiteIntro();
-						gsap.set(rootEl, { clearProps: 'opacity' });
-					};
-				}
-				timeline.to(rootEl, fadeVars, fadeAt);
 			}
+			timeline.to(rootEl, fadeVars, fadeAt);
 
 			if (live) {
 				const durationMs = Math.max(0, timeline.duration() * 1000);

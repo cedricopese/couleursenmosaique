@@ -164,22 +164,17 @@
 				{/each}
 			</select>
 		</div>
-		<div class="cem-people-field cem-booking-cell">
+		<div class="cem-booking-cell">
 			<label class="form-label" for="reservation-participants">Nombre de personnes *</label>
-			<div class="cem-people-slider">
-				<input
-					id="reservation-participants"
-					type="range"
-					min="1"
-					max="5"
-					step="1"
-					aria-label="Nombre de personnes (max 5)"
-					class:wpcf7-not-valid={errors.participants}
-					style={`--cem-range-fill:${((Number(participants) || 1) - 1) * 25}%`}
-					bind:value={participants}
-				/>
-				<span class="cem-people-value" aria-live="polite">{participants}</span>
-			</div>
+			<select
+				id="reservation-participants"
+				class:wpcf7-not-valid={errors.participants}
+				bind:value={participants}
+			>
+				{#each [1, 2, 3, 4, 5] as count (count)}
+					<option value={count}>{count} {count > 1 ? 'personnes' : 'personne'}</option>
+				{/each}
+			</select>
 		</div>
 	</div>
 	<div class="form-row two">

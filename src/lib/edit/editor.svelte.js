@@ -218,7 +218,10 @@ export const BOX_VAR_BASES = {
 	form_padding: '--cem-form-padding',
 	form_margin: '--cem-form-margin',
 	form_border_width: '--cem-form-border-width',
-	form_field_padding: '--cem-form-field-padding'
+	form_field_padding: '--cem-form-field-padding',
+	form_field_margin: '--cem-form-field-margin',
+	form_label_margin: '--cem-form-label-margin',
+	form_label_padding: '--cem-form-label-padding'
 };
 const BOX_SIDES = ['top', 'right', 'bottom', 'left'];
 
@@ -384,7 +387,10 @@ export const MOBILE_BOX_VAR_BASES = {
 	form_padding: '--cem-form-padding',
 	form_margin: '--cem-form-margin',
 	form_border_width: '--cem-form-border-width',
-	form_field_padding: '--cem-form-field-padding'
+	form_field_padding: '--cem-form-field-padding',
+	form_field_margin: '--cem-form-field-margin',
+	form_label_margin: '--cem-form-label-margin',
+	form_label_padding: '--cem-form-label-padding'
 };
 // Marges / paddings distincts pour chaque niveau de titre H1 à H6 (bureau + mobile).
 for (let level = 1; level <= 6; level += 1) {
@@ -894,7 +900,15 @@ export function buildThemeVars(theme = {}) {
 
 	// Paramètres de boîte (padding / margin / épaisseur de bordure) :
 	// si les 4 côtés sont à 0, aucune variable n'est posée (valeurs d'origine).
-	const EXPLICIT_ZERO_BOXES = new Set(['form_padding', 'form_margin', 'form_border_width', 'form_field_padding']);
+	const EXPLICIT_ZERO_BOXES = new Set([
+		'form_padding',
+		'form_margin',
+		'form_border_width',
+		'form_field_padding',
+		'form_field_margin',
+		'form_label_margin',
+		'form_label_padding'
+	]);
 	for (const [key, base] of Object.entries(BOX_VAR_BASES)) {
 		const values = boxValues(theme[key]);
 		const explicit = EXPLICIT_ZERO_BOXES.has(key) && Object.prototype.hasOwnProperty.call(theme, key);

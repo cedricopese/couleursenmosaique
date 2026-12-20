@@ -458,6 +458,15 @@ html.rolly-active .background-objects {
 	font-size: var(--cem-form-label-size, 12px);
 	font-weight: var(--cem-form-label-weight, 500);
 	letter-spacing: var(--cem-form-label-letter-spacing, normal);
+	margin-top: var(--cem-form-label-margin-top, 0px);
+	margin-right: var(--cem-form-label-margin-right, 0px);
+	margin-bottom: var(--cem-form-label-margin-bottom, 4px);
+	margin-left: var(--cem-form-label-margin-left, 0px);
+	padding-top: var(--cem-form-label-padding-top, 0px);
+	padding-right: var(--cem-form-label-padding-right, 0px);
+	padding-bottom: var(--cem-form-label-padding-bottom, 0px);
+	padding-left: var(--cem-form-label-padding-left, 0px);
+	box-sizing: border-box;
 }
 
 .cem-site input:focus,
@@ -579,9 +588,6 @@ html.rolly-active .background-objects {
 		grid-template-rows: subgrid;
 		grid-row: span 2;
 		min-width: 0;
-	}
-	.cem-site .reservation-form .form-row.cem-booking-row > .cem-people-field {
-		height: auto;
 	}
 	.cem-site .reservation-form .form-row.two {
 		grid-template-columns: 1fr 1fr;
@@ -978,6 +984,20 @@ html.cem-editing[data-cem-edit-outlines="always"] [data-cem-editable]:focus {
 }
 .cem-site .reservation-form p {
 	margin: 0;
+}
+
+/* Marges extérieures des champs : appliquées aux cellules de champ (et non aux
+   contrôles eux-mêmes) pour que leur largeur reste contenue dans leur colonne. */
+.cem-site .contact-form-group > p,
+.cem-site .contact-form-group > #contact-objet,
+.cem-site .contact-form-group > #contact-message,
+.cem-site .contact-booking-fields > .cem-booking-cell,
+.cem-site .reservation-form > p,
+.cem-site .reservation-form .form-row > * {
+	margin-top: var(--cem-form-field-margin-top, 0px);
+	margin-right: var(--cem-form-field-margin-right, 0px);
+	margin-bottom: var(--cem-form-field-margin-bottom, 0px);
+	margin-left: var(--cem-form-field-margin-left, 0px);
 }
 
 .cem-edit-controls {
@@ -1484,98 +1504,6 @@ html.cem-editing[data-cem-edit-outlines="always"] [data-cem-editable]:focus {
 	margin: var(--cem-form-margin-top, 0px) var(--cem-form-margin-right, 0px)
 		var(--cem-form-margin-bottom, 0px) var(--cem-form-margin-left, 0px);
 	box-sizing: border-box;
-}
-
-/* Slider de sélection du nombre de personnes */
-.cem-site .cem-people-field {
-	margin: 0;
-	display: flex;
-	flex-direction: column;
-	align-self: stretch;
-	height: 100%;
-}
-
-.cem-site .cem-people-field > .form-label {
-	margin-bottom: 4px;
-	flex: 0 0 auto;
-}
-
-.cem-site .cem-people-slider {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	flex: 1 1 auto;
-	min-height: 42px;
-}
-
-.cem-site .cem-people-slider input[type='range'] {
-	-webkit-appearance: none;
-	appearance: none;
-	flex: 1 1 auto;
-	min-width: 0;
-	width: 100%;
-	height: 18px;
-	margin: 0;
-	padding: 0 !important;
-	border: 0 !important;
-	border-radius: 0 !important;
-	background: transparent !important;
-	box-shadow: none !important;
-	cursor: pointer;
-}
-
-.cem-site .cem-people-slider input[type='range']::-webkit-slider-runnable-track {
-	height: 4px;
-	border-radius: 999px;
-	background: linear-gradient(
-		to right,
-		var(--cem-button-bg, #32373c) 0%,
-		var(--cem-button-bg, #32373c) var(--cem-range-fill, 0%),
-		var(--cem-input-border-color, #e5e7eb) var(--cem-range-fill, 0%),
-		var(--cem-input-border-color, #e5e7eb) 100%
-	);
-}
-
-.cem-site .cem-people-slider input[type='range']::-webkit-slider-thumb {
-	-webkit-appearance: none;
-	appearance: none;
-	width: 18px;
-	height: 18px;
-	margin-top: -7px;
-	border: 2px solid #ffffff;
-	border-radius: 50%;
-	background: var(--cem-button-bg, #32373c);
-	box-shadow: 0 0 0 1px var(--cem-button-bg, #32373c);
-}
-
-.cem-site .cem-people-slider input[type='range']::-moz-range-track {
-	height: 4px;
-	border-radius: 999px;
-	background: var(--cem-input-border-color, #e5e7eb);
-}
-
-.cem-site .cem-people-slider input[type='range']::-moz-range-progress {
-	height: 4px;
-	border-radius: 999px;
-	background: var(--cem-button-bg, #32373c);
-}
-
-.cem-site .cem-people-slider input[type='range']::-moz-range-thumb {
-	width: 16px;
-	height: 16px;
-	border: 2px solid #ffffff;
-	border-radius: 50%;
-	background: var(--cem-button-bg, #32373c);
-	box-shadow: 0 0 0 1px var(--cem-button-bg, #32373c);
-}
-
-.cem-site .cem-people-value {
-	flex: 0 0 auto;
-	min-width: 1.6em;
-	text-align: center;
-	font-weight: 600;
-	font-variant-numeric: tabular-nums;
-	color: var(--cem-input-text-color, #575757);
 }
 
 .background-objects {
@@ -5177,6 +5105,26 @@ html.cem-site-intro-active .cem-settings-root {
 	.cem-site .reservation-form .form-row {
 		gap: var(--cem-form-field-gap-mobile, var(--cem-form-field-gap, 15px));
 	}
+	.cem-site .contact-form-group > p,
+	.cem-site .contact-form-group > #contact-objet,
+	.cem-site .contact-form-group > #contact-message,
+	.cem-site .contact-booking-fields > .cem-booking-cell,
+	.cem-site .reservation-form > p,
+	.cem-site .reservation-form .form-row > * {
+		margin-top: var(--cem-form-field-margin-mobile-top, var(--cem-form-field-margin-top, 0px));
+		margin-right: var(
+			--cem-form-field-margin-mobile-right,
+			var(--cem-form-field-margin-right, 0px)
+		);
+		margin-bottom: var(
+			--cem-form-field-margin-mobile-bottom,
+			var(--cem-form-field-margin-bottom, 0px)
+		);
+		margin-left: var(
+			--cem-form-field-margin-mobile-left,
+			var(--cem-form-field-margin-left, 0px)
+		);
+	}
 	.cem-site .wpcf7-form input[type='text'],
 	.cem-site .wpcf7-form input[type='email'],
 	.cem-site .wpcf7-form input[type='tel'],
@@ -5280,15 +5228,35 @@ html.cem-site-intro-active .cem-settings-root {
 			--cem-form-label-letter-spacing-mobile,
 			var(--cem-form-label-letter-spacing, normal)
 		);
+		margin-top: var(--cem-form-label-margin-mobile-top, var(--cem-form-label-margin-top, 0px));
+		margin-right: var(
+			--cem-form-label-margin-mobile-right,
+			var(--cem-form-label-margin-right, 0px)
+		);
+		margin-bottom: var(
+			--cem-form-label-margin-mobile-bottom,
+			var(--cem-form-label-margin-bottom, 4px)
+		);
+		margin-left: var(
+			--cem-form-label-margin-mobile-left,
+			var(--cem-form-label-margin-left, 0px)
+		);
+		padding-top: var(--cem-form-label-padding-mobile-top, var(--cem-form-label-padding-top, 0px));
+		padding-right: var(
+			--cem-form-label-padding-mobile-right,
+			var(--cem-form-label-padding-right, 0px)
+		);
+		padding-bottom: var(
+			--cem-form-label-padding-mobile-bottom,
+			var(--cem-form-label-padding-bottom, 0px)
+		);
+		padding-left: var(
+			--cem-form-label-padding-mobile-left,
+			var(--cem-form-label-padding-left, 0px)
+		);
 	}
 	.cem-site .form-help {
 		color: var(--cem-form-help-color-mobile, var(--cem-form-help-color, #575757));
-	}
-	.cem-site .cem-people-value {
-		color: var(
-			--cem-input-text-color-mobile,
-			var(--cem-input-text-color, #575757)
-		);
 	}
 }
 

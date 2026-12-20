@@ -170,6 +170,9 @@
 		'form_margin',
 		'form_border_width',
 		'form_field_padding',
+		'form_field_margin',
+		'form_label_margin',
+		'form_label_padding',
 		...[1, 2, 3, 4, 5, 6].flatMap((level) => [`h${level}_margin`, `h${level}_padding`])
 	]);
 
@@ -741,6 +744,7 @@
 		form_field_border_width: 'Champs du formulaire',
 		form_field_radius: 'Champs du formulaire',
 		form_field_padding: 'Champs du formulaire',
+		form_field_margin: 'Champs du formulaire',
 		form_field_gap: 'Champs du formulaire',
 		form_text_size: 'Typographie — textes saisis',
 		form_text_weight: 'Typographie — textes saisis',
@@ -752,6 +756,8 @@
 		form_label_size: 'Labels',
 		form_label_weight: 'Labels',
 		form_label_letter_spacing: 'Labels',
+		form_label_margin: 'Labels',
+		form_label_padding: 'Labels',
 		form_focus_random: 'Focus des champs',
 		form_focus_color: 'Focus des champs',
 		font_display: 'Polices',
@@ -1355,6 +1361,7 @@
 		{ key: 'form_field_border_width', label: 'Épaisseur de bordure des champs', kind: 'number', min: 0, max: 12, step: 1, unit: 'px', default: 1 },
 		{ key: 'form_field_radius', label: 'Arrondi des champs', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', default: 8 },
 		{ key: 'form_field_padding', label: 'Marges intérieures des champs (padding)', kind: 'box', min: 0, max: 80, step: 1, unit: 'px', default: [8, 15, 8, 15] },
+		{ key: 'form_field_margin', label: 'Marges extérieures des champs (margin)', kind: 'box', min: -80, max: 80, step: 1, unit: 'px', default: [0, 0, 0, 0] },
 		{ key: 'form_field_gap', label: 'Espace entre les champs (gap)', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', default: 15 },
 		// Typographie des textes saisis
 		{ key: 'form_text_size', label: 'Taille du texte saisi', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', default: 0, help: '0 = taille des paragraphes' },
@@ -1369,6 +1376,8 @@
 		{ key: 'form_label_size', label: 'Taille des labels', kind: 'number', min: 8, max: 60, step: 1, unit: 'px', default: 12 },
 		{ key: 'form_label_weight', label: 'Graisse des labels', kind: 'number', min: 100, max: 900, step: 10, default: 500 },
 		{ key: 'form_label_letter_spacing', label: 'Interlettrage des labels', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		{ key: 'form_label_margin', label: 'Marges extérieures des labels (margin)', kind: 'box', min: -80, max: 80, step: 1, unit: 'px', default: [0, 0, 4, 0] },
+		{ key: 'form_label_padding', label: 'Marges intérieures des labels (padding)', kind: 'box', min: 0, max: 80, step: 1, unit: 'px', default: [0, 0, 0, 0] },
 		// Focus
 		{ key: 'form_focus_random', label: 'Couleur de focus aléatoire (harmonie du logo)', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']], default: false },
 		{ key: 'form_focus_color', label: 'Couleur de focus par défaut', kind: 'color', fallback: '#32373c' }
@@ -1503,13 +1512,6 @@
 		['power3.in', 'Accélération forte'],
 		['elastic.in(1, 0.4)', 'Élastique marqué']
 	];
-	const INTRO_FLIGHT_EASE_OPTIONS = [
-		['elastic.out(1, 0.62)', 'Élastique'],
-		['elastic.out(1, 0.45)', 'Très élastique'],
-		['elastic.out(1, 0.8)', 'Élastique doux'],
-		['back.out(1.8)', 'Rebond'],
-		['power3.out', 'Fluide']
-	];
 	const BLEND_MODE_OPTIONS = [
 		['normal', 'Normal'],
 		['multiply', 'Produit (multiply)'],
@@ -1622,12 +1624,7 @@
 		{ key: 'desktop_shrink_duration', label: 'Durée de réduction d’une lettre', kind: 'number', min: 80, max: 3000, step: 10, unit: 'ms', default: 600 },
 		{ key: 'desktop_shrink_stagger', label: 'Décalage entre lettres (réduction)', kind: 'number', min: 0, max: 200, step: 1, unit: 'ms', default: 12 },
 		{ key: 'desktop_shrink_ease', label: 'Courbe de réduction', kind: 'choice', options: INTRO_SHRINK_EASE_OPTIONS },
-		{ key: 'desktop_overlay_fade', label: 'Durée du fondu de sortie', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 160 },
-		{ key: 'mobile_flight_delay', label: 'Pause avant l’envol', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 100 },
-		{ key: 'mobile_flight_duration', label: 'Durée du vol d’une lettre', kind: 'number', min: 80, max: 3000, step: 10, unit: 'ms', default: 840 },
-		{ key: 'mobile_flight_stagger', label: 'Décalage entre lettres (vol)', kind: 'number', min: 0, max: 300, step: 1, unit: 'ms', default: 55 },
-		{ key: 'mobile_flight_ease', label: 'Courbe de l’envol', kind: 'choice', options: INTRO_FLIGHT_EASE_OPTIONS },
-		{ key: 'mobile_overlay_fade', label: 'Durée du fondu de sortie mobile', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 220 }
+		{ key: 'desktop_overlay_fade', label: 'Durée du fondu de sortie', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 160 }
 	];
 
 	const logoAnimationFields = [
@@ -2144,21 +2141,16 @@
 			base_color: 'Couleurs & mouvements',
 			rotation_amplitude: 'Couleurs & mouvements',
 			vertical_amplitude: 'Couleurs & mouvements',
-			desktop_hold_delay: 'Sortie bureau (cartoon)',
-			desktop_pop_scale: 'Sortie bureau (cartoon)',
-			desktop_pop_duration: 'Sortie bureau (cartoon)',
-			desktop_pop_stagger: 'Sortie bureau (cartoon)',
-			desktop_pop_ease: 'Sortie bureau (cartoon)',
-			desktop_shrink_delay: 'Sortie bureau (cartoon)',
-			desktop_shrink_duration: 'Sortie bureau (cartoon)',
-			desktop_shrink_stagger: 'Sortie bureau (cartoon)',
-			desktop_shrink_ease: 'Sortie bureau (cartoon)',
-			desktop_overlay_fade: 'Sortie bureau (cartoon)',
-			mobile_flight_delay: 'Envol mobile',
-			mobile_flight_duration: 'Envol mobile',
-			mobile_flight_stagger: 'Envol mobile',
-			mobile_flight_ease: 'Envol mobile',
-			mobile_overlay_fade: 'Envol mobile'
+			desktop_hold_delay: 'Sortie (cartoon)',
+			desktop_pop_scale: 'Sortie (cartoon)',
+			desktop_pop_duration: 'Sortie (cartoon)',
+			desktop_pop_stagger: 'Sortie (cartoon)',
+			desktop_pop_ease: 'Sortie (cartoon)',
+			desktop_shrink_delay: 'Sortie (cartoon)',
+			desktop_shrink_duration: 'Sortie (cartoon)',
+			desktop_shrink_stagger: 'Sortie (cartoon)',
+			desktop_shrink_ease: 'Sortie (cartoon)',
+			desktop_overlay_fade: 'Sortie (cartoon)'
 		},
 		title_animation: {
 			load_enabled: 'Chargement & survol',
@@ -3254,12 +3246,11 @@
 							Animation d'introduction affichée à la première visite du site (toutes les pages) et à
 							chaque arrivée directe sur l'accueil. Le cœur de l'animation reprend le rendu du logo :
 							apparition lettre par lettre, cycle de couleurs harmoniques et <strong>les deux
-							amplitudes</strong> (rotation et déplacement vertical aléatoires). Sur bureau, les lettres
-							effectuent ensuite un petit agrandissement puis se réduisent et disparaissent ; sur mobile,
-							elles s'envolent une par une vers leur position exacte dans le header. Le bouton
-							<strong>Mobile</strong> règle la valeur mobile d'un paramètre (sans surcharge, la valeur
-							bureau est utilisée) ; les groupes « Sortie bureau » et « Envol mobile » sont propres à
-							chaque format.
+							amplitudes</strong> (rotation et déplacement vertical aléatoires). Sur bureau comme sur
+							mobile, les lettres effectuent ensuite un petit agrandissement puis se réduisent et
+							disparaissent avant l'apparition de la page. Le bouton <strong>Mobile</strong> règle la
+							valeur mobile d'un paramètre d'apparition (sans surcharge, la valeur bureau est utilisée) ;
+							le groupe « Sortie (cartoon) » s'applique aux deux formats.
 						</p>
 						<div class="cem-intro-live">
 							<div class="cem-intro-live-actions">

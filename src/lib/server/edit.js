@@ -72,13 +72,6 @@ const HALO_FILTERS = ['none', 'ascii', 'dither'];
 const INTRO_APPEAR_EASES = ['back.out(2.2)', 'back.out(1.6)', 'power3.out', 'power2.out'];
 const INTRO_POP_EASES = ['back.out(2.6)', 'back.out(1.8)', 'power3.out', 'power2.out'];
 const INTRO_SHRINK_EASES = ['back.in(1.7)', 'back.in(2.4)', 'power2.in', 'power3.in', 'elastic.in(1, 0.4)'];
-const INTRO_FLIGHT_EASES = [
-	'elastic.out(1, 0.62)',
-	'elastic.out(1, 0.45)',
-	'elastic.out(1, 0.8)',
-	'back.out(1.8)',
-	'power3.out'
-];
 const ELEMENT_TYPES = ['menu', 'heading', 'paragraph', 'link'];
 
 const THEME_COLOR_KEYS = [
@@ -238,7 +231,10 @@ const THEME_BOX_KEYS = {
 	form_padding: 200,
 	form_margin: 200,
 	form_border_width: 20,
-	form_field_padding: 80
+	form_field_padding: 80,
+	form_field_margin: 120,
+	form_label_margin: 120,
+	form_label_padding: 120
 };
 for (let level = 1; level <= 6; level += 1) {
 	THEME_BOX_KEYS[`h${level}_margin`] = 300;
@@ -341,7 +337,10 @@ const MOBILE_BOX_BASES = [
 	'form_padding',
 	'form_margin',
 	'form_border_width',
-	'form_field_padding'
+	'form_field_padding',
+	'form_field_margin',
+	'form_label_margin',
+	'form_label_padding'
 ];
 for (let level = 1; level <= 6; level += 1) {
 	MOBILE_BOX_BASES.push(`h${level}_margin`, `h${level}_padding`);
@@ -639,14 +638,7 @@ function sanitizeTheme(input) {
 			desktop_shrink_ease: INTRO_SHRINK_EASES.includes(ia.desktop_shrink_ease)
 				? ia.desktop_shrink_ease
 				: 'back.in(1.7)',
-			desktop_overlay_fade: Math.round(n('desktop_overlay_fade', 0, 2000, 160)),
-			mobile_flight_delay: Math.round(n('mobile_flight_delay', 0, 2000, 100)),
-			mobile_flight_duration: Math.round(n('mobile_flight_duration', 80, 3000, 840)),
-			mobile_flight_stagger: Math.round(n('mobile_flight_stagger', 0, 300, 55)),
-			mobile_flight_ease: INTRO_FLIGHT_EASES.includes(ia.mobile_flight_ease)
-				? ia.mobile_flight_ease
-				: 'elastic.out(1, 0.62)',
-			mobile_overlay_fade: Math.round(n('mobile_overlay_fade', 0, 2000, 220))
+			desktop_overlay_fade: Math.round(n('desktop_overlay_fade', 0, 2000, 160))
 		};
 		// Surcharges mobiles : conservées uniquement si elles sont définies, afin
 		// que sans surcharge la valeur bureau reste utilisée (et suive ses edits).
