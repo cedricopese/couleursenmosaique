@@ -890,18 +890,21 @@ html.rolly-active .background-objects {
 	top: 2000px;
 	right: -150px;
 }
-/* Position X/Y réglable de chaque objet (décalage ajouté à sa place d'origine,
-   la parallaxe continue de s'appliquer verticalement sur le transform Y). */
-.background-objects #object-1 {
+/* Position X/Y réglable de chaque objet (décalage ajouté à sa place d'origine).
+   Le translate est porté par .object-shape et non par .objects : GSAP anime
+   .objects (parallaxe Y et animation d'entrée) et absorbe les transforms
+   indépendantes dans sa matrice, ce qui provoquait un saut de position à la
+   fin de l'animation d'entrée (la position CSS revenait ensuite). */
+.background-objects #object-1 .object-shape {
 	translate: var(--cem-object-1-x, 0px) var(--cem-object-1-y, 0px);
 }
-.background-objects #object-2 {
+.background-objects #object-2 .object-shape {
 	translate: var(--cem-object-2-x, 0px) var(--cem-object-2-y, 0px);
 }
-.background-objects #object-3 {
+.background-objects #object-3 .object-shape {
 	translate: var(--cem-object-3-x, 0px) var(--cem-object-3-y, 0px);
 }
-.background-objects #object-4 {
+.background-objects #object-4 .object-shape {
 	translate: var(--cem-object-4-x, 0px) var(--cem-object-4-y, 0px);
 }
 
@@ -4648,19 +4651,19 @@ html.cem-page-exiting .cem-site main {
 			var(--cem-objects-scale-mobile, var(--cem-objects-scale, 1))
 		);
 	}
-	.background-objects #object-1 {
+	.background-objects #object-1 .object-shape {
 		translate: var(--cem-object-1-x-mobile, var(--cem-object-1-x, 0px))
 			var(--cem-object-1-y-mobile, var(--cem-object-1-y, 0px));
 	}
-	.background-objects #object-2 {
+	.background-objects #object-2 .object-shape {
 		translate: var(--cem-object-2-x-mobile, var(--cem-object-2-x, 0px))
 			var(--cem-object-2-y-mobile, var(--cem-object-2-y, 0px));
 	}
-	.background-objects #object-3 {
+	.background-objects #object-3 .object-shape {
 		translate: var(--cem-object-3-x-mobile, var(--cem-object-3-x, 0px))
 			var(--cem-object-3-y-mobile, var(--cem-object-3-y, 0px));
 	}
-	.background-objects #object-4 {
+	.background-objects #object-4 .object-shape {
 		translate: var(--cem-object-4-x-mobile, var(--cem-object-4-x, 0px))
 			var(--cem-object-4-y-mobile, var(--cem-object-4-y, 0px));
 	}

@@ -63,24 +63,26 @@
 			introTweens = [];
 			gsap.killTweensOf(elements);
 			if (reduce || (editor.active && !force)) {
-				gsap.set(elements, { opacity: 1, scale: 1, clearProps: 'opacity,scale' });
+				gsap.set(elements, { opacity: 1, clearProps: 'opacity' });
 				return;
 			}
 			const activeSchedule = schedule || computePageEntrySchedule(currentTheme || {});
 			if (!activeSchedule) {
-				gsap.set(elements, { opacity: 1, scale: 1, clearProps: 'opacity,scale' });
+				gsap.set(elements, { opacity: 1, clearProps: 'opacity' });
 				return;
 			}
-			gsap.set(elements, { opacity: 0, scale: 0.82 });
+			// Les objets restent strictement à leur position finale (déjà définie
+			// selon le device par les variables CSS) : seule l'opacité est animée,
+			// sans mise à l'échelle ni déplacement.
+			gsap.set(elements, { opacity: 0 });
 			introTweens.push(
 				gsap.to(elements, {
 					opacity: 1,
-					scale: 1,
 					duration: Math.max(0.05, activeSchedule.dynamic.duration / 1000),
 					stagger: activeSchedule.backgroundStagger,
 					delay: activeSchedule.backgroundDelay,
 					ease: activeSchedule.dynamic.gsapEase,
-					clearProps: 'opacity,scale'
+					clearProps: 'opacity'
 				})
 			);
 		};
@@ -88,7 +90,7 @@
 		// Masque immédiatement les objets si l'animation d'entrée est active, afin
 		// d'éviter tout flash avant le retrait du masque anti-flash de la page.
 		if (!reduce && !editor.active && computePageEntrySchedule(currentTheme || {}) && elements.length) {
-			gsap.set(elements, { opacity: 0, scale: 0.82 });
+			gsap.set(elements, { opacity: 0 });
 		}
 
 		const onPageEnter = (event) => {
