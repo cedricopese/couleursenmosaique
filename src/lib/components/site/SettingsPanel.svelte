@@ -79,6 +79,7 @@
 		'paragraph_font_size',
 		'footer_font_size',
 		'button_radius',
+		'image_height',
 		'image_radius',
 		'main_gap',
 		'content_gap',
@@ -655,6 +656,7 @@
 		['buttons', 'Boutons'],
 		['form', 'Formulaire de contact'],
 		['radius', 'Arrondis'],
+		['images', 'Images'],
 		['objects', 'Objets'],
 		['rolly', 'Rolly'],
 		['edition', 'Édition']
@@ -816,6 +818,7 @@
 		input_bg: 'Champs du formulaire',
 		input_border_color: 'Champs du formulaire',
 		input_text_color: 'Champs du formulaire',
+		image_height: 'Hauteur des images',
 		objects_opacity: 'Opacité & échelle globale',
 		objects_scale: 'Opacité & échelle globale',
 		object_1_scale: 'Échelle de chaque objet',
@@ -1419,6 +1422,20 @@
 		// Focus
 		{ key: 'form_focus_random', label: 'Couleur de focus aléatoire (harmonie du logo)', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']], default: false },
 		{ key: 'form_focus_color', label: 'Couleur de focus par défaut', kind: 'color', fallback: '#32373c' }
+	];
+
+	const imageFields = [
+		{
+			key: 'image_height',
+			label: 'Hauteur des images',
+			kind: 'number',
+			min: 0,
+			max: 1200,
+			step: 5,
+			unit: 'px',
+			default: 0,
+			help: '0 = hauteur automatique (format de l’image : 16:9, 1:1 ou 3:4 selon le bloc)'
+		}
 	];
 
 	// Arrondis des boutons et des images, réglables séparément pour bureau et mobile.
@@ -3047,6 +3064,14 @@
 							propre au mobile (0 = valeur bureau).
 						</p>
 						{@render renderFields(radiusFields)}
+					{:else if themeSection === 'images'}
+						<p class="cem-settings-note">
+							Hauteur des images du contenu (images simples, duos et galeries), recadrées en
+							<code>object-fit: cover</code>. 0 = hauteur automatique selon le format d’origine de
+							chaque bloc. Le bouton <strong>Mobile</strong> permet de régler une hauteur propre au
+							mobile (sans surcharge, la valeur bureau est utilisée).
+						</p>
+						{@render renderFields(imageFields)}
 					{:else if themeSection === 'objects'}
 						<p class="cem-settings-note">
 							Les objets de fond sont visibles aussi sur mobile. Le bouton <strong>Mobile</strong> à côté

@@ -278,9 +278,12 @@ html.rolly-active .background-objects {
 	margin: 1em 0;
 }
 
+.cem-site {
+	--cem-image-height-current: var(--cem-image-height, auto);
+}
 .cem-site .wp-block-image img {
 	display: block;
-	height: auto;
+	height: var(--cem-image-height-current, auto);
 	width: 100%;
 	border-radius: clamp(10px, 2vw, 20px);
 	object-fit: cover;
@@ -308,7 +311,7 @@ html.rolly-active .background-objects {
 
 .cem-site .wp-block-gallery .wp-block-image img {
 	width: 100%;
-	height: auto;
+	height: var(--cem-image-height-current, auto);
 	aspect-ratio: 3 / 4;
 	object-fit: cover;
 }
@@ -4348,6 +4351,12 @@ html.cem-page-exiting .cem-site main {
 	}
 	.cem-site > footer p {
 		font-size: var(--cem-footer-font-size-mobile, var(--cem-footer-font-size, 10px));
+	}
+	.cem-site {
+		--cem-image-height-current: var(
+			--cem-image-height-mobile,
+			var(--cem-image-height, auto)
+		);
 	}
 	.cem-site .wp-block-image img,
 	.cem-site .cem-holo-overlay {
