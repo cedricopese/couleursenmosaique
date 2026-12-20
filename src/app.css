@@ -371,10 +371,25 @@ html.rolly-active .background-objects {
 		'prenom'
 		'email'
 		'telephone'
-		'objet'
 		'booking'
 		'message'
 		'envoyer';
+}
+
+/* Chaque champ est explicitement rattaché à sa zone de grille : sans cela,
+   l'auto-placement le répartit dans les colonnes implicites dès que la grille
+   de réservation comporte plusieurs colonnes. */
+.cem-site .contact-form-group > .cem-field-nom {
+	grid-area: nom;
+}
+.cem-site .contact-form-group > .cem-field-prenom {
+	grid-area: prenom;
+}
+.cem-site .contact-form-group > .cem-field-email {
+	grid-area: email;
+}
+.cem-site .contact-form-group > .cem-field-telephone {
+	grid-area: telephone;
 }
 
 .cem-site .contact-form-group p {
@@ -498,7 +513,12 @@ html.rolly-active .background-objects {
 }
 
 @media only screen and (min-width: 1024px) and (min-height: 768px) {
+	/* Bureau : 2 colonnes (nom | prénom, e-mail | téléphone), puis objet sur
+	   toute la largeur (ou, en réservation, une rangée de 3 colonnes
+	   objet | type de cours | nombre de personnes suivie de 2 colonnes
+	   date | créneau), message sur toute la largeur et bouton d'envoi. */
 	.cem-site .contact-form-group {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		grid-template-areas:
 			'nom prenom'
 			'email telephone'
@@ -507,22 +527,13 @@ html.rolly-active .background-objects {
 			'envoyer envoyer';
 	}
 	.cem-site .contact-form-group.has-booking {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		grid-template-areas:
 			'nom prenom'
 			'email telephone'
-			'objet objet'
 			'booking booking'
 			'message message'
 			'envoyer envoyer';
-	}
-	.cem-site .contact-form-group.has-booking {
-		grid-template-columns: repeat(6, minmax(0, 1fr));
-		grid-template-areas:
-			'nom nom nom prenom prenom prenom'
-			'email email email telephone telephone telephone'
-			'booking booking booking booking booking booking'
-			'message message message message message message'
-			'envoyer envoyer envoyer envoyer envoyer envoyer';
 	}
 	.cem-site .contact-booking-fields {
 		grid-template-columns: repeat(6, minmax(0, 1fr));

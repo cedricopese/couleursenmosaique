@@ -116,7 +116,7 @@
 
 <form class="wpcf7-form init" method="post" novalidate onsubmit={submit}>
 	<div class="contact-form-group" class:has-booking={isBooking}>
-		<p>
+		<p class="cem-field-nom">
 			<label>
 				<span class="wpcf7-form-control-wrap" data-name="your-name">
 					<input
@@ -130,7 +130,7 @@
 				</span>
 			</label>
 		</p>
-		<p>
+		<p class="cem-field-prenom">
 			<label>
 				<span class="wpcf7-form-control-wrap" data-name="your-firstname">
 					<input
@@ -144,7 +144,7 @@
 				</span>
 			</label>
 		</p>
-		<p>
+		<p class="cem-field-email">
 			<label>
 				<span class="wpcf7-form-control-wrap" data-name="your-email">
 					<input
@@ -158,7 +158,7 @@
 				</span>
 			</label>
 		</p>
-		<p>
+		<p class="cem-field-telephone">
 			<label>
 				<span class="wpcf7-form-control-wrap" data-name="your-phone">
 					<input
