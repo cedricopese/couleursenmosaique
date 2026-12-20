@@ -98,6 +98,10 @@
 		'rolly_ease',
 		'rolly_mouse_multiplier',
 		'rolly_touch_multiplier',
+		'form_field_gap',
+		'form_border_radius',
+		'form_field_border_width',
+		'form_field_radius',
 		'object_1_x',
 		'object_1_y',
 		'object_2_x',
@@ -144,13 +148,30 @@
 		'heading_padding',
 		'faq_item_margin',
 		'faq_item_padding',
+		'form_padding',
+		'form_margin',
+		'form_border_width',
+		'form_field_padding',
 		...[1, 2, 3, 4, 5, 6].flatMap((level) => [`h${level}_margin`, `h${level}_padding`])
+	]);
+
+	// Couleurs du formulaire disposant d'une surcharge mobile (`<clé>_mobile`).
+	const MOBILE_COLOR_KEYS = new Set([
+		'form_bg',
+		'form_border_color',
+		'form_label_color',
+		'form_placeholder_color',
+		'form_help_color',
+		'input_bg',
+		'input_border_color',
+		'input_text_color'
 	]);
 
 	function fieldSupportsMobile(field) {
 		if (!field || !field.key) return false;
 		if (field.kind === 'number') return MOBILE_NUMBER_KEYS.has(field.key);
 		if (field.kind === 'box') return MOBILE_BOX_KEYS.has(field.key);
+		if (field.kind === 'color') return MOBILE_COLOR_KEYS.has(field.key);
 		return false;
 	}
 
@@ -440,6 +461,8 @@
 			}
 		}
 		editor.site.theme = merged;
+		editor.themeBaseline = cloneResetValue(merged);
+		if (editor.siteBaseline) editor.siteBaseline.theme = cloneResetValue(merged);
 		touch(`Thème « ${name} » appliqué`);
 		try {
 			await ensureThemeFonts(editor.site.theme);
@@ -585,6 +608,7 @@
 		['typo', 'Typographie'],
 		['spacing', 'Espacements'],
 		['buttons', 'Boutons'],
+		['form', 'Formulaire de contact'],
 		['radius', 'Arrondis'],
 		['objects', 'Objets'],
 		['rolly', 'Rolly']
@@ -633,11 +657,16 @@
 		brand_info_gap: "Identité de l'atelier (sous le logo)",
 		brand_info_margin: "Identité de l'atelier (sous le logo)",
 		brand_info_padding: "Identité de l'atelier (sous le logo)",
-		mobile_bar_hide_duration: 'Barre mobile (logo + hamburger)',
-		mobile_bar_show_duration: 'Barre mobile (logo + hamburger)',
-		mobile_bar_hide_delay: 'Barre mobile (logo + hamburger)',
-		mobile_bar_show_delay: 'Barre mobile (logo + hamburger)',
-		mobile_bar_easing: 'Barre mobile (logo + hamburger)',
+		mobile_bar_height: 'Barre mobile (logo + hamburger)',
+		mobile_bar_hide_fade: 'Animation hide / reveal de la barre mobile',
+		mobile_bar_hide_slide: 'Animation hide / reveal de la barre mobile',
+		mobile_bar_show_fade: 'Animation hide / reveal de la barre mobile',
+		mobile_bar_show_slide: 'Animation hide / reveal de la barre mobile',
+		mobile_bar_hide_duration: 'Animation hide / reveal de la barre mobile',
+		mobile_bar_show_duration: 'Animation hide / reveal de la barre mobile',
+		mobile_bar_hide_delay: 'Animation hide / reveal de la barre mobile',
+		mobile_bar_show_delay: 'Animation hide / reveal de la barre mobile',
+		mobile_bar_easing: 'Animation hide / reveal de la barre mobile',
 		list_layout: 'Listes à puces',
 		list_columns: 'Listes à puces',
 		list_justify: 'Listes à puces',
@@ -665,9 +694,24 @@
 		menu_hover_color: "En-tête & menu",
 		menu_hover_bg: "En-tête & menu",
 		menu_item_bg: "En-tête & menu",
-		footer_bg: 'Pied de page & formulaires',
-		footer_color: 'Pied de page & formulaires',
-		form_bg: 'Pied de page & formulaires',
+		footer_bg: 'Pied de page',
+		footer_color: 'Pied de page',
+		form_bg: 'Conteneur du formulaire',
+		form_border_color: 'Conteneur du formulaire',
+		form_border_width: 'Conteneur du formulaire',
+		form_border_radius: 'Conteneur du formulaire',
+		form_margin: 'Conteneur du formulaire',
+		form_padding: 'Conteneur du formulaire',
+		input_bg: 'Champs du formulaire',
+		input_border_color: 'Champs du formulaire',
+		input_text_color: 'Champs du formulaire',
+		form_label_color: 'Champs du formulaire',
+		form_placeholder_color: 'Champs du formulaire',
+		form_help_color: 'Champs du formulaire',
+		form_field_border_width: 'Champs du formulaire',
+		form_field_radius: 'Champs du formulaire',
+		form_field_padding: 'Champs du formulaire',
+		form_field_gap: 'Champs du formulaire',
 		font_display: 'Polices',
 		font_body: 'Polices',
 		font_accent: 'Polices',
@@ -697,9 +741,9 @@
 		button_hover_border_color: 'Couleurs au survol',
 		button_transition: 'Transition',
 		button_transition_easing: 'Transition',
-		input_bg: 'Champs de formulaire',
-		input_border_color: 'Champs de formulaire',
-		input_text_color: 'Champs de formulaire',
+		input_bg: 'Champs du formulaire',
+		input_border_color: 'Champs du formulaire',
+		input_text_color: 'Champs du formulaire',
 		objects_opacity: 'Opacité & échelle',
 		objects_scale: 'Opacité & échelle',
 		object_1_x: 'Position des objets de fond (X / Y)',
@@ -970,8 +1014,54 @@
 		{ key: 'brand_info_margin', label: 'Marges extérieures (margin)', kind: 'box', min: -300, max: 300, step: 2, unit: 'px' },
 		{ key: 'brand_info_padding', label: 'Marges intérieures (padding)', kind: 'box', min: 0, max: 400, step: 2, unit: 'px' },
 		{
+			key: 'mobile_bar_height',
+			label: 'Barre mobile - hauteur de la barre',
+			kind: 'number',
+			min: 36,
+			max: 160,
+			step: 1,
+			unit: 'px',
+			default: 56
+		},
+		{
+			key: 'mobile_bar_hide_fade',
+			label: 'Masquage - fondu (fade)',
+			kind: 'choice',
+			options: [
+				[true, 'Oui'],
+				[false, 'Non']
+			]
+		},
+		{
+			key: 'mobile_bar_hide_slide',
+			label: 'Masquage - glissement (slide)',
+			kind: 'choice',
+			options: [
+				[true, 'Oui'],
+				[false, 'Non']
+			]
+		},
+		{
+			key: 'mobile_bar_show_fade',
+			label: 'Réapparition - fondu (fade)',
+			kind: 'choice',
+			options: [
+				[true, 'Oui'],
+				[false, 'Non']
+			]
+		},
+		{
+			key: 'mobile_bar_show_slide',
+			label: 'Réapparition - glissement (slide)',
+			kind: 'choice',
+			options: [
+				[true, 'Oui'],
+				[false, 'Non']
+			]
+		},
+		{
 			key: 'mobile_bar_hide_duration',
-			label: 'Barre mobile — durée de masquage (descente)',
+			label: 'Barre mobile - durée de masquage (descente)',
 			kind: 'number',
 			min: 0,
 			max: 3000,
@@ -1127,8 +1217,7 @@
 		{ key: 'menu_hover_bg', label: 'Fond des liens au survol', kind: 'color', allowAuto: true, fallback: 'transparent' },
 		{ key: 'menu_item_bg', label: 'Fond des liens du menu', kind: 'color', allowAuto: true, fallback: 'transparent' },
 		{ key: 'footer_bg', label: 'Fond du pied de page', kind: 'color', allowAuto: true, fallback: 'transparent' },
-		{ key: 'footer_color', label: 'Texte du pied de page', kind: 'color', allowAuto: true, fallback: 'text' },
-		{ key: 'form_bg', label: 'Fond des formulaires', kind: 'color', allowAuto: true, fallback: 'transparent' }
+		{ key: 'footer_color', label: 'Texte du pied de page', kind: 'color', allowAuto: true, fallback: 'text' }
 	];
 
 	const typoFields = [
@@ -1206,9 +1295,24 @@
 	];
 
 	const formFields = [
+		// Conteneur du formulaire
+		{ key: 'form_bg', label: 'Fond du formulaire', kind: 'color', allowAuto: true, fallback: 'transparent' },
+		{ key: 'form_border_color', label: 'Couleur de la bordure du formulaire', kind: 'color', fallback: '#eeeeee' },
+		{ key: 'form_border_width', label: 'Épaisseur de la bordure (bordure)', kind: 'box', min: 0, max: 20, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'form_border_radius', label: 'Arrondi du formulaire', kind: 'number', min: 0, max: 100, step: 1, unit: 'px', default: 0 },
+		{ key: 'form_margin', label: 'Marges extérieures (margin)', kind: 'box', min: -200, max: 200, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'form_padding', label: 'Marges intérieures (padding)', kind: 'box', min: 0, max: 200, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		// Champs, labels et textes
 		{ key: 'input_bg', label: 'Fond des champs', kind: 'color', fallback: '#ffffff' },
 		{ key: 'input_border_color', label: 'Bordure des champs', kind: 'color', fallback: '#eeeeee' },
-		{ key: 'input_text_color', label: 'Texte des champs', kind: 'color', fallback: '#777777' }
+		{ key: 'input_text_color', label: 'Texte saisi / des champs', kind: 'color', fallback: '#777777' },
+		{ key: 'form_label_color', label: 'Couleur des labels', kind: 'color', fallback: '#575757' },
+		{ key: 'form_placeholder_color', label: 'Couleur des placeholders', kind: 'color', fallback: '#9a9a9a' },
+		{ key: 'form_help_color', label: 'Couleur des textes d’aide', kind: 'color', fallback: '#575757' },
+		{ key: 'form_field_border_width', label: 'Épaisseur de bordure des champs', kind: 'number', min: 0, max: 12, step: 1, unit: 'px', default: 1 },
+		{ key: 'form_field_radius', label: 'Arrondi des champs', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', default: 8 },
+		{ key: 'form_field_padding', label: 'Marges intérieures des champs (padding)', kind: 'box', min: 0, max: 80, step: 1, unit: 'px', default: [8, 15, 8, 15] },
+		{ key: 'form_field_gap', label: 'Espace entre les champs (gap)', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', default: 15 }
 	];
 
 	// Arrondis des boutons et des images, réglables séparément pour bureau et mobile.
@@ -1511,7 +1615,13 @@
 		{ key: 'auto_mode', label: 'Mode de lancement automatique', kind: 'choice', options: [['regular', 'Régulier'], ['irregular', 'Irrégulier']], showIf: (t) => Boolean(t.auto_enabled) },
 		{ key: 'auto_interval', label: 'Intervalle régulier', kind: 'number', min: 1, max: 300, step: 1, unit: 's', showIf: (t) => Boolean(t.auto_enabled) && t.auto_mode !== 'irregular' },
 		{ key: 'auto_interval_min', label: 'Intervalle minimum (irrégulier)', kind: 'number', min: 1, max: 300, step: 1, unit: 's', showIf: (t) => Boolean(t.auto_enabled) && t.auto_mode === 'irregular' },
-		{ key: 'auto_interval_max', label: 'Intervalle maximum (irrégulier)', kind: 'number', min: 1, max: 300, step: 1, unit: 's', showIf: (t) => Boolean(t.auto_enabled) && t.auto_mode === 'irregular' }
+		{ key: 'auto_interval_max', label: 'Intervalle maximum (irrégulier)', kind: 'number', min: 1, max: 300, step: 1, unit: 's', showIf: (t) => Boolean(t.auto_enabled) && t.auto_mode === 'irregular' },
+		{ key: 'h1_load_enabled', label: 'Animer les titres H1 au chargement de chaque page', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'h1_hover_enabled', label: 'Animer les titres H1 au survol', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'active_color', label: 'Menu actif - couleur conservée', kind: 'color', fallback: '#96f021' },
+		{ key: 'active_x', label: 'Menu actif - déplacement horizontal', kind: 'number', min: -100, max: 100, step: 1, unit: 'px' },
+		{ key: 'active_y', label: 'Menu actif - déplacement vertical', kind: 'number', min: -60, max: 60, step: 1, unit: 'px' },
+		{ key: 'active_rotation', label: 'Menu actif - rotation', kind: 'number', min: -180, max: 180, step: 1, unit: '°' }
 	];
 
 	const haloFields = [
@@ -1718,6 +1828,112 @@
 		touch();
 	}
 
+	function cloneResetValue(value) {
+		if (value === undefined) return undefined;
+		try {
+			return JSON.parse(JSON.stringify(value));
+		} catch {
+			return value;
+		}
+	}
+
+	function resetThemeKey(key, field) {
+		if (!editor.site?.theme) return;
+		const theme = editor.site.theme;
+		const baseline = editor.themeBaseline;
+		if (baseline && Object.prototype.hasOwnProperty.call(baseline, key)) {
+			theme[key] = cloneResetValue(baseline[key]);
+		} else if (key.endsWith('_mobile')) {
+			delete theme[key];
+		} else if (field?.default !== undefined) {
+			theme[key] = cloneResetValue(field.default);
+		} else {
+			delete theme[key];
+		}
+		touch();
+	}
+
+	function resetSectionKey(section, key, field) {
+		if (!editor.site?.theme) return;
+		const theme = editor.site.theme;
+		if (!theme[section] || typeof theme[section] !== 'object') theme[section] = {};
+		const baseline = editor.themeBaseline;
+		const baselineSection =
+			baseline && typeof baseline[section] === 'object' && baseline[section] !== null
+				? baseline[section]
+				: null;
+		if (baselineSection && Object.prototype.hasOwnProperty.call(baselineSection, key)) {
+			theme[section][key] = cloneResetValue(baselineSection[key]);
+		} else {
+			delete theme[section][key];
+		}
+		if (Object.keys(theme[section]).length === 0) delete theme[section];
+		touch();
+	}
+
+	function resetGroupKey(group, key, fallback) {
+		if (!editor.site?.[group]) return;
+		const baseline = editor.siteBaseline?.[group];
+		if (baseline && Object.prototype.hasOwnProperty.call(baseline, key)) {
+			editor.site[group][key] = cloneResetValue(baseline[key]);
+		} else if (fallback !== undefined) {
+			editor.site[group][key] = cloneResetValue(fallback);
+		} else {
+			delete editor.site[group][key];
+		}
+		touch();
+	}
+
+	function resetElementStateKey(key) {
+		if (!editor.site?.theme) return;
+		const state = ensureElementState();
+		const base = editor.themeBaseline?.element_states?.[elementType]?.[stateName];
+		if (base && Object.prototype.hasOwnProperty.call(base, key)) {
+			state[key] = cloneResetValue(base[key]);
+		} else if (key === 'scale' || key === 'opacity') {
+			state[key] = 1;
+		} else if (key === 'color' || key === 'background') {
+			state[key] = '';
+		} else if (key === 'dynamic') {
+			state[key] = dynamics[0]?.id || 'fluid';
+		} else {
+			state[key] = 0;
+		}
+		touch();
+	}
+
+	function resetDynamicKey(dyn, key, fallback) {
+		const base = Array.isArray(editor.themeBaseline?.motion_dynamics)
+			? editor.themeBaseline.motion_dynamics.find((item) => item.id === dyn.id)
+			: null;
+		if (base && Object.prototype.hasOwnProperty.call(base, key)) {
+			dyn[key] = cloneResetValue(base[key]);
+		} else if (fallback !== undefined) {
+			dyn[key] = cloneResetValue(fallback);
+		} else {
+			delete dyn[key];
+		}
+		touch();
+	}
+
+	function resetPaletteColor(index, key, fallback) {
+		const colors = editor.site?.theme?.theme_colors;
+		if (!Array.isArray(colors)) return;
+		const item = colors[index];
+		if (!item) return;
+		const base = Array.isArray(editor.themeBaseline?.theme_colors)
+			? editor.themeBaseline.theme_colors.find(
+					(entry) => String(entry.id).toLowerCase() === String(item.id).toLowerCase()
+				)
+			: null;
+		if (base && Object.prototype.hasOwnProperty.call(base, key)) {
+			item[key] = cloneResetValue(base[key]);
+		} else if (fallback !== undefined) {
+			item[key] = cloneResetValue(fallback);
+		}
+		touch();
+	}
+
 	function ensureElementState() {
 		const theme = editor.site.theme;
 		if (!theme.element_states || typeof theme.element_states !== 'object') {
@@ -1877,7 +2093,13 @@
 			auto_mode: 'Lancement automatique',
 			auto_interval: 'Lancement automatique',
 			auto_interval_min: 'Lancement automatique',
-			auto_interval_max: 'Lancement automatique'
+			auto_interval_max: 'Lancement automatique',
+			h1_load_enabled: 'Titres H1 (comme le logo)',
+			h1_hover_enabled: 'Titres H1 (comme le logo)',
+			active_color: 'Menu de la page active',
+			active_x: 'Menu de la page active',
+			active_y: 'Menu de la page active',
+			active_rotation: 'Menu de la page active'
 		},
 		image_halo: {
 			enabled: 'Activation',
@@ -1989,6 +2211,10 @@
 	{@const mobileProps = supportsMobile
 		? { mobileToggle: true, mobileActive, onmobile: () => toggleMobileField(mobileId) }
 		: {}}
+	{@const resetKey = mobileActive ? mobileKey : field.key}
+	{@const onreset = nested
+		? () => resetSectionKey(nested.section, resetKey, field)
+		: () => resetThemeKey(resetKey, field)}
 	{#if field.kind === 'number'}
 		<ParamSlider
 			label={field.label}
@@ -1998,60 +2224,81 @@
 			step={field.step}
 			unit={field.unit || ''}
 			oninput={activeSet}
+			{onreset}
 			{...mobileProps}
 		/>
 	{:else if field.kind === 'box'}
 		<BoxSlider
 			label={field.label}
-			value={activeValue ?? [0, 0, 0, 0]}
+			value={activeValue ?? field.default ?? [0, 0, 0, 0]}
 			min={field.min}
 			max={field.max}
 			step={field.step}
 			unit={field.unit || 'px'}
 			oninput={activeSet}
+			{onreset}
 			{...mobileProps}
 		/>
 	{:else if field.kind === 'choice'}
 		{#if field.options?.length === 2}
 			<SwitchField
 				label={field.label}
-				value={currentValue ?? field.options[0][0]}
+				value={currentValue ?? field.default ?? field.options[0][0]}
 				options={field.options}
 				oninput={onSet}
+				{onreset}
 			/>
 		{:else}
 			<ChoiceSlider
 				label={field.label}
-				value={currentValue ?? field.options?.[0]?.[0] ?? ''}
+				value={currentValue ?? field.default ?? field.options?.[0]?.[0] ?? ''}
 				options={field.options || []}
 				oninput={onSet}
+				{onreset}
 			/>
 		{/if}
 	{:else if field.kind === 'color'}
 		<ColorField
 			label={field.label}
-			value={currentValue ?? ''}
+			value={activeValue ?? field.default ?? ''}
 			allowAuto={Boolean(field.allowAuto)}
 			fallback={resolveFallback(field)}
 			palette={palette}
-			oninput={onSet}
+			oninput={activeSet}
+			{onreset}
+			{...mobileProps}
 		/>
 	{:else if field.kind === 'font'}
-		<FontField role={field.key} label={field.label} />
+		<FontField role={field.key} label={field.label} {onreset} />
 	{:else if field.kind === 'dynamic'}
 		<ChoiceSlider
 			label={field.label}
-			value={currentValue ?? dynamics[0]?.id ?? 'fluid'}
+			value={currentValue ?? field.default ?? dynamics[0]?.id ?? 'fluid'}
 			options={dynamicOptions}
 			compact
 			oninput={onSet}
+			{onreset}
 		/>
 	{:else if field.kind === 'select'}
 		<label class="cem-param cem-select-param">
-			<span class="cem-param-label">{field.label}</span>
+			<span class="cem-param-head">
+				<span class="cem-param-label">{field.label}</span>
+				<button
+					type="button"
+					class="cem-param-reset"
+					title={`Réinitialiser ${field.label}`}
+					aria-label={`Réinitialiser ${field.label}`}
+					onclick={(event) => {
+						event.preventDefault();
+						onreset();
+					}}
+				>
+					<Icon name="rotate" size={14} stroke={1.8} />
+				</button>
+			</span>
 			<select
 				class="cem-input cem-select"
-				value={currentValue ?? field.options?.[0]?.[0] ?? ''}
+				value={currentValue ?? field.default ?? field.options?.[0]?.[0] ?? ''}
 				onchange={(event) => onSet(event.currentTarget.value)}
 			>
 				{#each field.options || [] as [value, label] (value)}
@@ -2574,6 +2821,7 @@
 												showSource={false}
 												fallback="#000000"
 												oninput={(value) => updatePaletteColor(index, 'value', value || '#000000')}
+												onreset={() => resetPaletteColor(index, 'value', '#000000')}
 											/>
 										</div>
 									</div>
@@ -2652,6 +2900,13 @@
 						{/if}
 						</div>
 						{@render renderFields(buttonTransitionFields)}
+					{:else if themeSection === 'form'}
+						<p class="cem-settings-note">
+							Apparence du formulaire de contact et du formulaire de réservation : conteneur, champs,
+							espacements, bordures et couleurs (textes saisis, labels, placeholders et textes d’aide). Le
+							bouton <strong>Mobile</strong> règle une valeur propre au mobile ; sans surcharge, la valeur
+							bureau est utilisée.
+						</p>
 						{@render renderFields(formFields)}
 					{:else if themeSection === 'radius'}
 						<p class="cem-settings-note">
@@ -2706,6 +2961,7 @@
 										[false, 'Non']
 									]}
 									oninput={(value) => setElementState('animation_enabled', value)}
+									onreset={() => resetElementStateKey('animation_enabled')}
 								/>
 								<ChoiceSlider
 									label="Dynamique de l'élément"
@@ -2713,6 +2969,7 @@
 									options={dynamicOptions}
 									compact
 									oninput={(value) => setElementState('dynamic', value)}
+									onreset={() => resetElementStateKey('dynamic')}
 								/>
 							</div>
 						{/if}
@@ -2730,6 +2987,7 @@
 										fallback={resolveStateFallback(field, elementType, stateName)}
 										palette={palette}
 										oninput={(value) => setElementState(field.key, value)}
+										onreset={() => resetElementStateKey(field.key)}
 									/>
 								{:else}
 									<ParamSlider
@@ -2743,6 +3001,7 @@
 										step={field.step}
 										unit={field.unit || ''}
 										oninput={(value) => setElementState(field.key, value)}
+										onreset={() => resetElementStateKey(field.key)}
 									/>
 								{/if}
 							{/each}
@@ -2807,6 +3066,7 @@
 													dyn.duration = value;
 													touch();
 												}}
+												onreset={() => resetDynamicKey(dyn, 'duration', 650)}
 											/>
 											<ParamSlider
 												label="Délai avant le lancement"
@@ -2819,6 +3079,7 @@
 													dyn.delay = value;
 													touch();
 												}}
+												onreset={() => resetDynamicKey(dyn, 'delay', 0)}
 											/>
 											<ParamSlider
 												label="Stagger (décalage entre éléments)"
@@ -2831,6 +3092,7 @@
 													dyn.stagger = value;
 													touch();
 												}}
+												onreset={() => resetDynamicKey(dyn, 'stagger', 110)}
 											/>
 											<ChoiceSlider
 												label="Easing / courbe"
@@ -2841,6 +3103,7 @@
 													dyn.easing = value;
 													touch();
 												}}
+												onreset={() => resetDynamicKey(dyn, 'easing', 'fluid')}
 											/>
 										</div>
 									{/if}
@@ -2905,7 +3168,9 @@
 							Sur mobile, le logo (et le petit logo de la barre supérieure) peut être animé en continu
 							grâce à l'option « Logo animé en continu sur mobile ». Si l'animation continue est désactivée,
 							le mobile utilise son propre lancement automatique avec ses intervalles dédiés (régulier ou
-							irrégulier), indépendants de ceux du desktop.
+							irrégulier), indépendants de ceux du desktop. Les mêmes réglages (couleurs harmoniques,
+							dynamique et les deux amplitudes) pilotent aussi l’animation des titres H1 au chargement et
+							au survol, ainsi que l’état conservé du menu de la page active.
 						</p>
 						{@render renderSectionFields('logo_animation', logoAnim, logoAnimationFields)}
 					{:else if animSection === 'halo'}
@@ -3017,6 +3282,7 @@
 							max={20}
 							step={1}
 							oninput={(value) => setField('reservation', 'max_participants', value)}
+							onreset={() => resetGroupKey('reservation', 'max_participants', 5)}
 						/>
 					</div>
 				{/if}

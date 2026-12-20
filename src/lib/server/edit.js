@@ -92,6 +92,18 @@ const THEME_COLOR_KEYS = [
 	'footer_bg',
 	'footer_color',
 	'form_bg',
+	'form_bg_mobile',
+	'form_border_color',
+	'form_border_color_mobile',
+	'form_label_color',
+	'form_label_color_mobile',
+	'form_placeholder_color',
+	'form_placeholder_color_mobile',
+	'form_help_color',
+	'form_help_color_mobile',
+	'input_bg_mobile',
+	'input_border_color_mobile',
+	'input_text_color_mobile',
 	'header_bg',
 	'header_text_color',
 	'logo_hover_color',
@@ -157,10 +169,15 @@ const THEME_NUMBER_KEYS = {
 	parallax_speed_3: [0, 0.95],
 	parallax_speed_4: [0, 0.95],
 	scrollbar_width_mobile: [0, 60],
+	mobile_bar_height: [36, 160],
 	mobile_bar_hide_duration: [0, 5000],
 	mobile_bar_show_duration: [0, 5000],
 	mobile_bar_hide_delay: [0, 2000],
 	mobile_bar_show_delay: [0, 2000],
+	form_field_gap: [0, 120],
+	form_border_radius: [0, 100],
+	form_field_border_width: [0, 12],
+	form_field_radius: [0, 120],
 	rolly_ease: [0.02, 0.6],
 	rolly_mouse_multiplier: [0.2, 4],
 	rolly_touch_multiplier: [0.2, 4],
@@ -207,7 +224,11 @@ const THEME_BOX_KEYS = {
 	heading_margin: 200,
 	heading_padding: 200,
 	faq_item_margin: 200,
-	faq_item_padding: 200
+	faq_item_padding: 200,
+	form_padding: 200,
+	form_margin: 200,
+	form_border_width: 20,
+	form_field_padding: 80
 };
 for (let level = 1; level <= 6; level += 1) {
 	THEME_BOX_KEYS[`h${level}_margin`] = 300;
@@ -257,7 +278,11 @@ const MOBILE_NUMBER_BASES = [
 	'parallax_speed_4',
 	'rolly_ease',
 	'rolly_mouse_multiplier',
-	'rolly_touch_multiplier'
+	'rolly_touch_multiplier',
+	'form_field_gap',
+	'form_border_radius',
+	'form_field_border_width',
+	'form_field_radius'
 ];
 // Paramètres typographiques propres à chaque niveau de titre H1 à H6 (bureau + mobile).
 for (let level = 1; level <= 6; level += 1) {
@@ -293,7 +318,11 @@ const MOBILE_BOX_BASES = [
 	'heading_margin',
 	'heading_padding',
 	'faq_item_margin',
-	'faq_item_padding'
+	'faq_item_padding',
+	'form_padding',
+	'form_margin',
+	'form_border_width',
+	'form_field_padding'
 ];
 for (let level = 1; level <= 6; level += 1) {
 	MOBILE_BOX_BASES.push(`h${level}_margin`, `h${level}_padding`);
@@ -355,6 +384,13 @@ const THEME_ENUM_KEYS = {
 		'cubic-bezier(0.33, 1, 0.68, 1)',
 		'cubic-bezier(0.22, 1, 0.36, 1)'
 	]
+};
+
+const THEME_BOOL_KEYS = {
+	mobile_bar_hide_fade: true,
+	mobile_bar_hide_slide: true,
+	mobile_bar_show_fade: true,
+	mobile_bar_show_slide: true
 };
 for (let level = 1; level <= 6; level += 1) {
 	THEME_ENUM_KEYS[`h${level}_transform`] = ['', 'none', 'uppercase', 'lowercase', 'capitalize'];
@@ -490,7 +526,14 @@ function sanitizeTheme(input) {
 			auto_mode: la.auto_mode === 'irregular' ? 'irregular' : 'regular',
 			auto_interval: cleanNumber(la.auto_interval, 1, 300, 6),
 			auto_interval_min: cleanNumber(la.auto_interval_min, 1, 300, 3),
-			auto_interval_max: cleanNumber(la.auto_interval_max, 1, 300, 10)
+			auto_interval_max: cleanNumber(la.auto_interval_max, 1, 300, 10),
+			h1_load_enabled: cleanBool(la.h1_load_enabled, true),
+			h1_hover_enabled: cleanBool(la.h1_hover_enabled, true),
+			active_color:
+				cleanColor(la.active_color, 'palette:logo-hover') || 'palette:logo-hover',
+			active_x: cleanNumber(la.active_x, -200, 200, 0),
+			active_y: cleanNumber(la.active_y, -200, 200, 0),
+			active_rotation: cleanNumber(la.active_rotation, -180, 180, 0)
 		};
 	}
 
@@ -636,6 +679,10 @@ function sanitizeTheme(input) {
 	}
 	for (const [key, allowed] of Object.entries(THEME_ENUM_KEYS)) {
 		if (allowed.includes(input[key])) theme[key] = input[key];
+	}
+	for (const [key, fallback] of Object.entries(THEME_BOOL_KEYS)) {
+		if (!(key in input)) continue;
+		theme[key] = cleanBool(input[key], fallback);
 	}
 	if ('radius' in input) {
 		const radius = cleanString(input.radius, 40).trim();

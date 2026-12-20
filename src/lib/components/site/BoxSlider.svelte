@@ -1,6 +1,7 @@
 <script>
-	import { untrack } from 'svelte';
+	import { untrack, tick } from 'svelte';
 	import { touch } from '$lib/edit/editor.svelte.js';
+	import Icon from '$lib/components/ui/Icon.svelte';
 
 	let {
 		label = '',
@@ -10,6 +11,7 @@
 		step = 1,
 		unit = 'px',
 		oninput = null,
+		onreset = null,
 		mobileToggle = false,
 		mobileActive = false,
 		onmobile = null
@@ -36,6 +38,9 @@
 	const initial = untrack(() => toBox(value));
 	const box = $derived(toBox(value));
 	let linked = $state(initial.every((item) => item === initial[0]));
+	let editingKey = $state(null);
+	let draft = $state('');
+	let editInput = $state(null);
 
 	const decimals = $derived.by(() => {
 		const s = String(step);
@@ -78,6 +83,43 @@
 		const num = Number(valueToFormat) || 0;
 		return max > min ? Math.max(0, Math.min(100, ((num - min) / (max - min)) * 100)) : 0;
 	}
+
+	function startEdit(key, currentValue) {
+		editingKey = key;
+		draft = String(Number(currentValue) || 0);
+		tick().then(() => {
+			editInput?.focus();
+			editInput?.select();
+		});
+	}
+
+	function commitEdit() {
+		if (editingKey === null) return;
+		const key = editingKey;
+		const parsed = Number(String(draft).replace(',', '.'));
+		editingKey = null;
+		if (!Number.isFinite(parsed)) return;
+		const clamped = Math.max(min, Math.min(max, parsed));
+		const stepNumber = Number(step) || 0;
+		const snapped = stepNumber > 0 ? Math.round(clamped / stepNumber) * stepNumber : clamped;
+		const next = decimals > 0 ? Number(snapped.toFixed(decimals)) : Math.round(snapped);
+		if (key === 'all') setLinkedValue(next);
+		else setSideValue(Number(key), next);
+	}
+
+	function cancelEdit() {
+		editingKey = null;
+	}
+
+	function handleEditKey(event) {
+		if (event.key === 'Enter') {
+			event.preventDefault();
+			commitEdit();
+		} else if (event.key === 'Escape') {
+			event.preventDefault();
+			cancelEdit();
+		}
+	}
 </script>
 
 <div class="cem-param cem-box-param" class:is-mobile-mode={mobileActive}>
@@ -90,10 +132,25 @@
 					class="cem-mobile-toggle"
 					class:is-active={mobileActive}
 					aria-pressed={mobileActive}
-					title={mobileActive ? 'Valeur mobile active — revenir au réglage desktop' : 'Régler ce paramètre pour mobile (0 partout = valeur desktop / automatique)'}
+					title={mobileActive ? 'Valeur mobile active - revenir au réglage desktop' : 'Régler ce paramètre pour mobile (0 partout = valeur desktop / automatique)'}
 					onclick={() => onmobile?.()}
 				>
 					Mobile
+				</button>
+			{/if}
+			{#if onreset && !linked}
+				<button
+					type="button"
+					class="cem-param-reset"
+					title={`Réinitialiser ${label}`}
+					aria-label={`Réinitialiser ${label}`}
+					onclick={(event) => {
+						event.preventDefault();
+						editingKey = null;
+						onreset();
+					}}
+				>
+					<Icon name="rotate" size={14} stroke={1.8} />
 				</button>
 			{/if}
 			<button
@@ -133,7 +190,50 @@
 				oninput={(event) => setLinkedValue(event.currentTarget.value)}
 				aria-label={label}
 			/>
-			<span class="cem-param-value">{format(box[0])}</span>
+			{#if onreset}
+				<button
+					type="button"
+					class="cem-param-reset cem-param-reset-row"
+					title={`Réinitialiser ${label}`}
+					aria-label={`Réinitialiser ${label}`}
+					onclick={(event) => {
+						event.preventDefault();
+						editingKey = null;
+						onreset();
+					}}
+				>
+					<Icon name="rotate" size={14} stroke={1.8} />
+				</button>
+			{/if}
+			{#if editingKey === 'all'}
+				<input
+					bind:this={editInput}
+					class="cem-param-value-input"
+					type="number"
+					{min}
+					{max}
+					{step}
+					value={draft}
+					aria-label={`${label} - saisie directe`}
+					oninput={(event) => (draft = event.currentTarget.value)}
+					onblur={commitEdit}
+					onkeydown={handleEditKey}
+				/>
+			{:else}
+				<span
+					class="cem-param-value"
+					role="button"
+					tabindex="0"
+					title="Double-cliquez pour saisir une valeur"
+					ondblclick={() => startEdit('all', box[0])}
+					onkeydown={(event) => {
+						if (event.key === 'Enter' || event.key === 'F2') {
+							event.preventDefault();
+							startEdit('all', box[0]);
+						}
+					}}>{format(box[0])}</span
+				>
+			{/if}
 		</div>
 	{:else}
 		<div class="cem-box-grid">
@@ -149,9 +249,37 @@
 						value={box[index]}
 						style={`--cem-range-fill:${pct(box[index])}%`}
 						oninput={(event) => setSideValue(index, event.currentTarget.value)}
-						aria-label={`${label} — ${side.label}`}
+						aria-label={`${label} - ${side.label}`}
 					/>
-					<span class="cem-param-value">{format(box[index])}</span>
+					{#if editingKey === index}
+						<input
+							bind:this={editInput}
+							class="cem-param-value-input cem-box-value-input"
+							type="number"
+							{min}
+							{max}
+							{step}
+							value={draft}
+							aria-label={`${label} - ${side.label} - saisie directe`}
+							oninput={(event) => (draft = event.currentTarget.value)}
+							onblur={commitEdit}
+							onkeydown={handleEditKey}
+						/>
+					{:else}
+						<span
+							class="cem-param-value"
+							role="button"
+							tabindex="0"
+							title="Double-cliquez pour saisir une valeur"
+							ondblclick={() => startEdit(index, box[index])}
+							onkeydown={(event) => {
+								if (event.key === 'Enter' || event.key === 'F2') {
+									event.preventDefault();
+									startEdit(index, box[index]);
+								}
+							}}>{format(box[index])}</span
+						>
+					{/if}
 				</label>
 			{/each}
 		</div>

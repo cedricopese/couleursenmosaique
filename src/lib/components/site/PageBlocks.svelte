@@ -6,8 +6,20 @@
 	import ContactForm from './ContactForm.svelte';
 	import ReservationForm from './ReservationForm.svelte';
 	import FaqAccordion from './FaqAccordion.svelte';
+	import Icon from '$lib/components/ui/Icon.svelte';
 
 	let { doc } = $props();
+
+	function ctaIconData(cta) {
+		const label = String(cta?.label || '').toLowerCase();
+		const href = String(cta?.href || '').toLowerCase();
+		if (href.includes('reservation') || label.includes('réserv')) return 'calendar-check';
+		if (href.includes('contact') || label.includes('contact') || label.includes('écrire')) {
+			return 'mail';
+		}
+		if (/^https?:\/\//i.test(href)) return 'arrow-up-right';
+		return 'arrow-right';
+	}
 
 	function mediaUrlFromItem(item) {
 		if (!item) return '';
@@ -339,13 +351,14 @@
 					<div class="wp-block-buttons is-layout-flex wp-block-buttons-is-layout-flex">
 						<div class="wp-block-button has-custom-font-size has-small-font-size">
 							<a
-								class="wp-block-button__link wp-element-button"
+								class="wp-block-button__link wp-element-button cem-btn-with-icon"
 								href={editor.active ? '#' : block.cta.href}
 								onclick={(event) => {
 									if (editor.active) event.preventDefault();
 								}}
 							>
 								<EditableText as="span" bind:value={block.cta.label} placeholder="Libellé" />
+								<Icon name={ctaIconData(block.cta)} size={18} stroke={1.7} />
 							</a>
 						</div>
 					</div>

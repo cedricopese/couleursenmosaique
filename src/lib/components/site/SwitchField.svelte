@@ -1,11 +1,13 @@
 <script>
 	import { touch } from '$lib/edit/editor.svelte.js';
+	import Icon from '$lib/components/ui/Icon.svelte';
 
 	let {
 		label = '',
 		value = false,
 		options = null,
-		oninput = null
+		oninput = null,
+		onreset = null
 	} = $props();
 
 	// Deux options : la première est l'état activé (switch à droite), la seconde
@@ -34,6 +36,20 @@
 <div class="cem-param cem-switch-param">
 	<span class="cem-param-label">{label}</span>
 	<span class="cem-switch-control">
+		{#if onreset}
+			<button
+				type="button"
+				class="cem-param-reset"
+				title={`Réinitialiser ${label}`}
+				aria-label={`Réinitialiser ${label}`}
+				onclick={(event) => {
+					event.preventDefault();
+					onreset();
+				}}
+			>
+				<Icon name="rotate" size={14} stroke={1.8} />
+			</button>
+		{/if}
 		<span class="cem-switch-value">{currentLabel}</span>
 		<button
 			type="button"

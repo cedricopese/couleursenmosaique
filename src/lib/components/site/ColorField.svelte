@@ -10,6 +10,7 @@
 	} from '$lib/edit/color.js';
 	import ChoiceSlider from './ChoiceSlider.svelte';
 	import SwitchField from './SwitchField.svelte';
+	import Icon from '$lib/components/ui/Icon.svelte';
 
 	let {
 		label = '',
@@ -19,7 +20,11 @@
 		help = '',
 		palette = [],
 		showSource = true,
-		oninput = null
+		oninput = null,
+		onreset = null,
+		mobileToggle = false,
+		mobileActive = false,
+		onmobile = null
 	} = $props();
 
 	let open = $state(false);
@@ -183,6 +188,18 @@
 	<div class="cem-param-head cem-color-head">
 		<span class="cem-param-label">{label}</span>
 		<div class="cem-color-tools">
+			{#if mobileToggle}
+				<button
+					type="button"
+					class="cem-mobile-toggle"
+					class:is-active={mobileActive}
+					aria-pressed={mobileActive}
+					title={mobileActive ? 'Valeur mobile active - revenir au réglage desktop' : 'Régler ce paramètre pour mobile'}
+					onclick={() => onmobile?.()}
+				>
+					Mobile
+				</button>
+			{/if}
 			{#if allowAuto}
 				<button
 					type="button"
@@ -191,6 +208,20 @@
 					onclick={() => apply('')}
 				>
 					Auto
+				</button>
+			{/if}
+			{#if onreset}
+				<button
+					type="button"
+					class="cem-param-reset"
+					title={`Réinitialiser ${label}`}
+					aria-label={`Réinitialiser ${label}`}
+					onclick={(event) => {
+						event.preventDefault();
+						onreset();
+					}}
+				>
+					<Icon name="rotate" size={14} stroke={1.8} />
 				</button>
 			{/if}
 			<button

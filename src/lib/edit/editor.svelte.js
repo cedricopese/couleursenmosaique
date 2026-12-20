@@ -14,7 +14,9 @@ export const editor = $state({
 	settingsOpen: false,
 	media: [],
 	mediaLoading: false,
-	status: ''
+	status: '',
+	themeBaseline: null,
+	siteBaseline: null
 });
 
 let mediaCallback = null;
@@ -124,6 +126,18 @@ const COLOR_VARS = {
 	input_border_color: '--cem-input-border-color',
 	input_text_color: '--cem-input-text-color',
 	form_bg: '--cem-form-bg',
+	form_bg_mobile: '--cem-form-bg-mobile',
+	form_border_color: '--cem-form-border-color',
+	form_border_color_mobile: '--cem-form-border-color-mobile',
+	form_label_color: '--cem-form-label-color',
+	form_label_color_mobile: '--cem-form-label-color-mobile',
+	form_placeholder_color: '--cem-form-placeholder-color',
+	form_placeholder_color_mobile: '--cem-form-placeholder-color-mobile',
+	form_help_color: '--cem-form-help-color',
+	form_help_color_mobile: '--cem-form-help-color-mobile',
+	input_bg_mobile: '--cem-input-bg-mobile',
+	input_border_color_mobile: '--cem-input-border-color-mobile',
+	input_text_color_mobile: '--cem-input-text-color-mobile',
 	scrollbar_color: '--cem-scrollbar-color'
 };
 
@@ -148,7 +162,16 @@ const AUTO_PX_VARS = {
 	image_radius: '--cem-image-radius',
 	button_radius: '--cem-button-radius',
 	scrollbar_width: '--cem-scrollbar-width',
-	scrollbar_hover_width: '--cem-scrollbar-hover-width'
+	scrollbar_hover_width: '--cem-scrollbar-hover-width',
+	mobile_bar_height: '--cem-mobile-bar-height'
+};
+
+// Paramètres numériques du formulaire de contact (0 est une valeur explicite).
+const FORM_NUMBER_VAR_BASES = {
+	form_field_gap: '--cem-form-field-gap',
+	form_border_radius: '--cem-form-border-radius',
+	form_field_border_width: '--cem-form-field-border-width',
+	form_field_radius: '--cem-form-field-radius'
 };
 
 // Paramètres de boîte [haut, droite, bas, gauche] -> variables CSS par côté.
@@ -166,7 +189,11 @@ export const BOX_VAR_BASES = {
 	heading_margin: '--cem-heading-margin',
 	heading_padding: '--cem-heading-padding',
 	faq_item_margin: '--cem-faq-item-margin',
-	faq_item_padding: '--cem-faq-item-padding'
+	faq_item_padding: '--cem-faq-item-padding',
+	form_padding: '--cem-form-padding',
+	form_margin: '--cem-form-margin',
+	form_border_width: '--cem-form-border-width',
+	form_field_padding: '--cem-form-field-padding'
 };
 const BOX_SIDES = ['top', 'right', 'bottom', 'left'];
 
@@ -213,6 +240,10 @@ export const MOBILE_NUMBER_VAR_BASES = {
 	rolly_ease: '--cem-rolly-ease',
 	rolly_mouse_multiplier: '--cem-rolly-mouse-multiplier',
 	rolly_touch_multiplier: '--cem-rolly-touch-multiplier',
+	form_field_gap: '--cem-form-field-gap',
+	form_border_radius: '--cem-form-border-radius',
+	form_field_border_width: '--cem-form-field-border-width',
+	form_field_radius: '--cem-form-field-radius',
 	h4_font_size: '--cem-h4-font-size',
 	h5_font_size: '--cem-h5-font-size',
 	h6_font_size: '--cem-h6-font-size',
@@ -311,7 +342,11 @@ export const MOBILE_BOX_VAR_BASES = {
 	heading_margin: '--cem-heading-margin',
 	heading_padding: '--cem-heading-padding',
 	faq_item_margin: '--cem-faq-item-margin',
-	faq_item_padding: '--cem-faq-item-padding'
+	faq_item_padding: '--cem-faq-item-padding',
+	form_padding: '--cem-form-padding',
+	form_margin: '--cem-form-margin',
+	form_border_width: '--cem-form-border-width',
+	form_field_padding: '--cem-form-field-padding'
 };
 // Marges / paddings distincts pour chaque niveau de titre H1 à H6 (bureau + mobile).
 for (let level = 1; level <= 6; level += 1) {
@@ -359,6 +394,7 @@ export const HARMONY_MODES = [
 const ALL_THEME_VARS = [
 	...Object.values(COLOR_VARS),
 	...Object.values(AUTO_PX_VARS),
+	...Object.values(FORM_NUMBER_VAR_BASES),
 	'--cem-radius',
 	'--cem-site-max-width',
 	'--cem-header-col-width',
@@ -407,6 +443,14 @@ const ALL_THEME_VARS = [
 	'--cem-mobile-bar-hide-delay',
 	'--cem-mobile-bar-show-delay',
 	'--cem-mobile-bar-easing',
+	'--cem-mobile-bar-hide-slide-duration',
+	'--cem-mobile-bar-hide-fade-duration',
+	'--cem-mobile-bar-show-slide-duration',
+	'--cem-mobile-bar-show-fade-duration',
+	'--cem-mobile-bar-hide-transform',
+	'--cem-mobile-bar-hide-opacity',
+	'--cem-mobile-bar-show-transform',
+	'--cem-mobile-bar-show-opacity',
 	'--cem-button-transition',
 	'--cem-button-transition-easing',
 	'--cem-header-justify',
@@ -811,11 +855,20 @@ export function buildThemeVars(theme = {}) {
 
 	// Paramètres de boîte (padding / margin / épaisseur de bordure) :
 	// si les 4 côtés sont à 0, aucune variable n'est posée (valeurs d'origine).
+	const EXPLICIT_ZERO_BOXES = new Set(['form_padding', 'form_margin', 'form_border_width', 'form_field_padding']);
 	for (const [key, base] of Object.entries(BOX_VAR_BASES)) {
 		const values = boxValues(theme[key]);
-		if (values.some((item) => item !== 0)) {
+		const explicit = EXPLICIT_ZERO_BOXES.has(key) && Object.prototype.hasOwnProperty.call(theme, key);
+		if (values.some((item) => item !== 0) || explicit) {
 			BOX_SIDES.forEach((side, index) => set(`${base}-${side}`, `${values[index]}px`));
 		}
+	}
+	for (const [key, base] of Object.entries(FORM_NUMBER_VAR_BASES)) {
+		if (!Object.prototype.hasOwnProperty.call(theme, key)) continue;
+		const raw = theme[key];
+		if (raw === null || raw === undefined || raw === '') continue;
+		const value = Number(raw);
+		if (Number.isFinite(value) && value >= 0) set(base, `${value}px`);
 	}
 	// Surcharges mobile des paramètres numériques (0 ou absent = valeur desktop).
 	for (const [key, base] of Object.entries(MOBILE_NUMBER_VAR_BASES)) {
@@ -868,10 +921,37 @@ export function buildThemeVars(theme = {}) {
 		const num = Number(value);
 		return Number.isFinite(num) && num >= 0 ? num : fallback;
 	};
-	set('--cem-mobile-bar-hide-duration', `${msOr(theme.mobile_bar_hide_duration, 700)}ms`);
-	set('--cem-mobile-bar-show-duration', `${msOr(theme.mobile_bar_show_duration, 600)}ms`);
+	const mobileBarHideDuration = msOr(theme.mobile_bar_hide_duration, 700);
+	const mobileBarShowDuration = msOr(theme.mobile_bar_show_duration, 600);
+	set('--cem-mobile-bar-hide-duration', `${mobileBarHideDuration}ms`);
+	set('--cem-mobile-bar-show-duration', `${mobileBarShowDuration}ms`);
 	set('--cem-mobile-bar-hide-delay', `${msOr(theme.mobile_bar_hide_delay, 0)}ms`);
 	set('--cem-mobile-bar-show-delay', `${msOr(theme.mobile_bar_show_delay, 0)}ms`);
+	// Activation indépendante du fondu et du glissement au masquage / à la réapparition.
+	const barHideFade = theme.mobile_bar_hide_fade !== false;
+	const barHideSlide = theme.mobile_bar_hide_slide !== false;
+	const barShowFade = theme.mobile_bar_show_fade !== false;
+	const barShowSlide = theme.mobile_bar_show_slide !== false;
+	set(
+		'--cem-mobile-bar-hide-slide-duration',
+		`${barHideSlide ? mobileBarHideDuration : 0}ms`
+	);
+	set(
+		'--cem-mobile-bar-hide-fade-duration',
+		`${barHideFade ? mobileBarHideDuration : 0}ms`
+	);
+	set(
+		'--cem-mobile-bar-show-slide-duration',
+		`${barShowSlide ? mobileBarShowDuration : 0}ms`
+	);
+	set(
+		'--cem-mobile-bar-show-fade-duration',
+		`${barShowFade ? mobileBarShowDuration : 0}ms`
+	);
+	set('--cem-mobile-bar-hide-transform', barHideSlide ? '-100%' : '0%');
+	set('--cem-mobile-bar-hide-opacity', barHideFade || !barHideSlide ? '0' : '1');
+	set('--cem-mobile-bar-show-transform', barShowSlide ? '-100%' : '0%');
+	set('--cem-mobile-bar-show-opacity', barShowFade || !barShowSlide ? '0' : '1');
 	const MOBILE_BAR_EASINGS = new Set([
 		'ease',
 		'ease-in-out',
@@ -980,6 +1060,8 @@ export async function startEditing(slug, publishedSite) {
 			doc: structuredClone(doc)
 		};
 		editor.site = mergeSite(publishedSite, state.site);
+		editor.siteBaseline = cloneSiteData(editor.site);
+		editor.themeBaseline = cloneSiteData(editor.site.theme || {});
 		editor.dirty = false;
 		editor.saving = false;
 		editor.lastSavedAt = 0;
@@ -1014,6 +1096,8 @@ export function stopEditing() {
 	editor.saving = false;
 	editor.page = null;
 	editor.site = null;
+	editor.themeBaseline = null;
+	editor.siteBaseline = null;
 	if (typeof document !== 'undefined') {
 		const styleEl = document.getElementById('cem-theme-vars');
 		if (styleEl) {

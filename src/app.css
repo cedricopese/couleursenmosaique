@@ -347,7 +347,7 @@ html.rolly-active .background-objects {
 /* Formulaire de contact / réservation */
 .cem-site .contact-form-group {
 	display: grid;
-	grid-gap: 15px;
+	grid-gap: var(--cem-form-field-gap, 15px);
 	grid-template-areas:
 		'nom'
 		'prenom'
@@ -360,7 +360,7 @@ html.rolly-active .background-objects {
 
 .cem-site .contact-booking-fields {
 	display: grid;
-	grid-gap: 15px;
+	grid-gap: var(--cem-form-field-gap, 15px);
 	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 	grid-area: booking;
 }
@@ -392,15 +392,29 @@ html.rolly-active .background-objects {
 .cem-site input[type='number'],
 .cem-site textarea,
 .cem-site select {
-	color: #777;
-	background: #fff;
-	border: 1px solid #eee;
-	border-radius: clamp(5px, 1.3vh, 12px);
-	padding: 8px 15px;
+	color: var(--cem-input-text-color, #777);
+	background: var(--cem-input-bg, #fff);
+	border-style: solid;
+	border-width: var(--cem-form-field-border-width, 1px);
+	border-color: var(--cem-input-border-color, #eee);
+	border-radius: var(--cem-form-field-radius, clamp(5px, 1.3vh, 12px));
+	padding: var(--cem-form-field-padding-top, 8px) var(--cem-form-field-padding-right, 15px)
+		var(--cem-form-field-padding-bottom, 8px) var(--cem-form-field-padding-left, 15px);
 	width: 100%;
 	font-family: inherit;
 	font-size: inherit;
 	line-height: 1.5;
+}
+
+.cem-site .wpcf7-form input::placeholder,
+.cem-site .wpcf7-form textarea::placeholder {
+	color: var(--cem-form-placeholder-color, #9a9a9a);
+	opacity: 1;
+}
+
+.cem-site .wpcf7-form .form-label,
+.cem-site .wpcf7-form .cem-form-label {
+	color: var(--cem-form-label-color, #575757);
 }
 
 .cem-site input:focus,
@@ -437,19 +451,19 @@ html.rolly-active .background-objects {
 .cem-site .reservation-form {
 	display: flex;
 	flex-direction: column;
-	gap: 15px;
+	gap: var(--cem-form-field-gap, 15px);
 }
 
 .cem-site .reservation-form .form-row {
 	display: grid;
 	grid-template-columns: 1fr;
-	gap: 15px;
+	gap: var(--cem-form-field-gap, 15px);
 }
 
 .cem-site .form-help {
 	font-size: 12px;
 	line-height: 1.5;
-	color: #575757;
+	color: var(--cem-form-help-color, #575757);
 	margin-top: 4px;
 }
 
@@ -1351,21 +1365,104 @@ html.rolly-active .background-objects {
 	border-radius: var(--cem-image-radius, clamp(10px, 2vw, 20px));
 }
 
-.cem-site input[type='text'],
-.cem-site input[type='email'],
-.cem-site input[type='tel'],
-.cem-site input[type='date'],
-.cem-site input[type='number'],
-.cem-site textarea,
-.cem-site select {
-	background: var(--cem-input-bg, #fff);
-	border-color: var(--cem-input-border-color, #eee);
-	color: var(--cem-input-text-color, #777);
+.cem-site .wpcf7 {
+	background: transparent;
 }
 
-.cem-site .wpcf7,
-.cem-site .reservation-form {
+.cem-site .wpcf7-form {
 	background: var(--cem-form-bg, transparent);
+	border-style: solid;
+	border-color: var(--cem-form-border-color, var(--cem-input-border-color, #eeeeee));
+	border-width: var(--cem-form-border-width-top, 0px) var(--cem-form-border-width-right, 0px)
+		var(--cem-form-border-width-bottom, 0px) var(--cem-form-border-width-left, 0px);
+	border-radius: var(--cem-form-border-radius, 0px);
+	padding: var(--cem-form-padding-top, 0px) var(--cem-form-padding-right, 0px)
+		var(--cem-form-padding-bottom, 0px) var(--cem-form-padding-left, 0px);
+	margin: var(--cem-form-margin-top, 0px) var(--cem-form-margin-right, 0px)
+		var(--cem-form-margin-bottom, 0px) var(--cem-form-margin-left, 0px);
+	box-sizing: border-box;
+}
+
+/* Slider de sélection du nombre de personnes */
+.cem-site .cem-people-field {
+	margin: 0;
+}
+
+.cem-site .cem-people-slider {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 42px;
+}
+
+.cem-site .cem-people-slider input[type='range'] {
+	-webkit-appearance: none;
+	appearance: none;
+	flex: 1 1 auto;
+	min-width: 0;
+	width: 100%;
+	height: 18px;
+	margin: 0;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	cursor: pointer;
+}
+
+.cem-site .cem-people-slider input[type='range']::-webkit-slider-runnable-track {
+	height: 4px;
+	border-radius: 999px;
+	background: linear-gradient(
+		to right,
+		var(--cem-button-bg, #32373c) 0%,
+		var(--cem-button-bg, #32373c) var(--cem-range-fill, 0%),
+		var(--cem-input-border-color, #e5e7eb) var(--cem-range-fill, 0%),
+		var(--cem-input-border-color, #e5e7eb) 100%
+	);
+}
+
+.cem-site .cem-people-slider input[type='range']::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 18px;
+	height: 18px;
+	margin-top: -7px;
+	border: 2px solid #ffffff;
+	border-radius: 50%;
+	background: var(--cem-button-bg, #32373c);
+	box-shadow: 0 0 0 1px var(--cem-button-bg, #32373c);
+}
+
+.cem-site .cem-people-slider input[type='range']::-moz-range-track {
+	height: 4px;
+	border-radius: 999px;
+	background: var(--cem-input-border-color, #e5e7eb);
+}
+
+.cem-site .cem-people-slider input[type='range']::-moz-range-progress {
+	height: 4px;
+	border-radius: 999px;
+	background: var(--cem-button-bg, #32373c);
+}
+
+.cem-site .cem-people-slider input[type='range']::-moz-range-thumb {
+	width: 16px;
+	height: 16px;
+	border: 2px solid #ffffff;
+	border-radius: 50%;
+	background: var(--cem-button-bg, #32373c);
+	box-shadow: 0 0 0 1px var(--cem-button-bg, #32373c);
+}
+
+.cem-site .cem-people-value {
+	flex: 0 0 auto;
+	min-width: 1.6em;
+	text-align: center;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--cem-input-text-color, #575757);
 }
 
 .background-objects {
@@ -3954,7 +4051,7 @@ html.cem-page-exiting .cem-site main {
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		height: 56px;
+		height: var(--cem-mobile-bar-height, 56px);
 		padding: 0 10px 0 22px;
 		box-sizing: border-box;
 		background: var(--cem-bg, #ffffff);
@@ -4033,7 +4130,7 @@ html.cem-page-exiting .cem-site main {
 	   Sur les autres pages, le header complet est masqué et remplacé par la
 	   barre compacte ; le hamburger l'affiche en superposition plein écran. */
 	.cem-site.cem-mobile-content > main {
-		padding-top: 76px;
+		padding-top: calc(var(--cem-mobile-bar-height, 56px) + 20px);
 	}
 	.cem-site.cem-mobile-content > header {
 		display: none;
@@ -4386,10 +4483,18 @@ html.cem-page-exiting .cem-site main {
 @media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
 	.cem-mobile-bar {
 		transition:
-			transform var(--cem-mobile-bar-show-duration, 600ms)
+			transform
+				var(
+					--cem-mobile-bar-show-slide-duration,
+					var(--cem-mobile-bar-show-duration, 600ms)
+				)
 				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
 				var(--cem-mobile-bar-show-delay, 0ms),
-			opacity var(--cem-mobile-bar-show-duration, 600ms)
+			opacity
+				var(
+					--cem-mobile-bar-show-fade-duration,
+					var(--cem-mobile-bar-show-duration, 600ms)
+				)
 				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
 				var(--cem-mobile-bar-show-delay, 0ms),
 			background-color var(--cem-mobile-bar-show-duration, 600ms)
@@ -4401,10 +4506,12 @@ html.cem-page-exiting .cem-site main {
 	}
 	.cem-mobile-bar.is-bar-hidden {
 		transition:
-			transform var(--cem-mobile-bar-hide-duration, 700ms)
+			transform
+				var(--cem-mobile-bar-hide-slide-duration, var(--cem-mobile-bar-hide-duration, 700ms))
 				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
 				var(--cem-mobile-bar-hide-delay, 0ms),
-			opacity var(--cem-mobile-bar-hide-duration, 700ms)
+			opacity
+				var(--cem-mobile-bar-hide-fade-duration, var(--cem-mobile-bar-hide-duration, 700ms))
 				var(--cem-mobile-bar-easing, cubic-bezier(0.16, 1, 0.3, 1))
 				var(--cem-mobile-bar-hide-delay, 0ms),
 			background-color var(--cem-mobile-bar-hide-duration, 700ms)
@@ -4852,5 +4959,237 @@ html.cem-site-intro-active .cem-settings-root {
 		opacity: 0;
 		transform: scale(0.55);
 		pointer-events: none;
+	}
+}
+
+/* -------------------------------------------------------------------------- */
+/* Titres H1 animés (paramètres du logo) et menu de la page active            */
+/* -------------------------------------------------------------------------- */
+.cem-site main h1 {
+	cursor: default;
+}
+.cem-site main h1 .cem-h1-word {
+	display: inline-block;
+	white-space: nowrap;
+}
+.cem-site main h1 .cem-h1-letter {
+	display: inline-block;
+	transform-origin: 50% 50%;
+	will-change: transform, color;
+}
+.cem-site .site-menu a.is-active-page,
+.cem-site .site-menu a.is-active-page:hover,
+.cem-site .site-menu a.is-active-page:focus {
+	color: var(
+		--cem-menu-active-color,
+		var(--cem-menu-hover-color, var(--cem-link-color, var(--cem-text)))
+	);
+	transform: translate(var(--cem-menu-active-x, 0px), var(--cem-menu-active-y, 0px))
+		rotate(var(--cem-menu-active-rotate, 0deg));
+	transition:
+		color var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease),
+		background-color var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease),
+		letter-spacing var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease),
+		transform var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease);
+}
+
+/* Aucun encadré pointillé autour des liens/boutons cliqués à la souris. */
+.cem-site a:focus:not(:focus-visible),
+.cem-site button:focus:not(:focus-visible),
+.cem-site .site-menu a:focus {
+	outline: none !important;
+}
+
+/* Boutons avec icônes (jeu au trait cohérent, style Iconoir). */
+.cem-site .cem-btn-with-icon,
+.cem-site .wp-block-button__link.cem-btn-with-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+}
+.cem-site .cem-btn-with-icon svg {
+	flex: 0 0 auto;
+	display: block;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Formulaire de contact : apparence (bureau + mobile)                        */
+/* -------------------------------------------------------------------------- */
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	.cem-site .wpcf7-form {
+		background: var(--cem-form-bg-mobile, var(--cem-form-bg, transparent));
+		border-color: var(
+			--cem-form-border-color-mobile,
+			var(--cem-form-border-color, var(--cem-input-border-color, #eeeeee))
+		);
+		border-width: var(--cem-form-border-width-mobile-top, var(--cem-form-border-width-top, 0px))
+			var(--cem-form-border-width-mobile-right, var(--cem-form-border-width-right, 0px))
+			var(--cem-form-border-width-mobile-bottom, var(--cem-form-border-width-bottom, 0px))
+			var(--cem-form-border-width-mobile-left, var(--cem-form-border-width-left, 0px));
+		border-radius: var(
+			--cem-form-border-radius-mobile,
+			var(--cem-form-border-radius, 0px)
+		);
+		padding: var(--cem-form-padding-mobile-top, var(--cem-form-padding-top, 0px))
+			var(--cem-form-padding-mobile-right, var(--cem-form-padding-right, 0px))
+			var(--cem-form-padding-mobile-bottom, var(--cem-form-padding-bottom, 0px))
+			var(--cem-form-padding-mobile-left, var(--cem-form-padding-left, 0px));
+		margin: var(--cem-form-margin-mobile-top, var(--cem-form-margin-top, 0px))
+			var(--cem-form-margin-mobile-right, var(--cem-form-margin-right, 0px))
+			var(--cem-form-margin-mobile-bottom, var(--cem-form-margin-bottom, 0px))
+			var(--cem-form-margin-mobile-left, var(--cem-form-margin-left, 0px));
+	}
+	.cem-site .contact-form-group,
+	.cem-site .contact-booking-fields,
+	.cem-site .reservation-form,
+	.cem-site .reservation-form .form-row {
+		gap: var(--cem-form-field-gap-mobile, var(--cem-form-field-gap, 15px));
+	}
+	.cem-site .wpcf7-form input[type='text'],
+	.cem-site .wpcf7-form input[type='email'],
+	.cem-site .wpcf7-form input[type='tel'],
+	.cem-site .wpcf7-form input[type='date'],
+	.cem-site .wpcf7-form input[type='number'],
+	.cem-site .wpcf7-form textarea,
+	.cem-site .wpcf7-form select {
+		background: var(--cem-input-bg-mobile, var(--cem-input-bg, #fff));
+		border-color: var(
+			--cem-input-border-color-mobile,
+			var(--cem-input-border-color, #eee)
+		);
+		color: var(--cem-input-text-color-mobile, var(--cem-input-text-color, #777));
+		border-width: var(
+			--cem-form-field-border-width-mobile,
+			var(--cem-form-field-border-width, 1px)
+		);
+		border-radius: var(
+			--cem-form-field-radius-mobile,
+			var(--cem-form-field-radius, clamp(5px, 1.3vh, 12px))
+		);
+		padding: var(--cem-form-field-padding-mobile-top, var(--cem-form-field-padding-top, 8px))
+			var(
+				--cem-form-field-padding-mobile-right,
+				var(--cem-form-field-padding-right, 15px)
+			)
+			var(
+				--cem-form-field-padding-mobile-bottom,
+				var(--cem-form-field-padding-bottom, 8px)
+			)
+			var(
+				--cem-form-field-padding-mobile-left,
+				var(--cem-form-field-padding-left, 15px)
+			);
+	}
+	.cem-site .wpcf7-form input::placeholder,
+	.cem-site .wpcf7-form textarea::placeholder {
+		color: var(
+			--cem-form-placeholder-color-mobile,
+			var(--cem-form-placeholder-color, #9a9a9a)
+		);
+	}
+	.cem-site .wpcf7-form .form-label,
+	.cem-site .wpcf7-form .cem-form-label {
+		color: var(
+			--cem-form-label-color-mobile,
+			var(--cem-form-label-color, #575757)
+		);
+	}
+	.cem-site .form-help {
+		color: var(--cem-form-help-color-mobile, var(--cem-form-help-color, #575757));
+	}
+	.cem-site .cem-people-value {
+		color: var(
+			--cem-input-text-color-mobile,
+			var(--cem-input-text-color, #575757)
+		);
+	}
+}
+
+/* -------------------------------------------------------------------------- */
+/* Panneau de réglages : bouton réinitialiser + saisie directe des valeurs    */
+/* -------------------------------------------------------------------------- */
+.cem-settings-sheet .cem-param-reset {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	margin: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: #9ca3af;
+	cursor: pointer;
+	transition: color 0.15s ease, background-color 0.15s ease;
+}
+.cem-settings-sheet .cem-param-reset:hover {
+	color: #111827;
+	background: #f3f4f6;
+}
+.cem-settings-sheet .cem-param-reset svg {
+	display: block;
+}
+.cem-settings-sheet .cem-param-value {
+	user-select: none;
+}
+.cem-settings-sheet .cem-param-value-input {
+	flex: 0 0 auto;
+	width: 64px;
+	min-width: 38px;
+	max-width: 55%;
+	height: 20px;
+	padding: 1px 5px;
+	border: 1px solid #93c5fd !important;
+	border-radius: 5px !important;
+	background: #ffffff !important;
+	color: #111827 !important;
+	font-family: inherit;
+	font-size: 11px;
+	line-height: 1.2;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.14);
+}
+.cem-settings-sheet .cem-box-side .cem-param-value-input {
+	width: 100%;
+	min-width: 44px;
+	max-width: none;
+}
+.cem-settings-sheet .cem-head-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.cem-settings-sheet .cem-font-head-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+.cem-settings-sheet .cem-switch-control .cem-param-reset {
+	width: 18px;
+	height: 18px;
+}
+.cem-settings-sheet .cem-select-param .cem-param-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+}
+
+/* Barre mobile : état masqué directionnel (hide / reveal avec fade et slide réglables). */
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	.cem-mobile-bar[data-bar-direction="hide"].is-bar-hidden {
+		transform: translateY(var(--cem-mobile-bar-hide-transform, -100%));
+		opacity: var(--cem-mobile-bar-hide-opacity, 0);
+	}
+	.cem-mobile-bar[data-bar-direction="show"].is-bar-hidden {
+		transform: translateY(var(--cem-mobile-bar-show-transform, -100%));
+		opacity: var(--cem-mobile-bar-show-opacity, 0);
 	}
 }

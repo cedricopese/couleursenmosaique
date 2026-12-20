@@ -13,6 +13,7 @@
 	import { live } from '$lib/live/live.svelte.js';
 	import { whenSiteIntroDone } from '$lib/intro/site-intro.svelte.js';
 	import EditableText from './EditableText.svelte';
+	import AnimatedH1 from './AnimatedH1.svelte';
 	import PageBlocks from './PageBlocks.svelte';
 
 	let { page } = $props();
@@ -174,6 +175,9 @@
 		const formStagger = Math.max(0.025, Math.min(baseStagger || 0.06, 0.06));
 		const timeline = gsap.timeline({
 			delay: schedule.contentDelay,
+			onStart: () => {
+				if (browser) window.dispatchEvent(new CustomEvent('cem:page-h1-animate'));
+			},
 			onComplete: finishIntro
 		});
 		let position = 0;
@@ -252,6 +256,11 @@
 		if (!schedule) {
 			setInitialPageImagesPromise(null);
 			if (isInitialLoad) clearIntroPending();
+			if (!editor.active) {
+				requestAnimationFrame(() => {
+					if (!destroyed) window.dispatchEvent(new CustomEvent('cem:page-h1-animate'));
+				});
+			}
 			return;
 		}
 
@@ -374,7 +383,7 @@
 {#if editor.active && editor.page && editor.page.slug === page.slug}
 	<EditableText as="h1" value={doc.title} oninput={setTitle} placeholder="Titre de la page" />
 {:else}
-	<h1>{doc.title || page.title}</h1>
+	<AnimatedH1 value={doc.title || page.title || ''} theme={site.theme || {}} />
 {/if}
 
 <PageBlocks {doc} />

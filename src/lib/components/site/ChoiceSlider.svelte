@@ -1,5 +1,6 @@
 <script>
 	import { touch } from '$lib/edit/editor.svelte.js';
+	import Icon from '$lib/components/ui/Icon.svelte';
 
 	let {
 		label = '',
@@ -7,7 +8,8 @@
 		options = [],
 		help = '',
 		compact = false,
-		oninput = null
+		oninput = null,
+		onreset = null
 	} = $props();
 
 	const index = $derived.by(() => {
@@ -44,6 +46,20 @@
 			aria-label={label}
 			title={help || undefined}
 		/>
+		{#if onreset}
+			<button
+				type="button"
+				class="cem-param-reset"
+				title={`Réinitialiser ${label}`}
+				aria-label={`Réinitialiser ${label}`}
+				onclick={(event) => {
+					event.preventDefault();
+					onreset();
+				}}
+			>
+				<Icon name="rotate" size={14} stroke={1.8} />
+			</button>
+		{/if}
 		<span class="cem-param-value">{currentLabel}</span>
 	</div>
 </div>

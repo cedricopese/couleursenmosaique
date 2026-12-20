@@ -2,9 +2,10 @@
 	import { FONTS, FONT_SOURCE_LABELS, fontByName, normalizeFontId } from '$lib/edit/fonts.js';
 	import { editor, touch, ensureThemeFonts } from '$lib/edit/editor.svelte.js';
 	import { toast } from '$lib/ui/toast.svelte.js';
+	import Icon from '$lib/components/ui/Icon.svelte';
 	import ChoiceSlider from './ChoiceSlider.svelte';
 
-	let { role = 'font_body', label = 'Typographie', help = '' } = $props();
+	let { role = 'font_body', label = 'Typographie', help = '', onreset = null } = $props();
 
 	let open = $state(false);
 	let search = $state('');
@@ -55,10 +56,26 @@
 <div class="cem-param cem-font-param">
 	<div class="cem-param-head">
 		<span class="cem-param-label">{label}</span>
-		<button type="button" class="cem-font-current" onclick={() => (open = !open)}>
-			<span>{current.name}</span>
-			<span class="cem-font-current-source">{FONT_SOURCE_LABELS[current.source] || current.source}</span>
-		</button>
+		<span class="cem-font-head-actions">
+			{#if onreset}
+				<button
+					type="button"
+					class="cem-param-reset"
+					title={`Réinitialiser ${label}`}
+					aria-label={`Réinitialiser ${label}`}
+					onclick={(event) => {
+						event.preventDefault();
+						onreset();
+					}}
+				>
+					<Icon name="rotate" size={14} stroke={1.8} />
+				</button>
+			{/if}
+			<button type="button" class="cem-font-current" onclick={() => (open = !open)}>
+				<span>{current.name}</span>
+				<span class="cem-font-current-source">{FONT_SOURCE_LABELS[current.source] || current.source}</span>
+			</button>
+		</span>
 	</div>
 	{#if help}<p class="cem-param-help">{help}</p>{/if}
 

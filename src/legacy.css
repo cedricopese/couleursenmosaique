@@ -607,7 +607,7 @@ a:active {
 }
 
 a:focus {
-	outline: thin dotted;
+	outline: none;
 }
 
 a:hover,
@@ -1320,7 +1320,10 @@ button a {
 	input[type="color"],
 	textarea,
 	select {
-		border-radius: var(--cem-radius, clamp(5px, 1.3vh, 12px)) !important;
+		border-radius: var(
+			--cem-form-field-radius,
+			var(--cem-radius, clamp(5px, 1.3vh, 12px))
+		) !important;
 		padding: 15px 20px;
 	}
 

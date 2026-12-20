@@ -7,6 +7,7 @@
 	import {
 		editor,
 		resolveDynamic,
+		resolveColorValue,
 		computePageEntrySchedule,
 		HEADER_INTRO_SELECTOR
 	} from '$lib/edit/editor.svelte.js';
@@ -25,6 +26,7 @@
 	let { site, user = null, isHome = false } = $props();
 
 	let headerEl = $state(null);
+	let barEl = $state(null);
 	let logoEl = $state(null);
 	let barLogoEl = $state(null);
 	let mobileHeaderOpen = $state(false);
@@ -94,6 +96,29 @@
 	function getAnimLetters(rootEl) {
 		if (!rootEl) return [];
 		return Array.from(rootEl.querySelectorAll('.cem-anim-letter:not(.is-space)'));
+	}
+
+	function isActiveNav(href) {
+		const raw = String(href || '').trim();
+		if (!raw || raw.startsWith('#') || /^(https?:|mailto:|tel:)/i.test(raw)) return false;
+		const pathPart = raw.split('#')[0].split('?')[0];
+		if (!pathPart.startsWith('/')) return false;
+		const normalize = (value) => {
+			const v = String(value || '/').replace(/\/+$/, '');
+			return v || '/';
+		};
+		return normalize(pathPart) === normalize(browser ? pageState.url?.pathname : '/');
+	}
+
+	function activeMenuStyle(href) {
+		if (!isActiveNav(href)) return '';
+		const config = currentTheme?.logo_animation || {};
+		const rawColor = config.active_color || config.base_color || 'palette:logo-hover';
+		const color = resolveColorValue(currentTheme, rawColor, '#96f021') || '#96f021';
+		const x = Number(config.active_x) || 0;
+		const y = Number(config.active_y) || 0;
+		const rotation = Number(config.active_rotation) || 0;
+		return `--cem-menu-active-color:${color};--cem-menu-active-x:${x}px;--cem-menu-active-y:${y}px;--cem-menu-active-rotate:${rotation}deg;`;
 	}
 
 	function resetAnimLetters(rootEl, animate = false) {
@@ -322,13 +347,17 @@
 			stopRun(hoveredMenuLink, { reset: true, animate: true });
 		}
 		hoveredMenuLink = link;
+		const activeLink = isActiveNav(link.getAttribute('href'));
 		if (!linksAnimationEnabled(currentTheme)) {
 			stopRun(link, { reset: true, animate: false });
-			applyRandomMenuColor(link);
+			if (!activeLink) applyRandomMenuColor(link);
+			else clearRandomMenuColor(link);
 			return;
 		}
 		clearRandomMenuColor(link);
-		runLetterAnimationOn(link, { infinite: true });
+		// Lien de la page active : joue son animation une fois puis termine sur
+		// son état actif (couleur, position, rotation configurés).
+		runLetterAnimationOn(link, activeLink ? { infinite: false, cycles: 1 } : { infinite: true });
 	}
 
 	function onMenuLeave(event) {
@@ -365,6 +394,18 @@
 	function setMobileBarHidden(next) {
 		const hidden = Boolean(next);
 		if (mobileBarHidden === hidden) return;
+		if (barEl) {
+			if (hidden) {
+				barEl.dataset.barDirection = 'hide';
+			} else {
+				// Positionne l'état de départ de la réapparition (slide/fade) sans
+				// transition, puis libère la transition CSS vers l'état visible.
+				barEl.style.transition = 'none';
+				barEl.dataset.barDirection = 'show';
+				void barEl.offsetWidth;
+				barEl.style.transition = '';
+			}
+		}
 		mobileBarHidden = hidden;
 		if (!hidden) triggerBarRevealLogoAnimation();
 	}
@@ -751,9 +792,11 @@
 </script>
 
 <div
+	bind:this={barEl}
 	class="cem-mobile-bar"
 	class:is-bar-hidden={mobileBarHidden}
 	class:is-menu-open={mobileHeaderOpen}
+	data-bar-direction="show"
 	data-no-link-fx
 >
 	<a class="cem-mobile-bar-logo" href="/" aria-label={`${logoLines[0]} ${logoLines[1]} — Accueil`}>
@@ -938,6 +981,9 @@
 					<a
 						href={item.href}
 						aria-label={item.label}
+						aria-current={isActiveNav(item.href) ? 'page' : undefined}
+						class:is-active-page={isActiveNav(item.href)}
+						style={activeMenuStyle(item.href)}
 						onpointerenter={onMenuEnter}
 						onpointerleave={onMenuLeave}
 						onclick={onMobileMenuClick}

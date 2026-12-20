@@ -1,5 +1,6 @@
 <script>
 	import { SLOTS, COURSES } from '$lib/config.js';
+	import Icon from '$lib/components/ui/Icon.svelte';
 
 	let name = $state('');
 	let firstname = $state('');
@@ -157,18 +158,22 @@
 				</select>
 			</label>
 		</p>
-		<p>
-			<label>
-				<span class="form-label">Nombre de personnes (max 5) *</span>
+		<div class="cem-people-field">
+			<label class="form-label" for="reservation-participants">Nombre de personnes (max 5) *</label>
+			<div class="cem-people-slider">
 				<input
-					type="number"
+					id="reservation-participants"
+					type="range"
 					min="1"
 					max="5"
+					step="1"
 					class:wpcf7-not-valid={errors.participants}
+					style={`--cem-range-fill:${((Number(participants) || 1) - 1) * 25}%`}
 					bind:value={participants}
 				/>
-			</label>
-		</p>
+				<span class="cem-people-value" aria-live="polite">{participants}</span>
+			</div>
+		</div>
 	</div>
 	<div class="form-row two">
 		<p>
@@ -210,8 +215,9 @@
 	/>
 	<div class="wp-block-buttons" style="margin-top:16px">
 		<div class="wp-block-button">
-			<button type="submit" class="wpcf7-submit" disabled={sending}>
-				{sending ? 'Envoi…' : 'Réserver mon cours'}
+			<button type="submit" class="wpcf7-submit cem-btn-with-icon" disabled={sending}>
+				<Icon name="calendar-check" size={18} stroke={1.7} />
+				<span>{sending ? 'Envoi…' : 'Réserver mon cours'}</span>
 			</button>
 		</div>
 	</div>
