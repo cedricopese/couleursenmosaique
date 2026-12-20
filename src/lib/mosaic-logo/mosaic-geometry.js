@@ -112,6 +112,17 @@ function clipHalfPlane(points, a, b, c) {
 	return out;
 }
 
+function clipToRect(points, minX, minY, maxX, maxY) {
+	let poly = points;
+	poly = clipHalfPlane(poly, -1, 0, -minX);
+	if (poly.length < 3) return [];
+	poly = clipHalfPlane(poly, 1, 0, maxX);
+	if (poly.length < 3) return [];
+	poly = clipHalfPlane(poly, 0, -1, -minY);
+	if (poly.length < 3) return [];
+	return clipHalfPlane(poly, 0, 1, maxY);
+}
+
 // Rétracte un polygone convexe de `delta` pixels sur chacune de ses arêtes.
 function insetConvexPolygon(points, delta) {
 	if (delta <= 0 || points.length < 3) return points;
@@ -355,7 +366,12 @@ export function createLetterTiles({
 	const xMax = safeBbox.x + width;
 	const yMax = safeBbox.y + height;
 	for (const rawPolygon of raw) {
-		const polygon = insetConvexPolygon(rawPolygon, delta);
+		const inset = insetConvexPolygon(rawPolygon, delta);
+		if (inset.length < 3) continue;
+		// Les cellules extérieures débordent de la boîte de la lettre après
+		// rétractation : on les recadre autour du glyphe pour que chaque morceau
+		// (et son centre) reste au contact réel de la lettre.
+		const polygon = clipToRect(inset, safeBbox.x - 2, safeBbox.y - 2, xMax + 2, yMax + 2);
 		if (polygon.length < 3) continue;
 		const area = polygonArea(polygon);
 		if (area < 0.05) continue;
@@ -374,13 +390,7 @@ export function createLetterTiles({
 	}
 
 	if (!pieces.length) {
-		const pad = Math.max(delta, 1) + Math.max(width, height) * 0.05 + 1;
-		const polygon = rectPolygon(
-			safeBbox.x - pad,
-			safeBbox.y - pad,
-			xMax + pad,
-			yMax + pad
-		);
+		const polygon = rectPolygon(safeBbox.x - 2, safeBbox.y - 2, xMax + 2, yMax + 2);
 		const [cx, cy] = polygonAreaCentroid(polygon);
 		pieces.push({ points: polygon, cx, cy, area: polygonArea(polygon) });
 	}

@@ -88,7 +88,6 @@
 	let disposed = false;
 	let buildSeq = 0;
 	let runtimePieces = [];
-	let runtimeLetters = [];
 	let runtimeLetterNeighbors = new Map();
 	let renderRes = 1;
 	let timeline = null;
@@ -552,7 +551,8 @@
 		);
 		const counts = allocateCounts(measured.letters.length, effectiveTotal, weights);
 		const baseSeed = Math.round(Number(cfg.seed) || 7);
-		// Lettres voisines : même mot, même ligne (précédente / suivante).
+		// Lettres voisines : précédente / suivante sur la même ligne (le champ
+		// magnétique peut ainsi traverser les espaces entre mots).
 		const letterNeighbors = new Map();
 		const lineBuckets = new Map();
 		for (const letter of measured.letters) {
@@ -564,8 +564,8 @@
 				const set = new Set([letter.id]);
 				const prev = lineLetters[index - 1];
 				const next = lineLetters[index + 1];
-				if (prev && prev.wordIndex === letter.wordIndex) set.add(prev.id);
-				if (next && next.wordIndex === letter.wordIndex) set.add(next.id);
+				if (prev) set.add(prev.id);
+				if (next) set.add(next.id);
 				letterNeighbors.set(letter.id, set);
 			});
 		}
@@ -588,17 +588,6 @@
 				hasInk
 			});
 			for (const tile of tiles) {
-				const localPoints = tile.points.map(([x, y]) => [x - tile.cx, y - tile.cy]);
-				let minX = Infinity;
-				let minY = Infinity;
-				let maxX = -Infinity;
-				let maxY = -Infinity;
-				for (const [x, y] of localPoints) {
-					if (x < minX) minX = x;
-					if (y < minY) minY = y;
-					if (x > maxX) maxX = x;
-					if (y > maxY) maxY = y;
-				}
 				nextPieces.push({
 					cx: tile.cx,
 					cy: tile.cy,
@@ -606,8 +595,7 @@
 					char: letter.char,
 					localX: letter.charX - tile.cx,
 					localY: letter.baselineY - tile.cy,
-					localPoints,
-					bounds: { minX, minY, maxX, maxY },
+					localPoints: tile.points.map(([x, y]) => [x - tile.cx, y - tile.cy]),
 					color: palette[0] || '#888888',
 					hoverSign: ((pieceIndex * 7 + baseSeed) & 1) === 0 ? -1 : 1
 				});
@@ -671,7 +659,6 @@
 			canvasPixels = { width: pixelWidth, height: pixelHeight };
 		}
 		runtimePieces = nextPieces;
-		runtimeLetters = measured.letters;
 		runtimeLetterNeighbors = letterNeighbors;
 		builtSignature = snapshot.sig;
 		await tick();
@@ -704,31 +691,6 @@
 		};
 	}
 
-	function pieceContainsPoint(piece, point) {
-		const localX = point.x - piece.cx;
-		const localY = point.y - piece.cy;
-		const bounds = piece.bounds;
-		if (
-			localX < bounds.minX ||
-			localX > bounds.maxX ||
-			localY < bounds.minY ||
-			localY > bounds.maxY
-		) {
-			return false;
-		}
-		if (!pointInPolygon(piece.localPoints, localX, localY)) return false;
-		const letter = runtimeLetters[piece.letterId];
-		if (letter?.mask) {
-			const mx = Math.round(point.x - letter.bbox.x + letter.mask.pad);
-			const my = Math.round(point.y - letter.bbox.y + letter.mask.pad);
-			if (mx < 0 || my < 0 || mx >= letter.mask.width || my >= letter.mask.height) {
-				return false;
-			}
-			if (letter.mask.data[(my * letter.mask.width + mx) * 4 + 3] <= 20) return false;
-		}
-		return true;
-	}
-
 	function applyPointer(point) {
 		if (!hoverReady || !hoverCfg || hoverCfg.hover_enabled === false || !runtimePieces.length) {
 			return;
@@ -740,51 +702,40 @@
 		const maxRotation = Math.max(0, Number(hoverCfg.hover_rotation) || 0);
 		const maxScale = Math.max(0.5, Number(hoverCfg.hover_scale) || 1);
 
-		// Un seul morceau est réellement survolé : celui dont la forme (polygone
-		// + encre du glyphe) contient le pointeur. Hors morceau, rien ne bouge.
-		let anchor = null;
+		// Aimant répulsif : la force dépend de la distance réelle du pointeur au
+		// contour de chaque morceau (0 dans un morceau, continue dans les joints
+		// et les espaces vides), sans test de collision ponctuel.
+		const distances = new Float32Array(runtimePieces.length);
+		let nearestIndex = -1;
+		let nearestDistance = Infinity;
 		for (let index = 0; index < runtimePieces.length; index += 1) {
 			const piece = runtimePieces[index];
-			if (pieceContainsPoint(piece, point)) {
-				anchor = piece;
-				break;
+			const distance = pointToPolygonDistance(
+				piece.localPoints,
+				point.x - piece.cx,
+				point.y - piece.cy
+			);
+			distances[index] = distance;
+			if (distance < nearestDistance) {
+				nearestDistance = distance;
+				nearestIndex = index;
 			}
 		}
-
-		const selected = new Map();
-		if (anchor) {
-			selected.set(anchor, 0);
-			const allowedLetters =
-				runtimeLetterNeighbors.get(anchor.letterId) || new Set([anchor.letterId]);
-			const candidates = [];
-			for (let index = 0; index < runtimePieces.length; index += 1) {
-				const piece = runtimePieces[index];
-				if (piece === anchor || !allowedLetters.has(piece.letterId)) continue;
-				const distance = pointToPolygonDistance(
-					piece.localPoints,
-					point.x - piece.cx,
-					point.y - piece.cy
-				);
-				if (distance <= radius) candidates.push({ piece, distance });
-			}
-			candidates.sort((a, b) => a.distance - b.distance);
-			// Le morceau survolé + les 4 plus proches de la même lettre ou d'une
-			// lettre voisine (dans le rayon configuré).
-			const limit = Math.min(candidates.length, 4);
-			for (let index = 0; index < limit; index += 1) {
-				selected.set(candidates[index].piece, candidates[index].distance);
-			}
-		}
+		const inRange = nearestIndex >= 0 && nearestDistance <= radius;
+		const allowedLetters = inRange
+			? runtimeLetterNeighbors.get(runtimePieces[nearestIndex].letterId) ||
+				new Set([runtimePieces[nearestIndex].letterId])
+			: null;
 
 		let changed = false;
 		for (let index = 0; index < runtimePieces.length; index += 1) {
 			const piece = runtimePieces[index];
-			const distance = selected.get(piece);
+			const distance = distances[index];
 			let targetX = 0;
 			let targetY = 0;
 			let targetRotation = 0;
 			let targetScale = 1;
-			if (distance !== undefined) {
+			if (allowedLetters && distance <= radius && allowedLetters.has(piece.letterId)) {
 				const falloff = clamp(1 - distance / radius, 0, 1);
 				const strength = falloff * falloff * (3 - 2 * falloff);
 				const dx = piece.cx - point.x;
@@ -851,7 +802,6 @@
 				cancelPendingBuild();
 				resetMotion();
 				runtimePieces = [];
-				runtimeLetters = [];
 				runtimeLetterNeighbors = new Map();
 				builtSignature = null;
 				lastPlayVersion = -1;
@@ -954,7 +904,6 @@
 		cancelPendingBuild();
 		resetMotion();
 		runtimePieces = [];
-		runtimeLetters = [];
 		runtimeLetterNeighbors = new Map();
 		viewportCleanup?.();
 		if (browser) {
