@@ -81,7 +81,6 @@
 	);
 
 	let viewBox = $state({ width: 1, height: 1 });
-	let canvasCss = $state({ width: 1, height: 1 });
 	let canvasPixels = $state({ width: 1, height: 1 });
 	let canvasEl = $state(null);
 
@@ -90,6 +89,11 @@
 	let runtimePieces = [];
 	let runtimeLetterNeighbors = new Map();
 	let renderRes = 1;
+	let renderFitCss = 1;
+	let renderOffsetCssX = 0;
+	let renderOffsetCssY = 0;
+	let renderOffsetDeviceX = 0;
+	let renderOffsetDeviceY = 0;
 	let timeline = null;
 	let timelineActive = false;
 	let rafId = 0;
@@ -217,10 +221,14 @@
 			pxToSvg = 1;
 			return;
 		}
-		const sx = viewBox.width / rect.width;
-		const sy = viewBox.height / rect.height;
-		pointerMapper = { left: rect.left, top: rect.top, sx, sy };
-		pxToSvg = (sx + sy) / 2;
+		const scale = renderFitCss > 0.0001 ? 1 / renderFitCss : 1;
+		pointerMapper = {
+			left: rect.left + renderOffsetCssX,
+			top: rect.top + renderOffsetCssY,
+			sx: scale,
+			sy: scale
+		};
+		pxToSvg = scale;
 	}
 
 	function cancelPendingBuild() {
@@ -290,8 +298,8 @@
 			if (!sprite || anim.opacity <= 0.001) continue;
 			const scale = anim.scale * hover.s;
 			if (scale <= 0.001) continue;
-			const tx = (piece.cx + anim.x + hover.x) * res;
-			const ty = (piece.cy + anim.y + hover.y) * res;
+			const tx = renderOffsetDeviceX + (piece.cx + anim.x + hover.x) * res;
+			const ty = renderOffsetDeviceY + (piece.cy + anim.y + hover.y) * res;
 			const rotation = (anim.rotation + hover.r) * toRad;
 			ctx.save();
 			ctx.globalAlpha = anim.opacity > 1 ? 1 : anim.opacity < 0 ? 0 : anim.opacity;
@@ -702,13 +710,18 @@
 		const viewportH = snapshot.viewportHeight || window.innerHeight || 900;
 		const availableW = Math.max(80, viewportW - 64);
 		const availableH = Math.max(80, viewportH - 64);
+		// Le canvas occupe toute la surface disponible de l'écran : le logo garde
+		// sa taille (marges de 32 px) mais les morceaux peuvent se disperser
+		// dans tout le viewport sans être rognés par la boîte du logo.
 		const fit = Math.min(1, availableW / vw, availableH / vh);
-		const cssWidth = Math.max(1, vw * fit);
-		const cssHeight = Math.max(1, vh * fit);
+		const cssWidth = Math.max(1, viewportW);
+		const cssHeight = Math.max(1, viewportH);
 		const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
 		const pixelWidth = Math.max(2, Math.round(cssWidth * dpr));
 		const pixelHeight = Math.max(2, Math.round(cssHeight * dpr));
-		const resolution = Math.min(pixelWidth / vw, pixelHeight / vh);
+		const resolution = fit * dpr;
+		const offsetCssX = (cssWidth - vw * fit) / 2;
+		const offsetCssY = (cssHeight - vh * fit) / 2;
 		const spriteScale = Math.min(2.5, Math.max(0.35, resolution * 1.25));
 
 		for (const piece of nextPieces) {
@@ -728,13 +741,12 @@
 		}
 
 		renderRes = resolution;
+		renderFitCss = fit;
+		renderOffsetCssX = offsetCssX;
+		renderOffsetCssY = offsetCssY;
+		renderOffsetDeviceX = offsetCssX * dpr;
+		renderOffsetDeviceY = offsetCssY * dpr;
 		viewBox = measured.viewBox;
-		if (
-			Math.abs(canvasCss.width - cssWidth) > 0.01 ||
-			Math.abs(canvasCss.height - cssHeight) > 0.01
-		) {
-			canvasCss = { width: cssWidth, height: cssHeight };
-		}
 		if (canvasPixels.width !== pixelWidth || canvasPixels.height !== pixelHeight) {
 			canvasPixels = { width: pixelWidth, height: pixelHeight };
 		}
@@ -1019,7 +1031,6 @@
 			class="cem-mosaic-logo-canvas"
 			width={canvasPixels.width}
 			height={canvasPixels.height}
-			style={`width:${canvasCss.width}px;height:${canvasCss.height}px;`}
 			aria-hidden="true"
 		></canvas>
 	</div>
