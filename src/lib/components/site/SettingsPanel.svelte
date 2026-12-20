@@ -120,6 +120,13 @@
 		'form_label_size',
 		'form_label_weight',
 		'form_label_letter_spacing',
+		'paragraph_shadow_x',
+		'paragraph_shadow_y',
+		'paragraph_shadow_blur',
+		'object_1_scale',
+		'object_2_scale',
+		'object_3_scale',
+		'object_4_scale',
 		'object_1_x',
 		'object_1_y',
 		'object_2_x',
@@ -183,6 +190,7 @@
 		'form_label_color',
 		'form_placeholder_color',
 		'form_help_color',
+		'paragraph_shadow_color',
 		'input_bg',
 		'input_border_color',
 		'input_text_color'
@@ -769,6 +777,10 @@
 		paragraph_font_size: 'Paragraphes',
 		paragraph_line_height: 'Paragraphes',
 		paragraph_weight: 'Paragraphes',
+		paragraph_shadow_color: 'Paragraphes',
+		paragraph_shadow_x: 'Paragraphes',
+		paragraph_shadow_y: 'Paragraphes',
+		paragraph_shadow_blur: 'Paragraphes',
 		heading_weight: 'Titres — réglages communs',
 		heading_letter_spacing: 'Titres — réglages communs',
 		heading_transform: 'Titres — réglages communs',
@@ -792,8 +804,12 @@
 		input_bg: 'Champs du formulaire',
 		input_border_color: 'Champs du formulaire',
 		input_text_color: 'Champs du formulaire',
-		objects_opacity: 'Opacité & échelle',
-		objects_scale: 'Opacité & échelle',
+		objects_opacity: 'Opacité & échelle globale',
+		objects_scale: 'Opacité & échelle globale',
+		object_1_scale: 'Échelle de chaque objet',
+		object_2_scale: 'Échelle de chaque objet',
+		object_3_scale: 'Échelle de chaque objet',
+		object_4_scale: 'Échelle de chaque objet',
 		object_1_x: 'Position des objets de fond (X / Y)',
 		object_1_y: 'Position des objets de fond (X / Y)',
 		object_2_x: 'Position des objets de fond (X / Y)',
@@ -1278,7 +1294,11 @@
 		{ key: 'body_font_weight', label: 'Graisse du texte', kind: 'number', min: 100, max: 900, step: 10 },
 		{ key: 'paragraph_font_size', label: 'Taille des paragraphes', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', help: '0 = hérite du texte général' },
 		{ key: 'paragraph_line_height', label: 'Interligne des paragraphes', kind: 'number', min: 0, max: 3, step: 0.05, help: '0 = hérite du texte général' },
-		{ key: 'paragraph_weight', label: 'Graisse des paragraphes', kind: 'number', min: 100, max: 900, step: 10 }
+		{ key: 'paragraph_weight', label: 'Graisse des paragraphes', kind: 'number', min: 100, max: 900, step: 10 },
+		{ key: 'paragraph_shadow_color', label: 'Couleur de l’ombre des paragraphes', kind: 'color', allowAuto: true, fallback: '#000000', help: 'Auto = pas d’ombre (alpha 0 sur mobile pour la masquer)' },
+		{ key: 'paragraph_shadow_x', label: 'Décalage horizontal de l’ombre', kind: 'number', min: -50, max: 50, step: 1, unit: 'px', default: 2 },
+		{ key: 'paragraph_shadow_y', label: 'Décalage vertical de l’ombre', kind: 'number', min: -50, max: 50, step: 1, unit: 'px', default: 2 },
+		{ key: 'paragraph_shadow_blur', label: 'Flou de l’ombre', kind: 'number', min: 0, max: 50, step: 1, unit: 'px', default: 4 }
 	];
 
 	// Paramètres propres au niveau de titre sélectionné (H1 à H6) dans Typographie.
@@ -1410,7 +1430,11 @@
 
 	const objectFields = [
 		{ key: 'objects_opacity', label: 'Opacité des objets de fond', kind: 'number', min: 0, max: 1, step: 0.05 },
-		{ key: 'objects_scale', label: 'Échelle des objets de fond', kind: 'number', min: 0.2, max: 2, step: 0.05 },
+		{ key: 'objects_scale', label: 'Échelle globale des objets de fond', kind: 'number', min: 0.2, max: 2, step: 0.05 },
+		{ key: 'object_1_scale', label: 'Objet 1 (rond) — échelle', kind: 'number', min: 0.2, max: 3, step: 0.05, default: 1, help: '1 = échelle normale' },
+		{ key: 'object_2_scale', label: 'Objet 2 (croix) — échelle', kind: 'number', min: 0.2, max: 3, step: 0.05, default: 1, help: '1 = échelle normale' },
+		{ key: 'object_3_scale', label: 'Objet 3 (lézard) — échelle', kind: 'number', min: 0.2, max: 3, step: 0.05, default: 1, help: '1 = échelle normale' },
+		{ key: 'object_4_scale', label: 'Objet 4 (Vierge) — échelle', kind: 'number', min: 0.2, max: 3, step: 0.05, default: 1, help: '1 = échelle normale' },
 		{ key: 'object_1_x', label: 'Objet 1 (rond) — position X', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },
 		{ key: 'object_1_y', label: 'Objet 1 (rond) — position Y', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },
 		{ key: 'object_2_x', label: 'Objet 2 (croix) — position X', kind: 'number', min: -600, max: 600, step: 2, unit: 'px' },

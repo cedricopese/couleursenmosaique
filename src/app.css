@@ -629,6 +629,21 @@ html.rolly-active .background-objects {
 	background-size: contain;
 	background-position: center;
 	pointer-events: none;
+	transform-origin: center center;
+}
+/* Échelle individuelle de chaque objet (appliquée à l'objet lui-même, en plus
+   de l'échelle globale du conteneur sur bureau). */
+.background-objects #object-1 .object-shape {
+	scale: var(--cem-object-1-scale, 1);
+}
+.background-objects #object-2 .object-shape {
+	scale: var(--cem-object-2-scale, 1);
+}
+.background-objects #object-3 .object-shape {
+	scale: var(--cem-object-3-scale, 1);
+}
+.background-objects #object-4 .object-shape {
+	scale: var(--cem-object-4-scale, 1);
 }
 .background-objects #object-1 .object-shape {
 	background-image: url('/images/couleurs_mosaique_objets_1.png');
@@ -3064,6 +3079,12 @@ html.cem-panel-dragging .cem-admin-launcher {
 	padding-right: var(--cem-paragraph-padding-right, 0px);
 	padding-bottom: var(--cem-paragraph-padding-bottom, 0px);
 	padding-left: var(--cem-paragraph-padding-left, 0px);
+	text-shadow: var(--cem-paragraph-shadow, none);
+}
+/* Les paragraphes de structure des formulaires ne reçoivent pas l'ombre des
+   paragraphes de contenu (et ne la transmettent pas aux champs). */
+.cem-site .wpcf7-form p {
+	text-shadow: none;
 }
 .cem-site main h1,
 .cem-site main h2,
@@ -4315,6 +4336,10 @@ html.cem-page-exiting .cem-site main {
 		padding-right: var(--cem-paragraph-padding-mobile-right, var(--cem-paragraph-padding-right, 0px));
 		padding-bottom: var(--cem-paragraph-padding-mobile-bottom, var(--cem-paragraph-padding-bottom, 0px));
 		padding-left: var(--cem-paragraph-padding-mobile-left, var(--cem-paragraph-padding-left, 0px));
+		text-shadow: var(
+			--cem-paragraph-shadow-mobile,
+			var(--cem-paragraph-shadow, none)
+		);
 	}
 	.cem-site main h1,
 	.cem-site main h2,
@@ -4356,6 +4381,32 @@ html.cem-page-exiting .cem-site main {
 	.background-objects .object-shape {
 		scale: var(--cem-objects-scale-mobile, var(--cem-objects-scale, 1));
 		transform-origin: center center;
+	}
+	/* Échelle individuelle mobile déjà multipliée par l'échelle globale mobile
+	   dans les variables CSS générées côté thème. */
+	.background-objects #object-1 .object-shape {
+		scale: var(
+			--cem-object-1-scale-mobile,
+			var(--cem-objects-scale-mobile, var(--cem-objects-scale, 1))
+		);
+	}
+	.background-objects #object-2 .object-shape {
+		scale: var(
+			--cem-object-2-scale-mobile,
+			var(--cem-objects-scale-mobile, var(--cem-objects-scale, 1))
+		);
+	}
+	.background-objects #object-3 .object-shape {
+		scale: var(
+			--cem-object-3-scale-mobile,
+			var(--cem-objects-scale-mobile, var(--cem-objects-scale, 1))
+		);
+	}
+	.background-objects #object-4 .object-shape {
+		scale: var(
+			--cem-object-4-scale-mobile,
+			var(--cem-objects-scale-mobile, var(--cem-objects-scale, 1))
+		);
 	}
 	.background-objects #object-1 {
 		translate: var(--cem-object-1-x-mobile, var(--cem-object-1-x, 0px))

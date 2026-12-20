@@ -439,6 +439,8 @@ const ALL_THEME_VARS = [
 	...Object.values(COLOR_VARS),
 	...Object.values(AUTO_PX_VARS),
 	...Object.values(FORM_NUMBER_VAR_BASES),
+	'--cem-paragraph-shadow',
+	'--cem-paragraph-shadow-mobile',
 	'--cem-form-label-display',
 	'--cem-radius',
 	'--cem-site-max-width',
@@ -478,7 +480,9 @@ const ALL_THEME_VARS = [
 		`--cem-object-${index + 1}-x`,
 		`--cem-object-${index + 1}-y`,
 		`--cem-object-${index + 1}-x-mobile`,
-		`--cem-object-${index + 1}-y-mobile`
+		`--cem-object-${index + 1}-y-mobile`,
+		`--cem-object-${index + 1}-scale`,
+		`--cem-object-${index + 1}-scale-mobile`
 	]).flat(),
 	'--cem-scrollbar-width-mobile',
 	'--cem-scrollbar-mobile-visibility',
@@ -692,6 +696,42 @@ export function buildThemeVars(theme = {}) {
 	for (const [key, cssVar] of Object.entries(COLOR_VARS)) {
 		const resolved = resolveColorValue(theme, theme[key], '');
 		if (resolved) set(cssVar, resolved);
+	}
+
+	// Ombre des paragraphes (bureau + surcharge mobile). Sans couleur définie,
+	// aucune ombre n'est appliquée (`Auto` dans le panneau = pas d'ombre).
+	const shadowColor = resolveColorValue(theme, theme.paragraph_shadow_color, '');
+	const shadowX = numberOr(theme.paragraph_shadow_x, 2);
+	const shadowY = numberOr(theme.paragraph_shadow_y, 2);
+	const shadowBlur = Math.max(0, numberOr(theme.paragraph_shadow_blur, 4));
+	if (shadowColor) {
+		set(
+			'--cem-paragraph-shadow',
+			`${shadowX}px ${shadowY}px ${shadowBlur}px ${shadowColor}`
+		);
+	}
+	const hasOwn = (key) =>
+		Object.prototype.hasOwnProperty.call(theme, key) &&
+		theme[key] !== undefined &&
+		theme[key] !== null &&
+		theme[key] !== '';
+	const mobileShadowColor = hasOwn('paragraph_shadow_color_mobile')
+		? resolveColorValue(theme, theme.paragraph_shadow_color_mobile, '')
+		: '';
+	const mobileShadowOverride =
+		hasOwn('paragraph_shadow_color_mobile') ||
+		hasOwn('paragraph_shadow_x_mobile') ||
+		hasOwn('paragraph_shadow_y_mobile') ||
+		hasOwn('paragraph_shadow_blur_mobile');
+	const effectiveMobileShadowColor = mobileShadowColor || shadowColor;
+	if (mobileShadowOverride && effectiveMobileShadowColor) {
+		const mobileX = numberOr(theme.paragraph_shadow_x_mobile, shadowX);
+		const mobileY = numberOr(theme.paragraph_shadow_y_mobile, shadowY);
+		const mobileBlur = Math.max(0, numberOr(theme.paragraph_shadow_blur_mobile, shadowBlur));
+		set(
+			'--cem-paragraph-shadow-mobile',
+			`${mobileX}px ${mobileY}px ${mobileBlur}px ${effectiveMobileShadowColor}`
+		);
 	}
 
 	for (const [key, cssVar] of Object.entries(AUTO_PX_VARS)) {
@@ -944,8 +984,18 @@ export function buildThemeVars(theme = {}) {
 			BOX_SIDES.forEach((side, index) => set(`${base}-mobile-${side}`, `${values[index]}px`));
 		}
 	}
-	// Position X/Y des objets de fond (décalage ajouté à leur position d'origine),
-	// avec une position spécifique pour mobile (0 = reprend la position desktop).
+	// Position X/Y et échelle de chaque objet de fond (décalage ajouté à sa
+	// position d'origine ; échelle individuelle appliquée à l'objet lui-même).
+	// Sur mobile, l'échelle globale mobile (ou à défaut bureau) est multipliée
+	// par l'échelle individuelle mobile (ou à défaut bureau) pour préserver le
+	// rendu existant quand aucune échelle par objet n'est réglée.
+	const scaleOr = (value, fallback = 1) => {
+		if (value === undefined || value === null || value === '') return fallback;
+		const num = Number(value);
+		return Number.isFinite(num) && num > 0 ? Math.max(0.05, Math.min(5, num)) : fallback;
+	};
+	const globalDesktopScale = scaleOr(theme.objects_scale, 1);
+	const globalMobileScale = scaleOr(theme.objects_scale_mobile, globalDesktopScale);
 	for (let index = 1; index <= 4; index += 1) {
 		const x = Number(theme[`object_${index}_x`]) || 0;
 		const y = Number(theme[`object_${index}_y`]) || 0;
@@ -955,6 +1005,16 @@ export function buildThemeVars(theme = {}) {
 		const mobileY = Number(theme[`object_${index}_y_mobile`]) || 0;
 		if (mobileX !== 0) set(`--cem-object-${index}-x-mobile`, `${mobileX}px`);
 		if (mobileY !== 0) set(`--cem-object-${index}-y-mobile`, `${mobileY}px`);
+		const objectScale = scaleOr(theme[`object_${index}_scale`], 1);
+		const objectMobileScale = scaleOr(
+			theme[`object_${index}_scale_mobile`],
+			objectScale
+		);
+		set(`--cem-object-${index}-scale`, String(objectScale));
+		set(
+			`--cem-object-${index}-scale-mobile`,
+			String(globalMobileScale * objectMobileScale)
+		);
 	}
 	// Largeur de la poignée de scroll sur mobile (0 = cachée).
 	const scrollbarWidthMobile = Number(theme.scrollbar_width_mobile);
