@@ -88,6 +88,21 @@
 		return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 	}
 
+	// Retourne le décalage (en secondes) d'une lettre pour un stagger GSAP
+	// « from: 'center' » avec `each` par lettre : les lettres centrales partent
+	// en premier, les extérieures en dernier, sur une étendue totale de
+	// (nombre - 1) × each.
+	function centerStaggerDelay(index, count, each) {
+		if (!each || count <= 1) return 0;
+		const center = (count - 1) / 2;
+		const distance = Math.abs(index - center);
+		const even = count % 2 === 0;
+		const min = even ? 0.5 : 0;
+		const max = even ? count / 2 - 0.5 : (count - 1) / 2;
+		if (max <= min) return 0;
+		return ((distance - min) / (max - min)) * each * (count - 1);
+	}
+
 	function measureMobileTargets(sourceLetters) {
 		const selector = siteIntro.home
 			? '.cem-site > header .site-logo .cem-logo-text'
@@ -405,40 +420,50 @@
 					(Number(config.desktop_shrink_stagger) || 0) / 1000
 				);
 				const shrinkEase = config.desktop_shrink_ease || 'back.in(1.7)';
+				const shrinkDelay = Math.max(
+					0,
+					(Number(config.desktop_shrink_delay) || 0) / 1000
+				);
 				const overlayFade = Math.max(
 					0,
 					(Number(config.desktop_overlay_fade) || 0) / 1000
 				);
 				const exitStart = coreEnd + holdDelay;
-				// Agrandissement décalé du centre vers les extrémités, comme la
-				// réduction qui suit (0 ms = toutes les lettres simultanément).
-				timeline.to(
-					sourceLetters,
-					{
-						scale: popScale,
-						duration: popDuration,
-						ease: popEase,
-						stagger: { each: popStagger, from: 'center' }
-					},
-					exitStart
-				);
-				const popSpread =
-					Math.max(0, sourceLetters.length - 1) * popStagger;
-				const shrinkStart = exitStart + popDuration + popSpread;
-				timeline.to(
-					sourceLetters,
-					{
-						scale: 0,
-						opacity: 0,
-						duration: shrinkDuration,
-						ease: shrinkEase,
-						stagger: { each: shrinkStagger, from: 'center' }
-					},
-					shrinkStart
-				);
-				const shrinkSpread =
-					Math.max(0, sourceLetters.length - 1) * shrinkStagger;
-				const fadeAt = shrinkStart + shrinkDuration + shrinkSpread + 0.04;
+				// Agrandissement décalé du centre vers les extrémités, puis
+				// réduction lettre par lettre : chacune commence dès que son
+				// propre agrandissement est terminé, augmenté du délai configuré
+				// (`desktop_shrink_delay`). Le décalage de réduction reste au
+				// moins aussi étalé que celui de l'agrandissement s'il est réglé
+				// plus grand, sans jamais retarder une lettre déjà agrandie.
+				const letterCount = Math.max(1, sourceLetters.length);
+				const shrinkStaggerSpan = Math.max(popStagger, shrinkStagger);
+				let exitEnd = exitStart;
+				sourceLetters.forEach((letter, index) => {
+					const popStart =
+						exitStart + centerStaggerDelay(index, letterCount, popStagger);
+					timeline.to(
+						letter,
+						{ scale: popScale, duration: popDuration, ease: popEase },
+						popStart
+					);
+					const shrinkStart =
+						exitStart +
+						popDuration +
+						shrinkDelay +
+						centerStaggerDelay(index, letterCount, shrinkStaggerSpan);
+					timeline.to(
+						letter,
+						{
+							scale: 0,
+							opacity: 0,
+							duration: shrinkDuration,
+							ease: shrinkEase
+						},
+						shrinkStart
+					);
+					exitEnd = Math.max(exitEnd, shrinkStart + shrinkDuration);
+				});
+				const fadeAt = exitEnd + 0.04;
 				const fadeVars = {
 					opacity: 0,
 					duration: overlayFade,

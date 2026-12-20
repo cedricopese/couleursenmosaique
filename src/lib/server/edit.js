@@ -633,6 +633,7 @@ function sanitizeTheme(input) {
 			desktop_pop_ease: INTRO_POP_EASES.includes(ia.desktop_pop_ease)
 				? ia.desktop_pop_ease
 				: 'back.out(2.6)',
+			desktop_shrink_delay: Math.round(n('desktop_shrink_delay', 0, 2000, 0)),
 			desktop_shrink_duration: Math.round(n('desktop_shrink_duration', 80, 3000, 600)),
 			desktop_shrink_stagger: Math.round(n('desktop_shrink_stagger', 0, 200, 12)),
 			desktop_shrink_ease: INTRO_SHRINK_EASES.includes(ia.desktop_shrink_ease)
