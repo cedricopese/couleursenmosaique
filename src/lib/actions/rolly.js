@@ -28,6 +28,9 @@ export function rollyScene(node, params = {}) {
 	let cancelled = false;
 	let resizeObserver = null;
 	let heightSyncFrame = 0;
+	let viewportTimer = 0;
+	let focusOutTimer = 0;
+	let settleTimer = 0;
 
 	// Largeur de la barre de défilement native avant que Rolly ne prenne la main.
 	// On réserve exactement cette largeur sur la scène virtuelle (à droite) pour
@@ -106,6 +109,95 @@ export function rollyScene(node, params = {}) {
 
 	const refresh = () => scheduleHeightSync();
 
+	const isEditableTarget = (el) =>
+		el instanceof HTMLElement &&
+		(el.matches('textarea, select, [contenteditable="true"]') ||
+			(el.matches('input') &&
+				!/^(button|submit|reset|checkbox|radio|file|range|color|hidden)$/i.test(
+					el.getAttribute('type') || 'text'
+				)));
+
+	// En scroll virtuel, le document ne doit jamais défiler nativement. Sur
+	// mobile, le navigateur peut malgré tout décaler la fenêtre (ou la zone
+	// visible) pour amener un champ au-dessus du clavier ; sans remise à zéro,
+	// la page reste « coupée » en haut et la barre mobile fixe disparaît.
+	function resetWindowScroll() {
+		if (cancelled) return;
+		if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+		const root = document.documentElement;
+		const body = document.body;
+		if (root.scrollLeft || root.scrollTop) {
+			root.scrollLeft = 0;
+			root.scrollTop = 0;
+		}
+		if (body && (body.scrollLeft || body.scrollTop)) {
+			body.scrollLeft = 0;
+			body.scrollTop = 0;
+		}
+	}
+
+	function scrollTargetIntoView(target) {
+		if (!instance || isRollyPaused()) return;
+		if (!(target instanceof HTMLElement) || target === document.body) return;
+		if (
+			target.closest(
+				'header, .spl-scene.show, [role="dialog"], dialog, [data-mosa-chrome], .mosa-edit-ui, [data-mosa-popover], .cem-settings-root, .cem-editor-toolbar, .cem-admin-launcher, .cem-mobile-bar'
+			)
+		)
+			return;
+
+		resetWindowScroll();
+		const rect = target.getBoundingClientRect();
+		const vv = window.visualViewport;
+		const visualHeight = vv?.height || window.innerHeight || 0;
+		const viewportHeight = Math.min(window.innerHeight || visualHeight, visualHeight);
+		const viewportOffsetTop = vv?.offsetTop || 0;
+		const safeTop = 96 + viewportOffsetTop;
+		const safeBottom = viewportOffsetTop + viewportHeight - 24;
+		if (rect.top >= safeTop && rect.bottom <= safeBottom) return;
+
+		const next = instance.state.current + rect.top - safeTop - 16;
+		scrollRollyToNumber(Math.max(0, Math.min(next, instance.state.bounding)));
+	}
+
+	function onFocusOut(event) {
+		if (!isEditableTarget(event.target)) return;
+		clearTimeout(focusOutTimer);
+		clearTimeout(settleTimer);
+		focusOutTimer = setTimeout(() => {
+			if (cancelled) return;
+			if (!isEditableTarget(document.activeElement)) {
+				resetWindowScroll();
+				scheduleHeightSync();
+			}
+		}, 80);
+		settleTimer = setTimeout(() => {
+			if (cancelled) return;
+			if (!isEditableTarget(document.activeElement)) {
+				resetWindowScroll();
+				scheduleHeightSync();
+			}
+		}, 380);
+	}
+
+	function onViewportChange() {
+		if (cancelled) return;
+		scheduleHeightSync();
+		clearTimeout(viewportTimer);
+		viewportTimer = setTimeout(() => {
+			if (cancelled) return;
+			const active = document.activeElement;
+			if (isEditableTarget(active)) scrollTargetIntoView(active);
+			else resetWindowScroll();
+			scheduleHeightSync();
+		}, 140);
+	}
+
+	function onVisualViewportScroll() {
+		if (cancelled) return;
+		if (!isEditableTarget(document.activeElement)) resetWindowScroll();
+	}
+
 	function onKeydown(event) {
 		if (!instance || isRollyPaused()) return;
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -151,23 +243,17 @@ export function rollyScene(node, params = {}) {
 	}
 
 	function onFocusIn(event) {
-		if (!instance || isRollyPaused()) return;
 		const target = event.target;
 		if (!(target instanceof HTMLElement) || target === document.body) return;
-		if (
-			target.closest(
-				'header, .spl-scene.show, [role="dialog"], dialog, [data-mosa-chrome], .mosa-edit-ui, [data-mosa-popover], .cem-settings-root, .cem-editor-toolbar, .cem-admin-launcher, .cem-mobile-bar'
-			)
-		)
-			return;
-
-		const rect = target.getBoundingClientRect();
-		const safeTop = 96;
-		const safeBottom = window.innerHeight - 24;
-		if (rect.top >= safeTop && rect.bottom <= safeBottom) return;
-
-		const next = instance.state.current + rect.top - safeTop - 16;
-		scrollRollyToNumber(Math.max(0, Math.min(next, instance.state.bounding)));
+		scrollTargetIntoView(target);
+		if (!isEditableTarget(target)) return;
+		// Le clavier mobile redimensionne la zone visible après le focus :
+		// second passage une fois l'animation du clavier terminée.
+		clearTimeout(settleTimer);
+		settleTimer = setTimeout(() => {
+			if (cancelled) return;
+			if (document.activeElement === target) scrollTargetIntoView(target);
+		}, 320);
 	}
 
 	function onClick(event) {
@@ -228,8 +314,12 @@ export function rollyScene(node, params = {}) {
 			resizeObserver.observe(node.querySelector('[data-rolly-scene]') || node);
 
 			window.addEventListener('load', refresh, { once: true });
+			window.addEventListener('resize', onViewportChange);
+			window.visualViewport?.addEventListener('resize', onViewportChange);
+			window.visualViewport?.addEventListener('scroll', onVisualViewportScroll);
 			window.addEventListener('keydown', onKeydown, { passive: false });
 			document.addEventListener('focusin', onFocusIn);
+			document.addEventListener('focusout', onFocusOut);
 			document.addEventListener('click', onClick);
 		})
 		.catch(() => {});
@@ -239,11 +329,21 @@ export function rollyScene(node, params = {}) {
 			cancelled = true;
 			cancelAnimationFrame(heightSyncFrame);
 			heightSyncFrame = 0;
+			clearTimeout(viewportTimer);
+			clearTimeout(focusOutTimer);
+			clearTimeout(settleTimer);
+			viewportTimer = 0;
+			focusOutTimer = 0;
+			settleTimer = 0;
 			resizeObserver?.disconnect();
 			window.removeEventListener('load', refresh);
+			window.removeEventListener('resize', onViewportChange);
+			window.visualViewport?.removeEventListener('resize', onViewportChange);
+			window.visualViewport?.removeEventListener('scroll', onVisualViewportScroll);
 			document.body?.style.removeProperty('--cem-native-gutter');
 			window.removeEventListener('keydown', onKeydown);
 			document.removeEventListener('focusin', onFocusIn);
+			document.removeEventListener('focusout', onFocusOut);
 			document.removeEventListener('click', onClick);
 			document.documentElement.classList.remove('rolly-active');
 			delete document.documentElement.dataset.rolly;

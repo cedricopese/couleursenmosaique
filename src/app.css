@@ -344,36 +344,72 @@ html.rolly-active .background-objects {
 	color: #fff;
 }
 
-/* Formulaire de contact / réservation */
+/* Formulaire de contact / réservation
+   Mobile et bureau partagent la même organisation en colonnes : 2 colonnes
+   pour nom | prénom et e-mail | téléphone, le motif (objet) sur toute la
+   largeur, puis en réservation type de cours | nombre de personnes et
+   date | créneau sur 2 colonnes (motif seul sur sa ligne), message et bouton
+   sur toute la largeur. */
 .cem-site .contact-form-group {
 	display: grid;
 	grid-gap: var(--cem-form-field-gap, 15px);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	grid-template-areas:
-		'nom'
-		'prenom'
-		'email'
-		'telephone'
-		'objet'
-		'message'
-		'envoyer';
+		'nom prenom'
+		'email telephone'
+		'objet objet'
+		'message message'
+		'envoyer envoyer';
 }
 
 .cem-site .contact-booking-fields {
 	display: grid;
 	grid-gap: var(--cem-form-field-gap, 15px);
-	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-rows: repeat(6, auto);
 	grid-area: booking;
+	align-items: stretch;
+}
+
+/* Subgrid : les labels et les contrôles partagent les mêmes lignes, ce qui
+   aligne parfaitement les contrôles d'une même rangée même si un label passe
+   sur plusieurs lignes. */
+.cem-site .contact-booking-fields > .cem-booking-cell {
+	display: grid;
+	grid-template-rows: subgrid;
+	grid-row: span 2;
+	min-width: 0;
+}
+
+.cem-site .contact-booking-fields .cem-booking-subject {
+	grid-column: 1 / -1;
+	grid-row: 1 / span 2;
+}
+.cem-site .contact-booking-fields .cem-booking-course {
+	grid-column: 1;
+	grid-row: 3 / span 2;
+}
+.cem-site .contact-booking-fields .cem-booking-people {
+	grid-column: 2;
+	grid-row: 3 / span 2;
+	height: auto;
+}
+.cem-site .contact-booking-fields .cem-booking-date {
+	grid-column: 1;
+	grid-row: 5 / span 2;
+}
+.cem-site .contact-booking-fields .cem-booking-slot {
+	grid-column: 2;
+	grid-row: 5 / span 2;
 }
 
 .cem-site .contact-form-group.has-booking {
 	grid-template-areas:
-		'nom'
-		'prenom'
-		'email'
-		'telephone'
-		'booking'
-		'message'
-		'envoyer';
+		'nom prenom'
+		'email telephone'
+		'booking booking'
+		'message message'
+		'envoyer envoyer';
 }
 
 /* Chaque champ est explicitement rattaché à sa zone de grille : sans cela,
@@ -512,6 +548,19 @@ html.rolly-active .background-objects {
 	display: grid;
 	grid-template-columns: 1fr;
 	gap: var(--cem-form-field-gap, 15px);
+}
+.cem-site .reservation-form .form-row.two {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cem-site .reservation-form .form-row.cem-booking-row {
+	grid-template-rows: auto auto;
+	align-items: stretch;
+}
+.cem-site .reservation-form .form-row.cem-booking-row > .cem-booking-cell {
+	display: grid;
+	grid-template-rows: subgrid;
+	grid-row: span 2;
+	min-width: 0;
 }
 
 .cem-site .form-help {
