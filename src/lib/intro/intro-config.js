@@ -35,7 +35,12 @@ export const INTRO_DEFAULTS = {
 	desktop_shrink_duration: 600,
 	desktop_shrink_stagger: 12,
 	desktop_shrink_ease: 'back.in(1.7)',
-	desktop_overlay_fade: 160
+	desktop_overlay_fade: 160,
+	mobile_flight_delay: 100,
+	mobile_flight_duration: 840,
+	mobile_flight_stagger: 55,
+	mobile_flight_ease: 'elastic.out(1, 0.62)',
+	mobile_overlay_fade: 220
 };
 
 // Paramètres du cœur visuel repris de l'animation du logo s'ils ne sont pas

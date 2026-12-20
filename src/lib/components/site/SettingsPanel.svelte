@@ -1607,6 +1607,13 @@
 		['power3.in', 'Accélération forte'],
 		['elastic.in(1, 0.4)', 'Élastique marqué']
 	];
+	const INTRO_FLIGHT_EASE_OPTIONS = [
+		['elastic.out(1, 0.62)', 'Élastique'],
+		['elastic.out(1, 0.45)', 'Très élastique'],
+		['elastic.out(1, 0.8)', 'Élastique doux'],
+		['back.out(1.8)', 'Rebond'],
+		['power3.out', 'Fluide']
+	];
 	const BLEND_MODE_OPTIONS = [
 		['normal', 'Normal'],
 		['multiply', 'Produit (multiply)'],
@@ -1719,7 +1726,12 @@
 		{ key: 'desktop_shrink_duration', label: 'Durée de réduction d’une lettre', kind: 'number', min: 80, max: 3000, step: 10, unit: 'ms', default: 600 },
 		{ key: 'desktop_shrink_stagger', label: 'Décalage entre lettres (réduction)', kind: 'number', min: 0, max: 200, step: 1, unit: 'ms', default: 12 },
 		{ key: 'desktop_shrink_ease', label: 'Courbe de réduction', kind: 'choice', options: INTRO_SHRINK_EASE_OPTIONS },
-		{ key: 'desktop_overlay_fade', label: 'Durée du fondu de sortie', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 160 }
+		{ key: 'desktop_overlay_fade', label: 'Durée du fondu de sortie', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 160 },
+		{ key: 'mobile_flight_delay', label: 'Pause avant l’envol', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 100 },
+		{ key: 'mobile_flight_duration', label: 'Durée du vol d’une lettre', kind: 'number', min: 80, max: 3000, step: 10, unit: 'ms', default: 840 },
+		{ key: 'mobile_flight_stagger', label: 'Décalage entre lettres (vol)', kind: 'number', min: 0, max: 300, step: 1, unit: 'ms', default: 55 },
+		{ key: 'mobile_flight_ease', label: 'Courbe de l’envol', kind: 'choice', options: INTRO_FLIGHT_EASE_OPTIONS },
+		{ key: 'mobile_overlay_fade', label: 'Durée du fondu de sortie mobile', kind: 'number', min: 0, max: 2000, step: 10, unit: 'ms', default: 220 }
 	];
 
 	const logoAnimationFields = [
@@ -2245,7 +2257,12 @@
 			desktop_shrink_duration: 'Sortie (cartoon)',
 			desktop_shrink_stagger: 'Sortie (cartoon)',
 			desktop_shrink_ease: 'Sortie (cartoon)',
-			desktop_overlay_fade: 'Sortie (cartoon)'
+			desktop_overlay_fade: 'Sortie (cartoon)',
+			mobile_flight_delay: 'Envol mobile (accueil uniquement)',
+			mobile_flight_duration: 'Envol mobile (accueil uniquement)',
+			mobile_flight_stagger: 'Envol mobile (accueil uniquement)',
+			mobile_flight_ease: 'Envol mobile (accueil uniquement)',
+			mobile_overlay_fade: 'Envol mobile (accueil uniquement)'
 		},
 		title_animation: {
 			load_enabled: 'Chargement & survol',
@@ -3350,11 +3367,12 @@
 							Animation d'introduction affichée à la première visite du site (toutes les pages) et à
 							chaque arrivée directe sur l'accueil. Le cœur de l'animation reprend le rendu du logo :
 							apparition lettre par lettre, cycle de couleurs harmoniques et <strong>les deux
-							amplitudes</strong> (rotation et déplacement vertical aléatoires). Sur bureau comme sur
-							mobile, les lettres effectuent ensuite un petit agrandissement puis se réduisent et
-							disparaissent avant l'apparition de la page. Le bouton <strong>Mobile</strong> règle la
-							valeur mobile d'un paramètre d'apparition (sans surcharge, la valeur bureau est utilisée) ;
-							le groupe « Sortie (cartoon) » s'applique aux deux formats.
+							amplitudes</strong> (rotation et déplacement vertical aléatoires). Sur bureau et sur les
+							pages de contenu mobile, les lettres effectuent ensuite la sortie cartoon (agrandissement,
+							réduction et disparition). Sur mobile, uniquement sur la page d'accueil, chaque lettre
+							s'envole vers sa position exacte dans le header (groupe « Envol mobile (accueil
+							uniquement) »). Le bouton <strong>Mobile</strong> règle la valeur mobile d'un paramètre
+							d'apparition (sans surcharge, la valeur bureau est utilisée).
 						</p>
 						<div class="cem-intro-live">
 							<div class="cem-intro-live-actions">
