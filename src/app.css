@@ -402,26 +402,56 @@ html.rolly-active .background-objects {
 		var(--cem-form-field-padding-bottom, 8px) var(--cem-form-field-padding-left, 15px);
 	width: 100%;
 	font-family: inherit;
-	font-size: inherit;
-	line-height: 1.5;
+	font-size: var(
+		--cem-form-text-size,
+		var(--cem-paragraph-font-size, inherit)
+	);
+	font-weight: var(
+		--cem-form-text-weight,
+		var(--cem-paragraph-weight, inherit)
+	);
+	line-height: var(
+		--cem-form-text-line-height,
+		var(--cem-paragraph-line-height, 1.5)
+	);
+	letter-spacing: var(--cem-form-text-letter-spacing, normal);
+}
+
+.cem-site .wpcf7-form select.cem-field-empty {
+	color: var(--cem-form-placeholder-color, #9a9a9a);
 }
 
 .cem-site .wpcf7-form input::placeholder,
 .cem-site .wpcf7-form textarea::placeholder {
 	color: var(--cem-form-placeholder-color, #9a9a9a);
+	font-size: var(
+		--cem-form-placeholder-size,
+		var(--cem-paragraph-font-size, inherit)
+	);
+	font-weight: var(
+		--cem-form-placeholder-weight,
+		var(--cem-paragraph-weight, inherit)
+	);
 	opacity: 1;
 }
 
 .cem-site .wpcf7-form .form-label,
-.cem-site .wpcf7-form .cem-form-label {
+.cem-site .wpcf7-form .cem-form-label,
+.cem-site .form-label {
 	color: var(--cem-form-label-color, #575757);
+	display: var(--cem-form-label-display, block);
+	font-size: var(--cem-form-label-size, 12px);
+	font-weight: var(--cem-form-label-weight, 500);
+	letter-spacing: var(--cem-form-label-letter-spacing, normal);
 }
 
 .cem-site input:focus,
 .cem-site textarea:focus,
 .cem-site select:focus {
-	color: #111;
-	outline: 2px solid rgba(50, 55, 60, 0.2);
+	color: var(--cem-input-text-color, #777);
+	outline: none;
+	box-shadow: none;
+	border-color: var(--cem-form-focus-color, var(--cem-form-focus-default-color, #32373c));
 }
 
 .cem-site .wpcf7-form-control.wpcf7-not-valid {
@@ -485,8 +515,35 @@ html.rolly-active .background-objects {
 			'message message'
 			'envoyer envoyer';
 	}
+	.cem-site .contact-form-group.has-booking {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		grid-template-areas:
+			'nom nom nom prenom prenom prenom'
+			'email email email telephone telephone telephone'
+			'booking booking booking booking booking booking'
+			'message message message message message message'
+			'envoyer envoyer envoyer envoyer envoyer envoyer';
+	}
 	.cem-site .contact-booking-fields {
-		grid-template-columns: repeat(2, 1fr);
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		grid-template-areas:
+			'subject subject course course people people'
+			'date date date slot slot slot';
+	}
+	.cem-site .contact-booking-fields .cem-booking-subject {
+		grid-area: subject;
+	}
+	.cem-site .contact-booking-fields .cem-booking-course {
+		grid-area: course;
+	}
+	.cem-site .contact-booking-fields .cem-booking-people {
+		grid-area: people;
+	}
+	.cem-site .contact-booking-fields .cem-booking-date {
+		grid-area: date;
+	}
+	.cem-site .contact-booking-fields .cem-booking-slot {
+		grid-area: slot;
 	}
 	.cem-site .reservation-form .form-row.two {
 		grid-template-columns: 1fr 1fr;
@@ -1394,12 +1451,22 @@ html.cem-editing[data-cem-edit-outlines="always"] [data-cem-editable]:focus {
 /* Slider de sélection du nombre de personnes */
 .cem-site .cem-people-field {
 	margin: 0;
+	display: flex;
+	flex-direction: column;
+	align-self: stretch;
+	height: 100%;
+}
+
+.cem-site .cem-people-field > .form-label {
+	margin-bottom: 4px;
+	flex: 0 0 auto;
 }
 
 .cem-site .cem-people-slider {
 	display: flex;
 	align-items: center;
 	gap: 12px;
+	flex: 1 1 auto;
 	min-height: 42px;
 }
 
@@ -5106,6 +5173,37 @@ html.cem-site-intro-active .cem-settings-root {
 				--cem-form-field-padding-mobile-left,
 				var(--cem-form-field-padding-left, 15px)
 			);
+		font-size: var(
+			--cem-form-text-size-mobile,
+			var(
+				--cem-form-text-size,
+				var(--cem-paragraph-font-size-mobile, var(--cem-paragraph-font-size, inherit))
+			)
+		);
+		font-weight: var(
+			--cem-form-text-weight-mobile,
+			var(
+				--cem-form-text-weight,
+				var(--cem-paragraph-weight-mobile, var(--cem-paragraph-weight, inherit))
+			)
+		);
+		line-height: var(
+			--cem-form-text-line-height-mobile,
+			var(
+				--cem-form-text-line-height,
+				var(--cem-paragraph-line-height-mobile, var(--cem-paragraph-line-height, 1.5))
+			)
+		);
+		letter-spacing: var(
+			--cem-form-text-letter-spacing-mobile,
+			var(--cem-form-text-letter-spacing, normal)
+		);
+	}
+	.cem-site .wpcf7-form select.cem-field-empty {
+		color: var(
+			--cem-form-placeholder-color-mobile,
+			var(--cem-form-placeholder-color, #9a9a9a)
+		);
 	}
 	.cem-site .wpcf7-form input::placeholder,
 	.cem-site .wpcf7-form textarea::placeholder {
@@ -5113,12 +5211,36 @@ html.cem-site-intro-active .cem-settings-root {
 			--cem-form-placeholder-color-mobile,
 			var(--cem-form-placeholder-color, #9a9a9a)
 		);
+		font-size: var(
+			--cem-form-placeholder-size-mobile,
+			var(
+				--cem-form-placeholder-size,
+				var(--cem-paragraph-font-size-mobile, var(--cem-paragraph-font-size, inherit))
+			)
+		);
+		font-weight: var(
+			--cem-form-placeholder-weight-mobile,
+			var(
+				--cem-form-placeholder-weight,
+				var(--cem-paragraph-weight-mobile, var(--cem-paragraph-weight, inherit))
+			)
+		);
 	}
 	.cem-site .wpcf7-form .form-label,
-	.cem-site .wpcf7-form .cem-form-label {
+	.cem-site .wpcf7-form .cem-form-label,
+	.cem-site .form-label {
 		color: var(
 			--cem-form-label-color-mobile,
 			var(--cem-form-label-color, #575757)
+		);
+		font-size: var(--cem-form-label-size-mobile, var(--cem-form-label-size, 12px));
+		font-weight: var(
+			--cem-form-label-weight-mobile,
+			var(--cem-form-label-weight, 500)
+		);
+		letter-spacing: var(
+			--cem-form-label-letter-spacing-mobile,
+			var(--cem-form-label-letter-spacing, normal)
 		);
 	}
 	.cem-site .form-help {
@@ -5206,6 +5328,171 @@ html.cem-site-intro-active .cem-settings-root {
 	justify-content: space-between;
 	gap: 8px;
 	width: 100%;
+}
+
+/* Focus des champs : bordure 1px existante uniquement (pas d'outline superposé),
+   couleur unique par défaut ou aléatoire selon l'harmonie à chaque focus. */
+.cem-site .wpcf7-form input:focus,
+.cem-site .wpcf7-form textarea:focus,
+.cem-site .wpcf7-form select:focus {
+	outline: none !important;
+	box-shadow: none !important;
+	border-color: var(--cem-form-focus-color, var(--cem-form-focus-default-color, #32373c)) !important;
+}
+
+/* Sélecteur de date personnalisé */
+.cem-site .cem-date-picker {
+	position: relative;
+	width: 100%;
+}
+.cem-site .wpcf7-form .cem-date-input {
+	width: 100%;
+	padding-right: 44px !important;
+	cursor: pointer;
+}
+.cem-site .wpcf7-form .cem-date-toggle {
+	position: absolute;
+	top: 50%;
+	right: 6px;
+	transform: translateY(-50%);
+	width: 34px;
+	height: 34px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	margin: 0;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 8px !important;
+	background: transparent !important;
+	color: var(--cem-input-text-color, #777) !important;
+	box-shadow: none !important;
+	cursor: pointer;
+	line-height: 1;
+}
+.cem-site .wpcf7-form .cem-date-toggle:hover,
+.cem-site .wpcf7-form .cem-date-toggle:focus {
+	background: transparent !important;
+	color: var(--cem-form-focus-default-color, #32373c) !important;
+	outline: none;
+}
+.cem-site .wpcf7-form .cem-date-toggle svg {
+	display: block;
+}
+.cem-site .wpcf7-form .wpcf7-not-valid,
+.cem-site .cem-date-picker.is-invalid .cem-date-input {
+	border-color: #b32d2e !important;
+}
+.cem-site .cem-date-popover {
+	position: absolute;
+	left: 0;
+	top: calc(100% + 6px);
+	z-index: 600;
+	width: 292px;
+	max-width: calc(100vw - 32px);
+	padding: 12px;
+	box-sizing: border-box;
+	border: 1px solid #e5e7eb;
+	border-radius: 12px;
+	background: #ffffff;
+	color: #111827;
+	font-family: var(--cem-font-body, Poppins, sans-serif);
+	font-size: 13px;
+	line-height: 1.4;
+	text-align: left;
+	box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.35);
+}
+.cem-date-popover button {
+	font-family: inherit;
+	font-size: inherit;
+	line-height: 1.2;
+	background: transparent !important;
+	border: 0 !important;
+	color: #111827 !important;
+	padding: 0 !important;
+	margin: 0 !important;
+	box-shadow: none !important;
+	cursor: pointer;
+	text-transform: none;
+	outline: none;
+}
+.cem-date-popover button:hover {
+	background: #f3f4f6 !important;
+	color: #111827 !important;
+}
+.cem-date-popover button:focus-visible {
+	outline: 2px solid #2563eb;
+	outline-offset: 2px;
+}
+.cem-date-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+.cem-date-nav {
+	width: 30px;
+	height: 30px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	border-radius: 8px;
+}
+.cem-date-month {
+	font-weight: 600;
+	font-size: 14px;
+	text-transform: capitalize;
+}
+.cem-date-weekdays {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 2px;
+	margin-bottom: 4px;
+	color: #6b7280;
+	font-size: 11px;
+	text-align: center;
+}
+.cem-date-grid {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 2px;
+}
+.cem-date-day {
+	width: 100%;
+	height: 32px;
+	font-size: 12.5px;
+	font-variant-numeric: tabular-nums;
+	border-radius: 8px;
+}
+.cem-date-day.is-outside {
+	color: #9ca3af !important;
+}
+.cem-date-day.is-today {
+	box-shadow: inset 0 0 0 1px #cbd5e1 !important;
+}
+.cem-date-day.is-selected,
+.cem-date-day.is-selected:hover {
+	background: var(--cem-button-bg, #32373c) !important;
+	color: var(--cem-button-color, #ffffff) !important;
+}
+.cem-date-day:disabled {
+	opacity: 0.35;
+	cursor: not-allowed !important;
+}
+.cem-date-foot {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px solid #f1f2f4;
+}
+.cem-date-foot-btn {
+	font-size: 11px !important;
+	padding: 4px 8px !important;
+	border-radius: 6px;
 }
 
 /* Aperçu live de l'intro : contrôles dans le panneau. */

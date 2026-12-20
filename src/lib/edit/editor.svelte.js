@@ -135,6 +135,7 @@ const COLOR_VARS = {
 	form_placeholder_color_mobile: '--cem-form-placeholder-color-mobile',
 	form_help_color: '--cem-form-help-color',
 	form_help_color_mobile: '--cem-form-help-color-mobile',
+	form_focus_color: '--cem-form-focus-default-color',
 	input_bg_mobile: '--cem-input-bg-mobile',
 	input_border_color_mobile: '--cem-input-border-color-mobile',
 	input_text_color_mobile: '--cem-input-text-color-mobile',
@@ -171,8 +172,32 @@ const FORM_NUMBER_VAR_BASES = {
 	form_field_gap: '--cem-form-field-gap',
 	form_border_radius: '--cem-form-border-radius',
 	form_field_border_width: '--cem-form-field-border-width',
-	form_field_radius: '--cem-form-field-radius'
+	form_field_radius: '--cem-form-field-radius',
+	form_text_size: '--cem-form-text-size',
+	form_text_weight: '--cem-form-text-weight',
+	form_text_line_height: '--cem-form-text-line-height',
+	form_text_letter_spacing: '--cem-form-text-letter-spacing',
+	form_placeholder_size: '--cem-form-placeholder-size',
+	form_placeholder_weight: '--cem-form-placeholder-weight',
+	form_label_size: '--cem-form-label-size',
+	form_label_weight: '--cem-form-label-weight',
+	form_label_letter_spacing: '--cem-form-label-letter-spacing'
 };
+const FORM_NUMBER_UNITLESS = new Set([
+	'form_text_weight',
+	'form_text_line_height',
+	'form_placeholder_weight',
+	'form_label_weight'
+]);
+const FORM_NUMBER_AUTO_ZERO = new Set([
+	'form_text_size',
+	'form_text_weight',
+	'form_text_line_height',
+	'form_text_letter_spacing',
+	'form_placeholder_size',
+	'form_placeholder_weight',
+	'form_label_letter_spacing'
+]);
 
 // Paramètres de boîte [haut, droite, bas, gauche] -> variables CSS par côté.
 export const BOX_VAR_BASES = {
@@ -244,6 +269,15 @@ export const MOBILE_NUMBER_VAR_BASES = {
 	form_border_radius: '--cem-form-border-radius',
 	form_field_border_width: '--cem-form-field-border-width',
 	form_field_radius: '--cem-form-field-radius',
+	form_text_size: '--cem-form-text-size',
+	form_text_weight: '--cem-form-text-weight',
+	form_text_line_height: '--cem-form-text-line-height',
+	form_text_letter_spacing: '--cem-form-text-letter-spacing',
+	form_placeholder_size: '--cem-form-placeholder-size',
+	form_placeholder_weight: '--cem-form-placeholder-weight',
+	form_label_size: '--cem-form-label-size',
+	form_label_weight: '--cem-form-label-weight',
+	form_label_letter_spacing: '--cem-form-label-letter-spacing',
 	h4_font_size: '--cem-h4-font-size',
 	h5_font_size: '--cem-h5-font-size',
 	h6_font_size: '--cem-h6-font-size',
@@ -297,7 +331,11 @@ const MOBILE_NUMBER_UNITLESS = new Set([
 	'parallax_speed_4',
 	'rolly_ease',
 	'rolly_mouse_multiplier',
-	'rolly_touch_multiplier'
+	'rolly_touch_multiplier',
+	'form_text_weight',
+	'form_text_line_height',
+	'form_placeholder_weight',
+	'form_label_weight'
 ]);
 const MOBILE_NUMBER_MS = new Set(['button_transition']);
 
@@ -395,6 +433,7 @@ const ALL_THEME_VARS = [
 	...Object.values(COLOR_VARS),
 	...Object.values(AUTO_PX_VARS),
 	...Object.values(FORM_NUMBER_VAR_BASES),
+	'--cem-form-label-display',
 	'--cem-radius',
 	'--cem-site-max-width',
 	'--cem-header-col-width',
@@ -868,8 +907,11 @@ export function buildThemeVars(theme = {}) {
 		const raw = theme[key];
 		if (raw === null || raw === undefined || raw === '') continue;
 		const value = Number(raw);
-		if (Number.isFinite(value) && value >= 0) set(base, `${value}px`);
+		if (!Number.isFinite(value) || value < 0) continue;
+		if (FORM_NUMBER_AUTO_ZERO.has(key) && value === 0) continue;
+		set(base, FORM_NUMBER_UNITLESS.has(key) ? String(value) : `${value}px`);
 	}
+	set('--cem-form-label-display', theme.form_show_labels === false ? 'none' : 'block');
 	// Surcharges mobile des paramètres numériques (0 ou absent = valeur desktop).
 	for (const [key, base] of Object.entries(MOBILE_NUMBER_VAR_BASES)) {
 		const value = Number(theme[`${key}_mobile`]);

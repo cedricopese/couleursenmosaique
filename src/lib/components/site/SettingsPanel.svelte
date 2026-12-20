@@ -111,6 +111,15 @@
 		'form_border_radius',
 		'form_field_border_width',
 		'form_field_radius',
+		'form_text_size',
+		'form_text_weight',
+		'form_text_line_height',
+		'form_text_letter_spacing',
+		'form_placeholder_size',
+		'form_placeholder_weight',
+		'form_label_size',
+		'form_label_weight',
+		'form_label_letter_spacing',
 		'object_1_x',
 		'object_1_y',
 		'object_2_x',
@@ -733,6 +742,18 @@
 		form_field_radius: 'Champs du formulaire',
 		form_field_padding: 'Champs du formulaire',
 		form_field_gap: 'Champs du formulaire',
+		form_text_size: 'Typographie — textes saisis',
+		form_text_weight: 'Typographie — textes saisis',
+		form_text_line_height: 'Typographie — textes saisis',
+		form_text_letter_spacing: 'Typographie — textes saisis',
+		form_placeholder_size: 'Typographie — placeholders',
+		form_placeholder_weight: 'Typographie — placeholders',
+		form_show_labels: 'Labels',
+		form_label_size: 'Labels',
+		form_label_weight: 'Labels',
+		form_label_letter_spacing: 'Labels',
+		form_focus_random: 'Focus des champs',
+		form_focus_color: 'Focus des champs',
 		font_display: 'Polices',
 		font_body: 'Polices',
 		font_accent: 'Polices',
@@ -1334,7 +1355,23 @@
 		{ key: 'form_field_border_width', label: 'Épaisseur de bordure des champs', kind: 'number', min: 0, max: 12, step: 1, unit: 'px', default: 1 },
 		{ key: 'form_field_radius', label: 'Arrondi des champs', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', default: 8 },
 		{ key: 'form_field_padding', label: 'Marges intérieures des champs (padding)', kind: 'box', min: 0, max: 80, step: 1, unit: 'px', default: [8, 15, 8, 15] },
-		{ key: 'form_field_gap', label: 'Espace entre les champs (gap)', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', default: 15 }
+		{ key: 'form_field_gap', label: 'Espace entre les champs (gap)', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', default: 15 },
+		// Typographie des textes saisis
+		{ key: 'form_text_size', label: 'Taille du texte saisi', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', default: 0, help: '0 = taille des paragraphes' },
+		{ key: 'form_text_weight', label: 'Graisse du texte saisi', kind: 'number', min: 0, max: 900, step: 10, default: 0, help: '0 = graisse des paragraphes' },
+		{ key: 'form_text_line_height', label: 'Interligne du texte saisi', kind: 'number', min: 0, max: 3, step: 0.05, default: 0, help: '0 = interligne des paragraphes' },
+		{ key: 'form_text_letter_spacing', label: 'Interlettrage du texte saisi', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		// Typographie des placeholders
+		{ key: 'form_placeholder_size', label: 'Taille du placeholder', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', default: 0, help: '0 = taille des paragraphes' },
+		{ key: 'form_placeholder_weight', label: 'Graisse du placeholder', kind: 'number', min: 0, max: 900, step: 10, default: 0, help: '0 = graisse des paragraphes' },
+		// Labels
+		{ key: 'form_show_labels', label: 'Afficher les labels', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']], default: true },
+		{ key: 'form_label_size', label: 'Taille des labels', kind: 'number', min: 8, max: 60, step: 1, unit: 'px', default: 12 },
+		{ key: 'form_label_weight', label: 'Graisse des labels', kind: 'number', min: 100, max: 900, step: 10, default: 500 },
+		{ key: 'form_label_letter_spacing', label: 'Interlettrage des labels', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		// Focus
+		{ key: 'form_focus_random', label: 'Couleur de focus aléatoire (harmonie du logo)', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']], default: false },
+		{ key: 'form_focus_color', label: 'Couleur de focus par défaut', kind: 'color', fallback: '#32373c' }
 	];
 
 	// Arrondis des boutons et des images, réglables séparément pour bureau et mobile.
@@ -2957,9 +2994,12 @@
 					{:else if themeSection === 'form'}
 						<p class="cem-settings-note">
 							Apparence du formulaire de contact et du formulaire de réservation : conteneur, champs,
-							espacements, bordures et couleurs (textes saisis, labels, placeholders et textes d’aide). Le
-							bouton <strong>Mobile</strong> règle une valeur propre au mobile ; sans surcharge, la valeur
-							bureau est utilisée.
+							espacements, bordures, couleurs (textes saisis, labels, placeholders et textes d’aide),
+							typographie (tailles, graisses, interlignes, interlettrages des textes saisis, placeholders
+							et labels), affichage des labels et focus (couleur unique ou aléatoire selon l’harmonie à
+							chaque focus). Par défaut, les textes saisis et les placeholders ont la taille et la graisse
+							des paragraphes. Le bouton <strong>Mobile</strong> règle une valeur propre au mobile ; sans
+							surcharge, la valeur bureau est utilisée.
 						</p>
 						{@render renderFields(formFields)}
 					{:else if themeSection === 'radius'}

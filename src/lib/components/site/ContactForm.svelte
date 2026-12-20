@@ -1,6 +1,7 @@
 <script>
 	import { SLOTS, COURSES } from '$lib/config.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
+	import DatePicker from './DatePicker.svelte';
 
 	let { showBooking = true } = $props();
 
@@ -11,14 +12,20 @@
 	let subject = $state('Réserver un cours');
 	let message = $state('');
 	let date = $state('');
-	let slot = $state('matin');
-	let course = $state('Cours adulte');
+	let slot = $state('');
+	let course = $state('');
 	let participants = $state(1);
 	let website = $state('');
 	let sending = $state(false);
 	let feedback = $state('');
 	let feedbackType = $state('');
 	let errors = $state({});
+	const submitLabel = $derived.by(() => {
+		if (sending) return 'Envoi…';
+		if (subject === 'Réserver un cours') return 'Réserver mon cours';
+		if (subject === "Demande d'informations") return 'Demander des informations';
+		return 'Envoyer mon message';
+	});
 
 	const isBooking = $derived(showBooking && subject === 'Réserver un cours');
 
@@ -94,8 +101,8 @@
 			subject = 'Réserver un cours';
 			message = '';
 			date = '';
-			slot = 'matin';
-			course = 'Cours adulte';
+			slot = '';
+			course = '';
 			participants = 1;
 			errors = {};
 		} catch (error) {
@@ -165,53 +172,43 @@
 				</span>
 			</label>
 		</p>
-		<div id="contact-objet">
-			<p>
+		{#snippet subjectField()}
+			<label>
+				<span class="form-label">Objet</span>
 				<span class="wpcf7-form-control-wrap" data-name="your-subject">
-					<select name="your-subject" bind:value={subject}>
+					<select
+						name="your-subject"
+						class:cem-field-empty={!subject}
+						bind:value={subject}
+					>
 						<option value="Réserver un cours">Réserver un cours</option>
 						<option value="Demande d'informations">Demande d'informations</option>
 						<option value="Autre">Autre</option>
 					</select>
 				</span>
-			</p>
-		</div>
+			</label>
+		{/snippet}
 
 		{#if isBooking}
 			<div class="contact-booking-fields">
-				<p>
+				<p class="cem-booking-subject">{@render subjectField()}</p>
+				<p class="cem-booking-course">
 					<label>
-						<span class="form-label">Date souhaitée</span>
-						<input
-							type="date"
-							name="date"
-							min={minDate}
-							class:wpcf7-not-valid={errors.date}
-							bind:value={date}
-						/>
-					</label>
-				</p>
-				<p>
-					<label>
-						<span class="form-label">Créneau</span>
-						<select name="slot" class:wpcf7-not-valid={errors.slot} bind:value={slot}>
-							{#each SLOTS as item}
-								<option value={item.value}>{item.label}</option>
-							{/each}
-						</select>
-					</label>
-				</p>
-				<p>
-					<label>
-						<span class="form-label">Cours</span>
-						<select name="course" class:wpcf7-not-valid={errors.course} bind:value={course}>
+						<span class="form-label">Type de cours</span>
+						<select
+							name="course"
+							class:wpcf7-not-valid={errors.course}
+							class:cem-field-empty={!course}
+							bind:value={course}
+						>
+							<option value="" disabled>Choisir un cours</option>
 							{#each COURSES as item}
 								<option value={item}>{item}</option>
 							{/each}
 						</select>
 					</label>
 				</p>
-				<div class="cem-people-field">
+				<div class="cem-people-field cem-booking-people">
 					<label class="form-label" for="contact-participants">Nombre de personnes (max 5)</label>
 					<div class="cem-people-slider">
 						<input
@@ -228,6 +225,36 @@
 						<span class="cem-people-value" aria-live="polite">{participants}</span>
 					</div>
 				</div>
+				<div class="cem-booking-date">
+					<label class="form-label" for="contact-date">Date souhaitée</label>
+					<DatePicker
+						id="contact-date"
+						bind:value={date}
+						min={minDate}
+						invalid={errors.date}
+						ariaLabel="Date souhaitée"
+					/>
+				</div>
+				<p class="cem-booking-slot">
+					<label>
+						<span class="form-label">Créneau</span>
+						<select
+							name="slot"
+							class:wpcf7-not-valid={errors.slot}
+							class:cem-field-empty={!slot}
+							bind:value={slot}
+						>
+							<option value="" disabled>Choisir un créneau</option>
+							{#each SLOTS as item}
+								<option value={item.value}>{item.label}</option>
+							{/each}
+						</select>
+					</label>
+				</p>
+			</div>
+		{:else}
+			<div id="contact-objet" class="cem-subject-row">
+				<p>{@render subjectField()}</p>
 			</div>
 		{/if}
 
@@ -254,7 +281,7 @@
 					disabled={sending}
 				>
 					<Icon name={isBooking ? 'calendar-check' : 'send-arrow'} size={18} stroke={1.7} />
-					<span>{sending ? 'Envoi…' : 'Envoyer'}</span>
+					<span>{submitLabel}</span>
 				</button>
 			</p>
 		</div>

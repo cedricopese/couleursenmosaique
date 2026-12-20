@@ -9,6 +9,7 @@
 		themeResponsiveNumber
 	} from '$lib/edit/editor.svelte.js';
 	import { initLinkFx } from '$lib/edit/link-fx.js';
+	import { initFormFocusFx } from '$lib/edit/form-fx.js';
 	import { createPageExitController } from '$lib/navigation/page-exit.js';
 	import Header from '$lib/components/site/Header.svelte';
 	import Footer from '$lib/components/site/Footer.svelte';
@@ -176,12 +177,14 @@
 	const isHomeRoute = $derived((pageState.url?.pathname || '/') === '/');
 
 	let stopLinkFx = null;
+	let stopFormFocusFx = null;
 	let pageExit = null;
 	onMount(() => {
 		stopLinkFx = initLinkFx({
 			getTheme: liveTheme,
 			canPreview: () => true
 		});
+		stopFormFocusFx = initFormFocusFx({ getTheme: liveTheme });
 		pageExit = createPageExitController({
 			getTheme: liveTheme,
 			isBlocked: () => Boolean(editor.active)
@@ -189,6 +192,7 @@
 	});
 	onDestroy(() => {
 		stopLinkFx?.();
+		stopFormFocusFx?.();
 		pageExit?.destroy();
 	});
 </script>

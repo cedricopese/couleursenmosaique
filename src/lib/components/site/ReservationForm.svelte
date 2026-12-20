@@ -1,14 +1,15 @@
 <script>
 	import { SLOTS, COURSES } from '$lib/config.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
+	import DatePicker from './DatePicker.svelte';
 
 	let name = $state('');
 	let firstname = $state('');
 	let email = $state('');
 	let phone = $state('');
-	let course = $state(COURSES[0]);
+	let course = $state('');
 	let date = $state('');
-	let slot = $state('matin');
+	let slot = $state('');
 	let participants = $state(1);
 	let message = $state('');
 	let website = $state('');
@@ -81,7 +82,8 @@
 			email = '';
 			phone = '';
 			date = '';
-			slot = 'matin';
+			slot = '';
+			course = '';
 			participants = 1;
 			message = '';
 			errors = {};
@@ -150,8 +152,13 @@
 	<div class="form-row two">
 		<p>
 			<label>
-				<span class="form-label">Cours souhaité *</span>
-				<select class:wpcf7-not-valid={errors.course} bind:value={course}>
+				<span class="form-label">Type de cours *</span>
+				<select
+					class:wpcf7-not-valid={errors.course}
+					class:cem-field-empty={!course}
+					bind:value={course}
+				>
+					<option value="" disabled>Choisir un cours</option>
 					{#each COURSES as item}
 						<option value={item}>{item}</option>
 					{/each}
@@ -176,21 +183,25 @@
 		</div>
 	</div>
 	<div class="form-row two">
-		<p>
-			<label>
-				<span class="form-label">Date souhaitée *</span>
-				<input
-					type="date"
-					min={minDate}
-					class:wpcf7-not-valid={errors.date}
-					bind:value={date}
-				/>
-			</label>
-		</p>
+		<div class="cem-booking-date">
+			<label class="form-label" for="reservation-date">Date souhaitée *</label>
+			<DatePicker
+				id="reservation-date"
+				bind:value={date}
+				min={minDate}
+				invalid={errors.date}
+				ariaLabel="Date souhaitée"
+			/>
+		</div>
 		<p>
 			<label>
 				<span class="form-label">Créneau *</span>
-				<select class:wpcf7-not-valid={errors.slot} bind:value={slot}>
+				<select
+					class:wpcf7-not-valid={errors.slot}
+					class:cem-field-empty={!slot}
+					bind:value={slot}
+				>
+					<option value="" disabled>Choisir un créneau</option>
 					{#each SLOTS as item}
 						<option value={item.value}>{item.label}</option>
 					{/each}

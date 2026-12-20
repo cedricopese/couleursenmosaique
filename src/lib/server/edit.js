@@ -101,6 +101,7 @@ const THEME_COLOR_KEYS = [
 	'form_placeholder_color_mobile',
 	'form_help_color',
 	'form_help_color_mobile',
+	'form_focus_color',
 	'input_bg_mobile',
 	'input_border_color_mobile',
 	'input_text_color_mobile',
@@ -178,6 +179,15 @@ const THEME_NUMBER_KEYS = {
 	form_border_radius: [0, 100],
 	form_field_border_width: [0, 12],
 	form_field_radius: [0, 120],
+	form_text_size: [0, 80],
+	form_text_weight: [0, 900],
+	form_text_line_height: [0, 3],
+	form_text_letter_spacing: [-10, 30],
+	form_placeholder_size: [0, 80],
+	form_placeholder_weight: [0, 900],
+	form_label_size: [8, 60],
+	form_label_weight: [100, 900],
+	form_label_letter_spacing: [-10, 30],
 	rolly_ease: [0.02, 0.6],
 	rolly_mouse_multiplier: [0.2, 4],
 	rolly_touch_multiplier: [0.2, 4],
@@ -282,7 +292,16 @@ const MOBILE_NUMBER_BASES = [
 	'form_field_gap',
 	'form_border_radius',
 	'form_field_border_width',
-	'form_field_radius'
+	'form_field_radius',
+	'form_text_size',
+	'form_text_weight',
+	'form_text_line_height',
+	'form_text_letter_spacing',
+	'form_placeholder_size',
+	'form_placeholder_weight',
+	'form_label_size',
+	'form_label_weight',
+	'form_label_letter_spacing'
 ];
 // Paramètres typographiques propres à chaque niveau de titre H1 à H6 (bureau + mobile).
 for (let level = 1; level <= 6; level += 1) {
@@ -391,7 +410,9 @@ const THEME_BOOL_KEYS = {
 	mobile_bar_hide_fade: true,
 	mobile_bar_hide_slide: true,
 	mobile_bar_show_fade: true,
-	mobile_bar_show_slide: true
+	mobile_bar_show_slide: true,
+	form_show_labels: true,
+	form_focus_random: false
 };
 for (let level = 1; level <= 6; level += 1) {
 	THEME_ENUM_KEYS[`h${level}_transform`] = ['', 'none', 'uppercase', 'lowercase', 'capitalize'];
