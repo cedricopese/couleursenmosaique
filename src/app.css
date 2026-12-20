@@ -534,6 +534,145 @@ html.rolly-active .background-objects {
 	border-color: #b32d2e;
 }
 
+/* Listes déroulantes personnalisées */
+.cem-site .wpcf7-form .cem-booking-cell {
+	grid-template-columns: minmax(0, 1fr);
+}
+.cem-site .cem-dropdown {
+	position: relative;
+	width: 100%;
+}
+.cem-site .wpcf7-form .cem-dropdown-trigger {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+	box-sizing: border-box;
+	margin: 0;
+	cursor: pointer;
+	text-align: left;
+	color: var(--cem-input-text-color, #777);
+	background: var(--cem-input-bg, #fff);
+	border-style: solid;
+	border-width: var(--cem-form-field-border-width, 1px);
+	border-color: var(--cem-input-border-color, #eee);
+	border-radius: var(--cem-form-field-radius, clamp(5px, 1.3vh, 12px));
+	padding: var(--cem-form-field-padding-top, 8px) var(--cem-form-field-padding-right, 15px)
+		var(--cem-form-field-padding-bottom, 8px) var(--cem-form-field-padding-left, 15px);
+	font-family: inherit;
+	font-size: var(
+		--cem-form-text-size,
+		var(--cem-paragraph-font-size, inherit)
+	);
+	font-weight: var(
+		--cem-form-text-weight,
+		var(--cem-paragraph-weight, inherit)
+	);
+	line-height: var(
+		--cem-form-text-line-height,
+		var(--cem-paragraph-line-height, 1.5)
+	);
+	letter-spacing: var(--cem-form-text-letter-spacing, normal);
+	text-transform: none;
+	box-shadow: none;
+	appearance: none;
+}
+.cem-site .wpcf7-form .cem-dropdown-trigger:hover,
+.cem-site .wpcf7-form .cem-dropdown-trigger:focus {
+	background: var(--cem-input-bg, #fff);
+	color: var(--cem-input-text-color, #777);
+	border-color: var(--cem-input-border-color, #eee);
+}
+.cem-site .wpcf7-form .cem-dropdown-trigger:focus,
+.cem-site .wpcf7-form .cem-dropdown.is-open .cem-dropdown-trigger {
+	outline: none !important;
+	box-shadow: none !important;
+	border-color: var(
+		--cem-form-focus-color,
+		var(--cem-form-focus-default-color, #32373c)
+	) !important;
+}
+.cem-site .wpcf7-form .cem-dropdown.is-empty .cem-dropdown-trigger,
+.cem-site .wpcf7-form .cem-dropdown.is-empty .cem-dropdown-trigger:hover,
+.cem-site .wpcf7-form .cem-dropdown.is-empty .cem-dropdown-trigger:focus {
+	color: var(--cem-form-placeholder-color, #9a9a9a);
+}
+.cem-site .wpcf7-form .cem-dropdown.is-invalid .cem-dropdown-trigger {
+	border-color: #b32d2e !important;
+}
+.cem-site .wpcf7-form .cem-dropdown-value {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.cem-site .wpcf7-form .cem-dropdown-arrow {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--cem-input-text-color, #777);
+	transition: transform 0.18s ease;
+}
+.cem-site .wpcf7-form .cem-dropdown-arrow svg {
+	display: block;
+}
+.cem-site .wpcf7-form .cem-dropdown.is-open .cem-dropdown-arrow {
+	transform: rotate(180deg);
+}
+.cem-site .wpcf7-form .cem-dropdown-menu {
+	position: absolute;
+	left: 0;
+	top: calc(100% + 6px);
+	z-index: 650;
+	width: 100%;
+	min-width: 100%;
+	max-width: min(100%, calc(100vw - 32px));
+	max-height: 260px;
+	overflow-y: auto;
+	margin: 0;
+	padding: 6px;
+	box-sizing: border-box;
+	list-style: none;
+	border: 1px solid #e5e7eb;
+	border-radius: 12px;
+	background: #ffffff;
+	color: #111827;
+	font-family: var(--cem-font-body, Poppins, sans-serif);
+	font-size: var(--cem-form-text-size, var(--cem-paragraph-font-size, 14px));
+	line-height: 1.35;
+	text-align: left;
+	box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.35);
+}
+.cem-site .wpcf7-form .cem-dropdown.is-drop-up .cem-dropdown-menu {
+	top: auto;
+	bottom: calc(100% + 6px);
+}
+.cem-site .wpcf7-form .cem-dropdown-option {
+	padding: 8px 10px;
+	border-radius: 8px;
+	cursor: pointer;
+	color: #111827;
+	white-space: normal;
+	overflow-wrap: break-word;
+}
+.cem-site .wpcf7-form .cem-dropdown-option:hover,
+.cem-site .wpcf7-form .cem-dropdown-option.is-highlighted {
+	background: #f3f4f6;
+}
+.cem-site .wpcf7-form .cem-dropdown-option.is-selected,
+.cem-site .wpcf7-form .cem-dropdown-option.is-selected:hover,
+.cem-site .wpcf7-form .cem-dropdown-option.is-selected.is-highlighted {
+	background: var(--cem-button-bg, #32373c);
+	color: var(--cem-button-color, #ffffff);
+}
+.cem-site .wpcf7-form .cem-dropdown-option.is-disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
 .cem-site .wpcf7-response-output,
 .cem-site .contact-feedback {
 	margin-top: 15px;
@@ -5338,6 +5477,83 @@ html.cem-site-intro-active .cem-settings-root {
 		);
 	}
 	.cem-site .wpcf7-form select.cem-field-empty {
+		color: var(
+			--cem-form-placeholder-color-mobile,
+			var(--cem-form-placeholder-color, #9a9a9a)
+		);
+	}
+	.cem-site .wpcf7-form .cem-dropdown-trigger {
+		background: var(--cem-input-bg-mobile, var(--cem-input-bg, #fff));
+		border-color: var(
+			--cem-input-border-color-mobile,
+			var(--cem-input-border-color, #eee)
+		);
+		color: var(
+			--cem-input-text-color-mobile,
+			var(--cem-input-text-color, #777)
+		);
+		border-width: var(
+			--cem-form-field-border-width-mobile,
+			var(--cem-form-field-border-width, 1px)
+		);
+		border-radius: var(
+			--cem-form-field-radius-mobile,
+			var(--cem-form-field-radius, clamp(5px, 1.3vh, 12px))
+		);
+		padding: var(--cem-form-field-padding-mobile-top, var(--cem-form-field-padding-top, 8px))
+			var(
+				--cem-form-field-padding-mobile-right,
+				var(--cem-form-field-padding-right, 15px)
+			)
+			var(
+				--cem-form-field-padding-mobile-bottom,
+				var(--cem-form-field-padding-bottom, 8px)
+			)
+			var(
+				--cem-form-field-padding-mobile-left,
+				var(--cem-form-field-padding-left, 15px)
+			);
+		font-size: var(
+			--cem-form-text-size-mobile,
+			var(
+				--cem-form-text-size,
+				var(--cem-paragraph-font-size-mobile, var(--cem-paragraph-font-size, inherit))
+			)
+		);
+		font-weight: var(
+			--cem-form-text-weight-mobile,
+			var(
+				--cem-form-text-weight,
+				var(--cem-paragraph-weight-mobile, var(--cem-paragraph-weight, inherit))
+			)
+		);
+		line-height: var(
+			--cem-form-text-line-height-mobile,
+			var(
+				--cem-form-text-line-height,
+				var(--cem-paragraph-line-height-mobile, var(--cem-paragraph-line-height, 1.5))
+			)
+		);
+		letter-spacing: var(
+			--cem-form-text-letter-spacing-mobile,
+			var(--cem-form-text-letter-spacing, normal)
+		);
+	}
+	.cem-site .wpcf7-form .cem-dropdown-trigger:hover,
+	.cem-site .wpcf7-form .cem-dropdown-trigger:focus {
+		background: var(--cem-input-bg-mobile, var(--cem-input-bg, #fff));
+		color: var(
+			--cem-input-text-color-mobile,
+			var(--cem-input-text-color, #777)
+		);
+		border-color: var(
+			--cem-input-border-color-mobile,
+			var(--cem-input-border-color, #eee)
+		);
+	}
+	.cem-site .wpcf7-form .cem-dropdown.is-empty .cem-dropdown-trigger,
+	.cem-site .wpcf7-form .cem-dropdown.is-empty .cem-dropdown-trigger:hover,
+	.cem-site .wpcf7-form .cem-dropdown.is-empty .cem-dropdown-trigger:focus {
 		color: var(
 			--cem-form-placeholder-color-mobile,
 			var(--cem-form-placeholder-color, #9a9a9a)

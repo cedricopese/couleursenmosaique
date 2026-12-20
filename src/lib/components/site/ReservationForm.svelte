@@ -2,6 +2,7 @@
 	import { SLOTS, COURSES } from '$lib/config.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import DatePicker from './DatePicker.svelte';
+	import SelectDropdown from './SelectDropdown.svelte';
 
 	let name = $state('');
 	let firstname = $state('');
@@ -152,29 +153,27 @@
 	<div class="form-row two cem-booking-row">
 		<div class="cem-booking-cell cem-booking-course">
 			<label class="form-label" for="reservation-course">Type de cours *</label>
-			<select
+			<SelectDropdown
 				id="reservation-course"
-				class:wpcf7-not-valid={errors.course}
-				class:cem-field-empty={!course}
 				bind:value={course}
-			>
-				<option value="" disabled>Choisir un cours</option>
-				{#each COURSES as item}
-					<option value={item}>{item}</option>
-				{/each}
-			</select>
+				options={COURSES.map((item) => ({ value: item, label: item }))}
+				placeholder="Choisir un cours"
+				invalid={errors.course}
+				ariaLabel="Type de cours"
+			/>
 		</div>
 		<div class="cem-booking-cell">
 			<label class="form-label" for="reservation-participants">Nombre de personnes *</label>
-			<select
+			<SelectDropdown
 				id="reservation-participants"
-				class:wpcf7-not-valid={errors.participants}
 				bind:value={participants}
-			>
-				{#each [1, 2, 3, 4, 5] as count (count)}
-					<option value={count}>{count} {count > 1 ? 'personnes' : 'personne'}</option>
-				{/each}
-			</select>
+				options={[1, 2, 3, 4, 5].map((count) => ({
+					value: count,
+					label: `${count} ${count > 1 ? 'personnes' : 'personne'}`
+				}))}
+				invalid={errors.participants}
+				ariaLabel="Nombre de personnes"
+			/>
 		</div>
 	</div>
 	<div class="form-row two">
@@ -188,21 +187,17 @@
 				ariaLabel="Date souhaitée"
 			/>
 		</div>
-		<p>
-			<label>
-				<span class="form-label">Créneau *</span>
-				<select
-					class:wpcf7-not-valid={errors.slot}
-					class:cem-field-empty={!slot}
-					bind:value={slot}
-				>
-					<option value="" disabled>Choisir un créneau</option>
-					{#each SLOTS as item}
-						<option value={item.value}>{item.label}</option>
-					{/each}
-				</select>
-			</label>
-		</p>
+		<div class="cem-booking-cell">
+			<label class="form-label" for="reservation-slot">Créneau *</label>
+			<SelectDropdown
+				id="reservation-slot"
+				bind:value={slot}
+				options={SLOTS.map((item) => ({ value: item.value, label: item.label }))}
+				placeholder="Choisir un créneau"
+				invalid={errors.slot}
+				ariaLabel="Créneau"
+			/>
+		</div>
 	</div>
 	<p>
 		<label>

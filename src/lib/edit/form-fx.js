@@ -4,7 +4,8 @@ import { randomHarmonyColorForTheme } from '$lib/edit/harmony.js';
 const FIELD_SELECTOR = [
 	'.cem-site .wpcf7-form input:not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"])',
 	'.cem-site .wpcf7-form textarea',
-	'.cem-site .wpcf7-form select'
+	'.cem-site .wpcf7-form select',
+	'.cem-site .wpcf7-form .cem-dropdown-trigger'
 ].join(', ');
 
 /**

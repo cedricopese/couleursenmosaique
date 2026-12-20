@@ -31,6 +31,7 @@ export function rollyScene(node, params = {}) {
 	let viewportTimer = 0;
 	let focusOutTimer = 0;
 	let settleTimer = 0;
+	let lastPointerDownAt = 0;
 
 	// Largeur de la barre de défilement native avant que Rolly ne prenne la main.
 	// On réserve exactement cette largeur sur la scène virtuelle (à droite) pour
@@ -242,13 +243,20 @@ export function rollyScene(node, params = {}) {
 		scrollRollyToNumber(next);
 	}
 
+	function onPointerDown() {
+		lastPointerDownAt = performance.now();
+	}
+
 	function onFocusIn(event) {
 		const target = event.target;
 		if (!(target instanceof HTMLElement) || target === document.body) return;
-		scrollTargetIntoView(target);
+		// Un focus provoqué par un clic/toucher ne doit pas déplacer la scène
+		// avant le clic (sinon le bouton/select perd son click et le menu ne
+		// s'ouvre pas) ; on laisse le clic se terminer, puis on ajuste les champs
+		// éditables après l'ouverture éventuelle du clavier mobile.
+		const pointerInitiated = performance.now() - lastPointerDownAt < 800;
+		if (!pointerInitiated) scrollTargetIntoView(target);
 		if (!isEditableTarget(target)) return;
-		// Le clavier mobile redimensionne la zone visible après le focus :
-		// second passage une fois l'animation du clavier terminée.
 		clearTimeout(settleTimer);
 		settleTimer = setTimeout(() => {
 			if (cancelled) return;
@@ -318,6 +326,7 @@ export function rollyScene(node, params = {}) {
 			window.visualViewport?.addEventListener('resize', onViewportChange);
 			window.visualViewport?.addEventListener('scroll', onVisualViewportScroll);
 			window.addEventListener('keydown', onKeydown, { passive: false });
+			document.addEventListener('pointerdown', onPointerDown, true);
 			document.addEventListener('focusin', onFocusIn);
 			document.addEventListener('focusout', onFocusOut);
 			document.addEventListener('click', onClick);
@@ -342,6 +351,7 @@ export function rollyScene(node, params = {}) {
 			window.visualViewport?.removeEventListener('scroll', onVisualViewportScroll);
 			document.body?.style.removeProperty('--cem-native-gutter');
 			window.removeEventListener('keydown', onKeydown);
+			document.removeEventListener('pointerdown', onPointerDown, true);
 			document.removeEventListener('focusin', onFocusIn);
 			document.removeEventListener('focusout', onFocusOut);
 			document.removeEventListener('click', onClick);
