@@ -193,19 +193,68 @@
 		);
 	}
 
+	// Couleurs aléatoires par lettre issues de l'harmonie de l'animation du logo
+	// et des liens : utilisées pour que le menu actif garde toujours ses couleurs
+	// (même sans survol, après chargement, navigation ou réduction des animations).
+	function generateMenuLetterColors(link) {
+		const letters = getAnimLetters(link);
+		if (!letters.length) return [];
+		const config = currentTheme?.logo_animation || {};
+		const offsets = HARMONY_OFFSETS[config.harmony] || HARMONY_OFFSETS.analogous;
+		const base = harmonyBaseHsla(currentTheme, config);
+		return letters.map(() => randomHarmonyColor(base, offsets));
+	}
+
+	function applyMenuLetterColors(link, colors) {
+		if (!(link instanceof HTMLElement)) return;
+		const letters = getAnimLetters(link);
+		if (!letters.length || !colors || colors.length !== letters.length) return;
+		gsap.killTweensOf(letters);
+		letters.forEach((el, index) => {
+			gsap.set(el, { rotation: 0, y: 0, clearProps: 'transform' });
+			el.style.color = colors[index];
+		});
+		activeMenuColors.set(link, [...colors]);
+	}
+
 	function applyActiveMenuColors(link) {
 		if (!(link instanceof HTMLElement)) return;
 		const letters = getAnimLetters(link);
 		if (!letters.length) return;
+		let saved = activeMenuColors.get(link);
+		if (!saved || saved.length !== letters.length) {
+			saved = generateMenuLetterColors(link);
+		}
+		applyMenuLetterColors(link, saved);
+	}
+
+	// Applique les couleurs aléatoires au menu actif dès qu'il est affiché et,
+	// si son animation est disponible, la joue une fois pour que ses couleurs
+	// proviennent bien de son animation puis restent en place.
+	function primeActiveMenuColors() {
+		if (!browser || destroyed) return;
+		const link = getActiveMenuLink();
+		if (!(link instanceof HTMLElement)) return;
+		const letters = getAnimLetters(link);
+		if (!letters.length) return;
 		const saved = activeMenuColors.get(link);
-		gsap.killTweensOf(letters);
-		if (saved && saved.length === letters.length) {
-			letters.forEach((el, index) => {
-				gsap.set(el, { rotation: 0, y: 0, clearProps: 'transform' });
-				el.style.color = saved[index];
-			});
+		const hasSaved = Boolean(saved && saved.length === letters.length);
+		const hasInline = letters.every((el) => Boolean(el.style.color));
+		if (activeRuns.has(link)) return;
+		if (hasSaved) {
+			if (!hasInline) applyActiveMenuColors(link);
+			return;
+		}
+		if (hasInline) {
+			saveActiveMenuColors(link);
+			return;
+		}
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		activeMenuColors.set(link, generateMenuLetterColors(link));
+		if (linksAnimationEnabled(currentTheme) && !reduce) {
+			runLetterAnimationOn(link, { infinite: false, cycles: 1, keepActiveColors: true });
 		} else {
-			gsap.set(letters, { clearProps: 'color,transform' });
+			applyActiveMenuColors(link);
 		}
 	}
 
@@ -219,8 +268,12 @@
 		if (!activeLink) return;
 		const letters = getAnimLetters(activeLink);
 		if (shouldSuppress) {
-			gsap.killTweensOf(letters);
-			gsap.set(letters, { clearProps: 'color,transform' });
+			if (activeRuns.has(activeLink)) {
+				stopRun(activeLink, { reset: true, animate: false });
+			} else {
+				gsap.killTweensOf(letters);
+				gsap.set(letters, { clearProps: 'color,transform' });
+			}
 		} else {
 			applyActiveMenuColors(activeLink);
 		}
@@ -746,14 +799,14 @@
 		// soient préchargées (promesse partagée avec PageView) pour démarrer en même
 		// temps que l'animation du contenu.
 		requestAnimationFrame(() => {
-			whenInitialPageImagesReady().then(
-				() => {
-					if (!destroyed) playHeaderIntro();
-				},
-				() => {
-					if (!destroyed) playHeaderIntro();
-				}
-			);
+			const onReady = () => {
+				if (destroyed) return;
+				playHeaderIntro();
+				tick().then(() => {
+					if (!destroyed) primeActiveMenuColors();
+				});
+			};
+			whenInitialPageImagesReady().then(onReady, onReady);
 		});
 		scheduleAuto();
 
@@ -784,13 +837,13 @@
 		const preservedMenuColors = snapshotAnimatedMenuColors(pathname);
 		resetMenuActiveState();
 		// Le lien de la nouvelle page est devenu actif : restaure les couleurs
-		// par lettre qu'il avait avant la navigation (après mise à jour du DOM).
-		if (preservedMenuColors) {
-			const snapshot = preservedMenuColors;
-			tick().then(() => {
-				if (!destroyed) restoreAnimatedMenuColors(snapshot);
-			});
-		}
+		// par lettre qu'il avait avant la navigation, sinon les génère/joue son
+		// animation pour que le menu actif soit toujours coloré après le chargement.
+		tick().then(() => {
+			if (destroyed) return;
+			if (preservedMenuColors) restoreAnimatedMenuColors(preservedMenuColors);
+			primeActiveMenuColors();
+		});
 		mobileHeaderOpen = false;
 		setMobileBarHidden(false);
 		lastBarScrollY = 0;
@@ -855,6 +908,9 @@
 		const contextKey = `${editor.active ? 1 : 0}-${editor.settingsOpen ? 1 : 0}`;
 		if (lastEditorContext !== null && contextKey !== lastEditorContext) {
 			stopAllRuns(true);
+			tick().then(() => {
+				if (!destroyed) primeActiveMenuColors();
+			});
 		}
 		lastEditorContext = contextKey;
 
