@@ -349,6 +349,7 @@ function cleanBox(value, min = 0, max = 500) {
 }
 
 const THEME_ENUM_KEYS = {
+	editor_outlines: ['hover', 'always', 'never'],
 	site_width_mode: ['full', 'fixed'],
 	header_width_mode: ['auto', 'fixed'],
 	header_layout: ['grid', 'list', 'row'],
@@ -534,6 +535,35 @@ function sanitizeTheme(input) {
 			active_x: cleanNumber(la.active_x, -200, 200, 0),
 			active_y: cleanNumber(la.active_y, -200, 200, 0),
 			active_rotation: cleanNumber(la.active_rotation, -180, 180, 0)
+		};
+	}
+
+	if (input.title_animation && typeof input.title_animation === 'object') {
+		const ta = input.title_animation;
+		const logo = theme.logo_animation || input.logo_animation || {};
+		const core = (key, fallback) =>
+			ta[key] !== undefined && ta[key] !== null && ta[key] !== ''
+				? ta[key]
+				: logo[key] !== undefined && logo[key] !== null && logo[key] !== ''
+					? logo[key]
+					: fallback;
+		theme.title_animation = {
+			load_enabled: cleanBool(
+				ta.load_enabled,
+				cleanBool(logo.h1_load_enabled, true)
+			),
+			hover_enabled: cleanBool(
+				ta.hover_enabled,
+				cleanBool(logo.h1_hover_enabled, true)
+			),
+			dynamic: cleanString(core('dynamic', 'fluid'), 60) || 'fluid',
+			colors_per_letter: Math.round(cleanNumber(core('colors_per_letter', 4), 2, 12, 4)),
+			harmony: HARMONY_MODES.includes(core('harmony')) ? core('harmony') : 'analogous',
+			base_color:
+				cleanColor(core('base_color', 'palette:logo-hover'), 'palette:logo-hover') ||
+				'palette:logo-hover',
+			rotation_amplitude: cleanNumber(core('rotation_amplitude', 24), 0, 360, 24),
+			vertical_amplitude: cleanNumber(core('vertical_amplitude', 10), 0, 200, 10)
 		};
 	}
 

@@ -92,6 +92,8 @@
 	let lastLogoSignature = null;
 	let lastEditorContext = null;
 	const activeRuns = new Map();
+	const activeMenuColors = new Map();
+	let activeMenuSuppressed = $state(false);
 
 	function getAnimLetters(rootEl) {
 		if (!rootEl) return [];
@@ -170,9 +172,72 @@
 		hoveredMenuLink = null;
 	}
 
-	function runLetterAnimationOn(rootEl, { infinite = false, cycles = 2 } = {}) {
+	function getActiveMenuLink() {
+		if (!browser) return null;
+		return document.querySelector('.cem-site > header .site-menu a.is-active-page');
+	}
+
+	function saveActiveMenuColors(link) {
+		if (!(link instanceof HTMLElement)) return;
+		const letters = getAnimLetters(link);
+		if (!letters.length) return;
+		activeMenuColors.set(
+			link,
+			letters.map((el) => el.style.color || getComputedStyle(el).color)
+		);
+	}
+
+	function applyActiveMenuColors(link) {
+		if (!(link instanceof HTMLElement)) return;
+		const letters = getAnimLetters(link);
+		if (!letters.length) return;
+		const saved = activeMenuColors.get(link);
+		gsap.killTweensOf(letters);
+		if (saved && saved.length === letters.length) {
+			letters.forEach((el, index) => {
+				gsap.set(el, { rotation: 0, y: 0, clearProps: 'transform' });
+				el.style.color = saved[index];
+			});
+		} else {
+			gsap.set(letters, { clearProps: 'color,transform' });
+		}
+	}
+
+	// Le menu actif s'efface temporairement (rendu par défaut) quand un autre
+	// menu est survolé, puis retrouve ses couleurs personnelles par lettre.
+	function setActiveMenuSuppressed(next) {
+		const shouldSuppress = Boolean(next);
+		if (activeMenuSuppressed === shouldSuppress) return;
+		activeMenuSuppressed = shouldSuppress;
+		const activeLink = getActiveMenuLink();
+		if (!activeLink) return;
+		const letters = getAnimLetters(activeLink);
+		if (shouldSuppress) {
+			gsap.killTweensOf(letters);
+			gsap.set(letters, { clearProps: 'color,transform' });
+		} else {
+			applyActiveMenuColors(activeLink);
+		}
+	}
+
+	function resetMenuActiveState() {
+		if (!browser) return;
+		for (const link of Array.from(
+			document.querySelectorAll('.cem-site > header .site-menu a')
+		)) {
+			if (activeRuns.has(link)) stopRun(link, { reset: true, animate: false });
+			activeMenuColors.delete(link);
+			resetAnimLetters(link, false);
+		}
+		activeMenuSuppressed = false;
+		hoveredMenuLink = null;
+	}
+
+	function runLetterAnimationOn(
+		rootEl,
+		{ infinite = false, cycles = 2, keepActiveColors = false } = {}
+	) {
 		if (!browser || destroyed || !rootEl) return;
-		if (editor.active && !editor.settingsOpen) return;
 		const config = currentTheme?.logo_animation || {};
 		const dynamic = resolveDynamic(currentTheme, config.dynamic);
 		const duration = Math.max(0.05, dynamic.duration / 1000);
@@ -209,16 +274,29 @@
 				onComplete: infinite
 					? null
 					: () => {
-							gsap.to(el, {
-								color: '',
-								rotation: 0,
-								y: 0,
-								duration: 0.35,
-								ease: 'power2.out',
-								clearProps: 'color,transform'
-							});
+							if (keepActiveColors) {
+								// Conserve la dernière couleur propre à chaque lettre ; seules
+								// les amplitudes de mouvement reviennent au repos.
+								gsap.to(el, {
+									rotation: 0,
+									y: 0,
+									duration: 0.35,
+									ease: 'power2.out',
+									clearProps: 'transform'
+								});
+							} else {
+								gsap.to(el, {
+									color: '',
+									rotation: 0,
+									y: 0,
+									duration: 0.35,
+									ease: 'power2.out',
+									clearProps: 'color,transform'
+								});
+							}
 							remaining -= 1;
 							if (remaining <= 0 && activeRuns.get(rootEl)?.timelines === timelines) {
+								if (keepActiveColors) saveActiveMenuColors(rootEl);
 								activeRuns.delete(rootEl);
 							}
 						}
@@ -251,7 +329,6 @@
 	function shouldRunMobileContinuous() {
 		if (!browser || destroyed || !isMobileViewport) return false;
 		if (siteIntro.active) return false;
-		if (editor.active && !editor.settingsOpen) return false;
 		const config = currentTheme?.logo_animation || {};
 		if (config.mobile_continuous === false) return false;
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -278,7 +355,6 @@
 		clearAutoTimer();
 		if (!browser || destroyed) return;
 		if (siteIntro.active) return;
-		if (editor.active && !editor.settingsOpen) return;
 		if (mobileContinuousActive) return;
 		const config = currentTheme?.logo_animation || {};
 		const mobile = Boolean(isMobileViewport);
@@ -308,7 +384,7 @@
 			seconds = min + Math.random() * (max - min);
 		}
 		autoTimer = setTimeout(() => {
-			if (!destroyed && !hoverActive && !(editor.active && !editor.settingsOpen)) {
+			if (!destroyed && !hoverActive) {
 				runLetterAnimationOn(logoEl, { infinite: false, cycles: 2 });
 				if (mobile && barLogoEl) {
 					runLetterAnimationOn(barLogoEl, { infinite: false, cycles: 2 });
@@ -319,7 +395,6 @@
 	}
 
 	function onLogoEnter() {
-		if (editor.active && !editor.settingsOpen) return;
 		if (mobileContinuousActive) return;
 		const config = currentTheme?.logo_animation || {};
 		if (config.hover_enabled === false) return;
@@ -339,25 +414,39 @@
 	// liens est activée. Sinon, au survol, ils prennent une couleur aléatoire
 	// issue de l'harmonie choisie dans les paramètres d'animation du logo.
 	function onMenuEnter(event) {
-		if (editor.active && !editor.settingsOpen) return;
 		const link = event.currentTarget;
 		if (!(link instanceof HTMLElement)) return;
 		if (hoveredMenuLink && hoveredMenuLink !== link) {
 			clearRandomMenuColor(hoveredMenuLink);
-			stopRun(hoveredMenuLink, { reset: true, animate: true });
+			if (isActiveNav(hoveredMenuLink.getAttribute('href'))) {
+				stopRun(hoveredMenuLink, { reset: false });
+			} else {
+				stopRun(hoveredMenuLink, { reset: true, animate: true });
+			}
 		}
 		hoveredMenuLink = link;
 		const activeLink = isActiveNav(link.getAttribute('href'));
+		// Un autre menu est survolé : le menu actif reprend le rendu par défaut.
+		setActiveMenuSuppressed(!activeLink);
 		if (!linksAnimationEnabled(currentTheme)) {
 			stopRun(link, { reset: true, animate: false });
-			if (!activeLink) applyRandomMenuColor(link);
-			else clearRandomMenuColor(link);
+			if (!activeLink) {
+				applyRandomMenuColor(link);
+			} else {
+				clearRandomMenuColor(link);
+				applyActiveMenuColors(link);
+			}
 			return;
 		}
 		clearRandomMenuColor(link);
-		// Lien de la page active : joue son animation une fois puis termine sur
-		// son état actif (couleur, position, rotation configurés).
-		runLetterAnimationOn(link, activeLink ? { infinite: false, cycles: 1 } : { infinite: true });
+		// Lien de la page active : joue son animation une fois puis termine en
+		// conservant la couleur propre de chaque lettre (position/rotation actives).
+		runLetterAnimationOn(
+			link,
+			activeLink
+				? { infinite: false, cycles: 1, keepActiveColors: true }
+				: { infinite: true }
+		);
 	}
 
 	function onMenuLeave(event) {
@@ -365,7 +454,16 @@
 		if (!(link instanceof HTMLElement) || hoveredMenuLink !== link) return;
 		hoveredMenuLink = null;
 		clearRandomMenuColor(link);
-		stopRun(link, { reset: true, animate: true });
+		const activeLink = isActiveNav(link.getAttribute('href'));
+		if (activeLink) {
+			const wasRunning = activeRuns.has(link);
+			if (wasRunning) stopRun(link, { reset: true, animate: false });
+			if (activeMenuSuppressed) setActiveMenuSuppressed(false);
+			else if (wasRunning) applyActiveMenuColors(link);
+		} else {
+			stopRun(link, { reset: true, animate: true });
+			if (activeMenuSuppressed) setActiveMenuSuppressed(false);
+		}
 	}
 
 	// Position de scroll Rolly exposée en variable CSS : la barre compacte et le
@@ -382,7 +480,6 @@
 	// À chaque réapparition de la barre mobile, l'animation du logo est relancée.
 	function triggerBarRevealLogoAnimation() {
 		if (!browser || destroyed || !barLogoEl) return;
-		if (editor.active && !editor.settingsOpen) return;
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		if (mobileContinuousActive) {
 			runLetterAnimationOn(barLogoEl, { infinite: true });
@@ -637,6 +734,7 @@
 		}
 		if (pathname === lastHeaderPathname) return;
 		lastHeaderPathname = pathname;
+		resetMenuActiveState();
 		mobileHeaderOpen = false;
 		setMobileBarHidden(false);
 		lastBarScrollY = 0;
@@ -704,12 +802,6 @@
 		}
 		lastEditorContext = contextKey;
 
-		if (editor.active && !editor.settingsOpen) {
-			clearAutoTimer();
-			mobileContinuousActive = false;
-			stopAllRuns(true);
-			return;
-		}
 		// Pendant l'intro du site (logo plein écran), aucune animation de logo
 		// dans le header : elle démarre à la fin de l'intro.
 		if (siteIntro.active) {
@@ -751,12 +843,22 @@
 		// Liens du menu : animation des lettres ou couleur aléatoire selon l'option.
 		if (hoveredMenuLink) {
 			if (hoveredMenuLink.isConnected) {
+				const activeHover = isActiveNav(hoveredMenuLink.getAttribute('href'));
 				if (linksAnimationEnabled(currentTheme)) {
 					clearRandomMenuColor(hoveredMenuLink);
-					runLetterAnimationOn(hoveredMenuLink, { infinite: true });
+					runLetterAnimationOn(
+						hoveredMenuLink,
+						activeHover
+							? { infinite: false, cycles: 1, keepActiveColors: true }
+							: { infinite: true }
+					);
 				} else {
 					stopRun(hoveredMenuLink, { reset: true, animate: false });
-					applyRandomMenuColor(hoveredMenuLink);
+					if (!activeHover) applyRandomMenuColor(hoveredMenuLink);
+					else {
+						clearRandomMenuColor(hoveredMenuLink);
+						applyActiveMenuColors(hoveredMenuLink);
+					}
 				}
 			} else {
 				hoveredMenuLink = null;
@@ -983,6 +1085,7 @@
 						aria-label={item.label}
 						aria-current={isActiveNav(item.href) ? 'page' : undefined}
 						class:is-active-page={isActiveNav(item.href)}
+						class:is-active-suppressed={activeMenuSuppressed && isActiveNav(item.href)}
 						style={activeMenuStyle(item.href)}
 						onpointerenter={onMenuEnter}
 						onpointerleave={onMenuLeave}

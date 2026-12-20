@@ -3,6 +3,7 @@
 	import { browser } from '$app/environment';
 	import gsap from 'gsap';
 	import { resolveDynamic } from '$lib/edit/editor.svelte.js';
+	import { resolveTitleAnimation } from '$lib/edit/title-animation.js';
 	import {
 		HARMONY_OFFSETS,
 		harmonyBaseHsla,
@@ -57,7 +58,7 @@
 		if (!browser || destroyed || !titleEl) return;
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		const currentTheme = theme || {};
-		const config = currentTheme.logo_animation || {};
+		const config = resolveTitleAnimation(currentTheme);
 		const dynamic = resolveDynamic(currentTheme, config.dynamic);
 		const duration = Math.max(0.05, dynamic.duration / 1000);
 		const delay = dynamic.delay / 1000;
@@ -118,16 +119,16 @@
 
 	function onPageH1Animate() {
 		if (loadAnimated) return;
-		const config = theme?.logo_animation || {};
-		if (config.h1_load_enabled === false) return;
+		const config = resolveTitleAnimation(theme || {});
+		if (config.load_enabled === false) return;
 		loadAnimated = true;
 		runLetterAnimation();
 	}
 
 	function onHover() {
 		if (destroyed) return;
-		const config = theme?.logo_animation || {};
-		if (config.h1_hover_enabled === false) return;
+		const config = resolveTitleAnimation(theme || {});
+		if (config.hover_enabled === false) return;
 		runLetterAnimation();
 	}
 

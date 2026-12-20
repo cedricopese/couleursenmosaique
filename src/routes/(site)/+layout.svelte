@@ -180,7 +180,7 @@
 	onMount(() => {
 		stopLinkFx = initLinkFx({
 			getTheme: liveTheme,
-			canPreview: () => !editor.active || Boolean(editor.settingsOpen)
+			canPreview: () => true
 		});
 		pageExit = createPageExitController({
 			getTheme: liveTheme,

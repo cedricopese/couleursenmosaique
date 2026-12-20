@@ -13,8 +13,17 @@
 		resolveColorValue
 	} from '$lib/edit/editor.svelte.js';
 	import { live } from '$lib/live/live.svelte.js';
-	import { previewSiteIntro } from '$lib/intro/site-intro.svelte.js';
+	import {
+		siteIntro,
+		previewSiteIntro,
+		toggleIntroLivePreview,
+		stopIntroLivePreview,
+		toggleIntroPreviewPlayback,
+		seekIntroPreview,
+		setIntroPreviewLoop
+	} from '$lib/intro/site-intro.svelte.js';
 	import { resolveIntroConfig } from '$lib/intro/intro-config.js';
+	import { resolveTitleAnimation } from '$lib/edit/title-animation.js';
 	import { DEFAULT_SETTINGS } from '$lib/settings-defaults.js';
 	import { toast } from '$lib/ui/toast.svelte.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
@@ -193,6 +202,7 @@
 	);
 	const pageAnim = $derived(currentTheme.page_animation || {});
 	const introAnim = $derived(resolveIntroConfig(currentTheme));
+	const titleAnim = $derived(resolveTitleAnimation(currentTheme));
 	const logoAnim = $derived(currentTheme.logo_animation || {});
 	const imageHalo = $derived(currentTheme.image_halo || {});
 	const siteSeo = $derived(editor.site?.seo || {});
@@ -264,6 +274,14 @@
 
 	// Aperçu en direct des paramètres d'animation d'entrée de page (et de la
 	// dynamique utilisée par la page) pendant que le panneau est ouvert.
+	// L'aperçu live de l'intro ne reste actif que tant que le panneau est ouvert.
+	$effect(() => {
+		if (!browser) return;
+		if (siteIntro.livePreview && (!editor.active || !editor.settingsOpen)) {
+			stopIntroLivePreview();
+		}
+	});
+
 	$effect(() => {
 		if (!browser || !editor.site) return;
 		const theme = editor.site.theme || {};
@@ -330,6 +348,7 @@
 	onDestroy(() => {
 		if (previewTimer) clearTimeout(previewTimer);
 		if (browser) {
+			if (siteIntro.livePreview) stopIntroLivePreview();
 			window.removeEventListener('resize', updatePanelOffset);
 			document.body?.style.removeProperty('--cem-panel-offset');
 			document.documentElement.classList.remove('cem-panel-dragging');
@@ -439,9 +458,9 @@
 		const defaults = structuredClone(DEFAULT_SETTINGS.theme);
 		const saved = structuredClone(theme || {});
 		const merged = { ...defaults, ...saved };
-		for (const key of ['page_animation', 'intro_animation', 'logo_animation', 'image_halo']) {
+		for (const key of ['page_animation', 'title_animation', 'intro_animation', 'logo_animation', 'image_halo']) {
 			if (saved[key] && typeof saved[key] === 'object') {
-				merged[key] = { ...defaults[key], ...saved[key] };
+				merged[key] = { ...(defaults[key] || {}), ...saved[key] };
 			}
 		}
 		if (saved.element_states && typeof saved.element_states === 'object') {
@@ -611,12 +630,14 @@
 		['form', 'Formulaire de contact'],
 		['radius', 'Arrondis'],
 		['objects', 'Objets'],
-		['rolly', 'Rolly']
+		['rolly', 'Rolly'],
+		['edition', 'Édition']
 	];
 
 	const animSections = [
 		['elements', 'Survol'],
 		['dynamics', 'Dynamiques'],
+		['titles', 'Titres'],
 		['page', 'Entrée de page'],
 		['intro', 'Intro'],
 		['logo', 'Logo'],
@@ -758,6 +779,7 @@
 		parallax_speed_2: 'Vitesses de parallaxe',
 		parallax_speed_3: 'Vitesses de parallaxe',
 		parallax_speed_4: 'Vitesses de parallaxe',
+		editor_outlines: 'Mode édition',
 		rolly_ease: 'Scroll Rolly',
 		rolly_mouse_multiplier: 'Scroll Rolly',
 		rolly_touch_multiplier: 'Scroll Rolly',
@@ -1511,6 +1533,31 @@
 		{ key: 'background_stagger', label: 'Décalage entre images de fond', kind: 'number', min: 0, max: 800, step: 10, unit: 'ms' }
 	];
 
+	const editionFields = [
+		{
+			key: 'editor_outlines',
+			label: 'Contours pointillés des éléments modifiables',
+			kind: 'choice',
+			options: [
+				['hover', 'Au survol / à la demande'],
+				['always', 'Toujours visibles'],
+				['never', 'Jamais']
+			],
+			default: 'hover'
+		}
+	];
+
+	const titleAnimationFields = [
+		{ key: 'load_enabled', label: 'Animer les titres H1 au chargement de chaque page', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'hover_enabled', label: 'Animer les titres H1 au survol', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
+		{ key: 'dynamic', label: 'Dynamique (durée, délai, stagger, easing)', kind: 'dynamic' },
+		{ key: 'colors_per_letter', label: 'Nombre de couleurs par lettre', kind: 'number', min: 2, max: 12, step: 1, default: 4 },
+		{ key: 'harmony', label: 'Mode harmonique', kind: 'choice', options: HARMONY_OPTIONS },
+		{ key: 'base_color', label: 'Couleur de base de l’harmonie', kind: 'color', fallback: '#96f021' },
+		{ key: 'rotation_amplitude', label: 'Amplitude de rotation aléatoire', kind: 'number', min: 0, max: 180, step: 1, unit: '°', default: 24 },
+		{ key: 'vertical_amplitude', label: 'Amplitude de déplacement vertical aléatoire', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', default: 10 }
+	];
+
 	const introAnimationFields = [
 		{ key: 'enabled', label: "Activer l'introduction", kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
 		{ key: 'background_color', label: 'Fond de l’introduction', kind: 'color', fallback: '#ffffff' },
@@ -1616,9 +1663,7 @@
 		{ key: 'auto_interval', label: 'Intervalle régulier', kind: 'number', min: 1, max: 300, step: 1, unit: 's', showIf: (t) => Boolean(t.auto_enabled) && t.auto_mode !== 'irregular' },
 		{ key: 'auto_interval_min', label: 'Intervalle minimum (irrégulier)', kind: 'number', min: 1, max: 300, step: 1, unit: 's', showIf: (t) => Boolean(t.auto_enabled) && t.auto_mode === 'irregular' },
 		{ key: 'auto_interval_max', label: 'Intervalle maximum (irrégulier)', kind: 'number', min: 1, max: 300, step: 1, unit: 's', showIf: (t) => Boolean(t.auto_enabled) && t.auto_mode === 'irregular' },
-		{ key: 'h1_load_enabled', label: 'Animer les titres H1 au chargement de chaque page', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
-		{ key: 'h1_hover_enabled', label: 'Animer les titres H1 au survol', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
-		{ key: 'active_color', label: 'Menu actif - couleur conservée', kind: 'color', fallback: '#96f021' },
+		{ key: 'active_color', label: 'Menu actif - couleur de base des lettres', kind: 'color', fallback: '#96f021' },
 		{ key: 'active_x', label: 'Menu actif - déplacement horizontal', kind: 'number', min: -100, max: 100, step: 1, unit: 'px' },
 		{ key: 'active_y', label: 'Menu actif - déplacement vertical', kind: 'number', min: -60, max: 60, step: 1, unit: 'px' },
 		{ key: 'active_rotation', label: 'Menu actif - rotation', kind: 'number', min: -180, max: 180, step: 1, unit: '°' }
@@ -1772,6 +1817,7 @@
 			if (obj.dynamic === removed.id) obj.dynamic = fallback;
 		};
 		replaceDynamic(editor.site.theme.page_animation);
+		replaceDynamic(editor.site.theme.title_animation);
 		replaceDynamic(editor.site.theme.intro_animation);
 		replaceDynamic(editor.site.theme.logo_animation);
 		for (const type of Object.values(editor.site.theme.element_states || {})) {
@@ -2073,6 +2119,16 @@
 			mobile_flight_ease: 'Envol mobile',
 			mobile_overlay_fade: 'Envol mobile'
 		},
+		title_animation: {
+			load_enabled: 'Chargement & survol',
+			hover_enabled: 'Chargement & survol',
+			dynamic: 'Dynamique',
+			colors_per_letter: 'Couleurs & harmonie',
+			harmony: 'Couleurs & harmonie',
+			base_color: 'Couleurs & harmonie',
+			rotation_amplitude: 'Mouvement',
+			vertical_amplitude: 'Mouvement'
+		},
 		logo_animation: {
 			hover_enabled: 'Survol du logo',
 			links_enabled: 'Liens du site',
@@ -2094,8 +2150,6 @@
 			auto_interval: 'Lancement automatique',
 			auto_interval_min: 'Lancement automatique',
 			auto_interval_max: 'Lancement automatique',
-			h1_load_enabled: 'Titres H1 (comme le logo)',
-			h1_hover_enabled: 'Titres H1 (comme le logo)',
 			active_color: 'Menu de la page active',
 			active_x: 'Menu de la page active',
 			active_y: 'Menu de la page active',
@@ -2929,6 +2983,12 @@
 							largeur de la poignée de scroll sur mobile est réglable séparément (0 = poignée cachée).
 						</p>
 						{@render renderFields(rollyFields)}
+					{:else if themeSection === 'edition'}
+						<p class="cem-settings-note">
+							Apparence des aides à l’édition en place. Les contours pointillés des textes et blocs
+							modifiables peuvent être affichés uniquement au survol (par défaut), toujours ou jamais.
+						</p>
+						{@render renderFields(editionFields)}
 					{/if}
 				{:else if tab === 'animations'}
 					{#if animSection === 'elements'}
@@ -3124,6 +3184,14 @@
 								+ Ajouter
 							</button>
 						</div>
+					{:else if animSection === 'titles'}
+						<p class="cem-settings-note">
+							Animation des titres H1, identique au rendu du logo : chargement une fois par page et
+							relance au survol (activables séparément), dynamique, nombre de couleurs par lettre, mode
+							harmonique, couleur de base et les deux amplitudes (rotation et déplacement vertical). Sans
+							réglage enregistré ici, ces valeurs reprennent celles de l’animation du logo.
+						</p>
+						{@render renderSectionFields('title_animation', titleAnim, titleAnimationFields)}
 					{:else if animSection === 'page'}
 						<p class="cem-settings-note">
 							Séquence d'entrée complète : l'en-tête apparaît lentement élément par élément, puis le contenu
@@ -3149,8 +3217,56 @@
 							bureau est utilisée) ; les groupes « Sortie bureau » et « Envol mobile » sont propres à
 							chaque format.
 						</p>
+						<div class="cem-intro-live">
+							<div class="cem-intro-live-actions">
+								<button
+									type="button"
+									class="cem-btn cem-btn-primary"
+									onclick={toggleIntroLivePreview}
+								>
+									{siteIntro.livePreview
+										? "Arrêter l'aperçu en direct"
+										: "Afficher l'intro en direct (boucle)"}
+								</button>
+								{#if siteIntro.livePreview}
+									<button
+										type="button"
+										class="cem-btn cem-btn-dark"
+										onclick={toggleIntroPreviewPlayback}
+									>
+										{siteIntro.previewPlaying ? 'Pause' : 'Lecture'}
+									</button>
+								{/if}
+							</div>
+							<SwitchField
+								label="Lecture en boucle"
+								value={siteIntro.previewLoop}
+								options={[
+									[true, 'Oui'],
+									[false, 'Non']
+								]}
+								oninput={setIntroPreviewLoop}
+							/>
+							{#if siteIntro.livePreview}
+								<ParamSlider
+									label="Curseur de temps de l'intro"
+									value={Math.round(siteIntro.previewTime)}
+									min={0}
+									max={Math.max(10, Math.round(siteIntro.previewDuration || 10))}
+									step={10}
+									unit="ms"
+									oninput={seekIntroPreview}
+								/>
+								<p class="cem-param-help">
+									Temps courant : {Math.round(siteIntro.previewTime)} ms /
+									{Math.round(siteIntro.previewDuration)} ms. L'aperçu se met à jour en direct
+									pendant la modification des réglages ci-dessous ; le curseur met en pause sur
+									l'instant choisi.
+								</p>
+							{/if}
+						</div>
 						<button type="button" class="cem-btn cem-btn-primary cem-preview-btn" onclick={previewSiteIntro}>
-							Rejouer l'intro
+							Rejouer l'intro (une fois)
 						</button>
 						{@render renderSectionFields('intro_animation', introAnim, introAnimationFields)}
 					{:else if animSection === 'logo'}
@@ -3168,9 +3284,8 @@
 							Sur mobile, le logo (et le petit logo de la barre supérieure) peut être animé en continu
 							grâce à l'option « Logo animé en continu sur mobile ». Si l'animation continue est désactivée,
 							le mobile utilise son propre lancement automatique avec ses intervalles dédiés (régulier ou
-							irrégulier), indépendants de ceux du desktop. Les mêmes réglages (couleurs harmoniques,
-							dynamique et les deux amplitudes) pilotent aussi l’animation des titres H1 au chargement et
-							au survol, ainsi que l’état conservé du menu de la page active.
+							irrégulier), indépendants de ceux du desktop. Les réglages des titres H1 se trouvent dans le
+							sous-onglet dédié « Titres » ; ceux du menu de la page active restent ci-dessous.
 						</p>
 						{@render renderSectionFields('logo_animation', logoAnim, logoAnimationFields)}
 					{:else if animSection === 'halo'}

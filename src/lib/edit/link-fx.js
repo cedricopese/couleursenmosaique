@@ -251,6 +251,13 @@ export function initLinkFx({ getTheme, canPreview }) {
 
 	function enter(anchor) {
 		if (!canPreview()) return;
+		// Ne jamais découper en lettres un texte en cours d'édition (contenteditable).
+		if (
+			anchor.isContentEditable ||
+			anchor.querySelector?.('[contenteditable="true"], [data-cem-editable]')
+		) {
+			return;
+		}
 		const theme = getTheme() || {};
 		const config = logoAnimationConfig(theme);
 		const state = getState(anchor);

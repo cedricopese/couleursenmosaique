@@ -29,6 +29,10 @@
 		if (!browser) return;
 		document.documentElement.classList.toggle('cem-editing', editor.active);
 		document.documentElement.classList.toggle('cem-settings-open', Boolean(editor.active && editor.settingsOpen));
+		const mode = editor.site?.theme?.editor_outlines;
+		document.documentElement.dataset.cemEditOutlines = ['hover', 'always', 'never'].includes(mode)
+			? mode
+			: 'hover';
 	});
 
 	$effect(() => {

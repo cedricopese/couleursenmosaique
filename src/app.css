@@ -697,18 +697,26 @@ html.rolly-active .background-objects {
 }
 
 .cem-editing [data-cem-editable] {
-	outline: 1px dashed rgba(37, 99, 235, 0.45);
+	outline: none;
 	outline-offset: 4px;
 	border-radius: 4px;
 	cursor: text;
 }
 
-.cem-editing [data-cem-editable]:hover {
+/* Contours pointillés : uniquement au survol / à la demande par défaut,
+   toujours ou jamais selon le réglage « Édition ». */
+html.cem-editing[data-cem-edit-outlines="always"] [data-cem-editable] {
+	outline: 1px dashed rgba(37, 99, 235, 0.45);
+}
+
+html.cem-editing[data-cem-edit-outlines="hover"] [data-cem-editable]:hover,
+html.cem-editing[data-cem-edit-outlines="always"] [data-cem-editable]:hover {
 	outline: 2px dashed rgba(37, 99, 235, 0.85);
 	background-color: rgba(37, 99, 235, 0.04);
 }
 
-.cem-editing [data-cem-editable]:focus {
+html.cem-editing[data-cem-edit-outlines="hover"] [data-cem-editable]:focus,
+html.cem-editing[data-cem-edit-outlines="always"] [data-cem-editable]:focus {
 	outline: 2px solid #2563eb;
 	background-color: rgba(37, 99, 235, 0.06);
 }
@@ -4301,11 +4309,19 @@ html.cem-page-exiting .cem-site main {
 		padding-left: var(--cem-faq-item-padding-mobile-left, var(--cem-faq-item-padding-left, 0px));
 	}
 
-	/* Objets décoratifs de fond : visibles sur mobile et positionnables pour mobile. */
+	/* Objets décoratifs de fond : la surface de visibilité reste plein écran
+	   (pas de scale sur le conteneur qui réduirait et centrerait la zone
+	   visible) ; l'échelle mobile s'applique à chaque objet. */
 	.background-objects {
 		display: block;
+		height: 100vh;
+		height: 100dvh;
 		opacity: var(--cem-objects-opacity-mobile, var(--cem-objects-opacity, 1));
-		transform: scale(var(--cem-objects-scale-mobile, var(--cem-objects-scale, 1)));
+		transform: none;
+		transform-origin: center center;
+	}
+	.background-objects .object-shape {
+		scale: var(--cem-objects-scale-mobile, var(--cem-objects-scale, 1));
 		transform-origin: center center;
 	}
 	.background-objects #object-1 {
@@ -4992,6 +5008,16 @@ html.cem-site-intro-active .cem-settings-root {
 		letter-spacing var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease),
 		transform var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease);
 }
+.cem-site .site-menu a.is-active-page.is-active-suppressed,
+.cem-site .site-menu a.is-active-page.is-active-suppressed:hover,
+.cem-site .site-menu a.is-active-page.is-active-suppressed:focus {
+	color: var(
+		--cem-state-menu-normal-color,
+		var(--cem-menu-color, var(--cem-link-color, var(--cem-text)))
+	);
+	transform: none;
+	transition: none;
+}
 
 /* Aucun encadré pointillé autour des liens/boutons cliqués à la souris. */
 .cem-site a:focus:not(:focus-visible),
@@ -5180,6 +5206,25 @@ html.cem-site-intro-active .cem-settings-root {
 	justify-content: space-between;
 	gap: 8px;
 	width: 100%;
+}
+
+/* Aperçu live de l'intro : contrôles dans le panneau. */
+.cem-intro-live {
+	margin: 4px 0 10px;
+	padding: 10px;
+	border: 1px solid #e5e7eb;
+	border-radius: 10px;
+	background: #f9fafb;
+}
+.cem-intro-live-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+.cem-intro-live .cem-param-help {
+	margin-top: 8px;
 }
 
 /* Barre mobile : état masqué directionnel (hide / reveal avec fade et slide réglables). */

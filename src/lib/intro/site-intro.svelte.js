@@ -21,12 +21,25 @@ export const siteIntro = $state({
 	resolved: false,
 	finished: false,
 	preview: false,
+	livePreview: false,
+	previewLoop: true,
+	previewPlaying: false,
+	previewDuration: 0,
+	previewTime: 0,
 	version: 0
 });
 
 let initialized = false;
 let resolveIntro = null;
 let introPromise = Promise.resolve();
+let previewController = null;
+
+export function registerSiteIntroPreview(controller) {
+	previewController = controller;
+	return () => {
+		if (previewController === controller) previewController = null;
+	};
+}
 
 function normalizePath(pathname) {
 	const value = String(pathname || '/').trim() || '/';
@@ -91,8 +104,66 @@ export function previewSiteIntro() {
 	if (!browser) return;
 	const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	if (reduce) return;
+	if (siteIntro.livePreview) stopIntroLivePreview();
 	const isHome = normalizePath(window.location.pathname) === '/';
 	startIntroSession(window.matchMedia(MOBILE_MEDIA).matches, isHome, true);
+}
+
+/** Affiche l'intro en aperçu live (boucle + curseur de temps) par-dessus la page. */
+export function startIntroLivePreview() {
+	if (!browser) return;
+	const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if (reduce) return;
+	const isHome = normalizePath(window.location.pathname) === '/';
+	startIntroSession(window.matchMedia(MOBILE_MEDIA).matches, isHome, true);
+	siteIntro.livePreview = true;
+	siteIntro.previewPlaying = true;
+	siteIntro.previewTime = 0;
+	siteIntro.previewDuration = 0;
+}
+
+export function stopIntroLivePreview() {
+	if (!browser) return;
+	if (!siteIntro.livePreview && !siteIntro.active) return;
+	siteIntro.livePreview = false;
+	siteIntro.previewPlaying = false;
+	siteIntro.previewTime = 0;
+	siteIntro.previewDuration = 0;
+	previewController?.stop?.();
+	if (siteIntro.active) {
+		resolveSiteIntro();
+		completeSiteIntro();
+	}
+}
+
+export function toggleIntroLivePreview() {
+	if (siteIntro.livePreview) stopIntroLivePreview();
+	else startIntroLivePreview();
+}
+
+export function playIntroPreview() {
+	if (!browser || !siteIntro.livePreview) return;
+	previewController?.play?.();
+}
+
+export function pauseIntroPreview() {
+	if (!browser) return;
+	previewController?.pause?.();
+}
+
+export function toggleIntroPreviewPlayback() {
+	if (!siteIntro.livePreview) return;
+	if (siteIntro.previewPlaying) pauseIntroPreview();
+	else playIntroPreview();
+}
+
+export function seekIntroPreview(ms) {
+	if (!browser || !siteIntro.livePreview) return;
+	previewController?.seek?.(Number(ms) || 0);
+}
+
+export function setIntroPreviewLoop(loop) {
+	siteIntro.previewLoop = Boolean(loop);
 }
 
 /** Promesse résolue quand l'animation d'intro est terminée (ou immédiatement si aucune intro). */
@@ -124,4 +195,7 @@ export function completeSiteIntro() {
 export function abortSiteIntro() {
 	resolveSiteIntro();
 	completeSiteIntro();
+	if (!siteIntro.livePreview) {
+		siteIntro.previewPlaying = false;
+	}
 }

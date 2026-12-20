@@ -1,5 +1,5 @@
 <script>
-	import { onDestroy } from 'svelte';
+	import { onMount, onDestroy, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import gsap from 'gsap';
 	import { resolveDynamic, resolveColorValue } from '$lib/edit/editor.svelte.js';
@@ -13,7 +13,8 @@
 		siteIntro,
 		resolveSiteIntro,
 		completeSiteIntro,
-		abortSiteIntro
+		abortSiteIntro,
+		registerSiteIntroPreview
 	} from '$lib/intro/site-intro.svelte.js';
 
 	let { site = null } = $props();
@@ -24,11 +25,27 @@
 	let timeline = null;
 	let runSeq = 0;
 	let lastRunVersion = -1;
+	let lastLiveSignature = null;
 
 	const INTRO_FALLBACK_LOGO_SIZE = { desktop: 140, mobile: 54 };
 
 	const identity = $derived(site?.identity || {});
 	const logoLines = $derived([identity.logo_line1 || '', identity.logo_line2 || '']);
+
+	const livePreviewSignature = $derived.by(() => {
+		if (!siteIntro.livePreview) return '';
+		const theme = site?.theme || {};
+		const cfg = resolveIntroConfig(theme);
+		const dyn = resolveDynamic(theme, cfg.dynamic);
+		return JSON.stringify({
+			mobile: siteIntro.mobile,
+			lines: logoLines,
+			bg: resolveColorValue(theme, cfg.background_color, '#ffffff') || '#ffffff',
+			base: resolveColorValue(theme, cfg.base_color, '#96f021') || '#96f021',
+			cfg,
+			dyn: [dyn.duration, dyn.delay, dyn.stagger, dyn.easing]
+		});
+	});
 
 	function tokenizeLine(text, startIndex = 0) {
 		let index = startIndex;
@@ -100,6 +117,20 @@
 		return targets;
 	}
 
+	function clearIntroElements() {
+		if (rootEl) {
+			gsap.killTweensOf(rootEl);
+			gsap.set(rootEl, { clearProps: 'opacity' });
+		}
+		if (!logoEl) return;
+		const letters = Array.from(logoEl.querySelectorAll('.cem-intro-letter'));
+		const glyphs = Array.from(logoEl.querySelectorAll('.cem-intro-letter-glyph'));
+		gsap.killTweensOf([logoEl, ...letters, ...glyphs]);
+		gsap.set(logoEl, { clearProps: 'opacity,color' });
+		gsap.set(letters, { clearProps: 'all' });
+		gsap.set(glyphs, { clearProps: 'all' });
+	}
+
 	async function runIntro() {
 		const seq = ++runSeq;
 		if (!browser || !rootEl || !logoEl) {
@@ -110,6 +141,15 @@
 			abortSiteIntro();
 			return;
 		}
+
+		const startState = untrack(() => ({
+			live: Boolean(siteIntro.livePreview),
+			time: Math.max(0, Number(siteIntro.previewTime) || 0),
+			playing: siteIntro.previewPlaying !== false
+		}));
+		const liveMode = startState.live;
+		const previousPreviewTime = startState.time;
+		const previousPreviewPlaying = startState.playing;
 
 		timeline?.kill();
 		timeline = null;
@@ -136,6 +176,7 @@
 			await nextFrame();
 			if (cancelled || seq !== runSeq) return;
 
+			const live = Boolean(siteIntro.livePreview);
 			const allLetters = Array.from(logoEl.querySelectorAll('.cem-intro-letter'));
 			const sourceLetters = allLetters.filter((el) => !el.classList.contains('is-space'));
 			if (!sourceLetters.length) {
@@ -180,6 +221,9 @@
 			const startY = Math.max(0, Number(core.appear_start_y) || 0);
 			const appearEase = config.appear_ease || 'back.out(2.2)';
 			const startDelay = Math.max(0, (Number(core.start_delay) || 0) / 1000);
+			// Le délai est intégré à la chronologie (sans `delay` GSAP) pour que le
+			// curseur de temps de l'aperçu live couvre toute la durée, délai inclus.
+			const t0 = startDelay;
 
 			gsap.set(rootEl, { opacity: 1 });
 			// Apparition sur la lettre englobante (opacité / échelle / décalage),
@@ -195,12 +239,32 @@
 			});
 			gsap.set(glyphs, { rotation: 0, y: 0, transformOrigin: '50% 50%' });
 
-			timeline = gsap.timeline({ delay: startDelay });
+			timeline = gsap.timeline({
+				paused: true,
+				onUpdate: () => {
+					if (!siteIntro.livePreview || !timeline) return;
+					const durationMs = Math.max(0, timeline.duration() * 1000);
+					siteIntro.previewTime = Math.min(
+						durationMs,
+						Math.max(0, timeline.time() * 1000)
+					);
+				},
+				onComplete: () => {
+					if (!siteIntro.livePreview || !timeline) return;
+					if (siteIntro.previewLoop) {
+						timeline.restart();
+						siteIntro.previewPlaying = true;
+					} else {
+						siteIntro.previewPlaying = false;
+						siteIntro.previewTime = Math.max(0, timeline.duration() * 1000);
+					}
+				}
+			});
 			const colorStep = colorDuration / colorsCount;
 
 			sourceLetters.forEach((letter, index) => {
 				const glyph = glyphs[index];
-				const start = index * appearStagger;
+				const start = t0 + index * appearStagger;
 				gsap.set(letter, { color: randomHarmonyColor(base, offsets) });
 				timeline.to(
 					letter,
@@ -241,7 +305,7 @@
 
 			const lastStart = Math.max(0, sourceLetters.length - 1) * appearStagger;
 			const coreEnd =
-				lastStart + Math.max(appearDuration, colorDuration) + settleDuration;
+				t0 + lastStart + Math.max(appearDuration, colorDuration) + settleDuration;
 
 			if (mobile && targets) {
 				// Mobile : chaque lettre remonte une par une vers sa position exacte
@@ -282,32 +346,42 @@
 					flightStart +
 					Math.max(0, sourceLetters.length - 1) * flightStagger +
 					flightDuration;
-				timeline.call(
-					() => {
-						if (cancelled || seq !== runSeq) return;
-						resolveSiteIntro();
-						requestAnimationFrame(() =>
-							requestAnimationFrame(() => {
-								if (cancelled || seq !== runSeq) {
-									completeSiteIntro();
-									return;
-								}
-								gsap.to(rootEl, {
-									opacity: 0,
-									duration: overlayFade,
-									ease: 'power1.out',
-									onComplete: () => {
-										if (seq !== runSeq) return;
+				if (live) {
+					// Aperçu live : le fondu reste dans la chronologie pour être
+					// contrôlable au curseur de temps et rejouable en boucle.
+					timeline.to(
+						rootEl,
+						{ opacity: 0, duration: overlayFade, ease: 'power1.out' },
+						flightEnd
+					);
+				} else {
+					timeline.call(
+						() => {
+							if (cancelled || seq !== runSeq) return;
+							resolveSiteIntro();
+							requestAnimationFrame(() =>
+								requestAnimationFrame(() => {
+									if (cancelled || seq !== runSeq) {
 										completeSiteIntro();
-										gsap.set(rootEl, { clearProps: 'opacity' });
+										return;
 									}
-								});
-							})
-						);
-					},
-					null,
-					flightEnd
-				);
+									gsap.to(rootEl, {
+										opacity: 0,
+										duration: overlayFade,
+										ease: 'power1.out',
+										onComplete: () => {
+											if (seq !== runSeq) return;
+											completeSiteIntro();
+											gsap.set(rootEl, { clearProps: 'opacity' });
+										}
+									});
+								})
+							);
+						},
+						null,
+						flightEnd
+					);
+				}
 			} else {
 				// Desktop : petit agrandissement cartoon, puis réduction et disparition,
 				// avant de lancer l'animation d'entrée de la page.
@@ -351,21 +425,38 @@
 				const shrinkSpread =
 					Math.max(0, sourceLetters.length - 1) * shrinkStagger;
 				const fadeAt = exitStart + popDuration + shrinkDuration + shrinkSpread + 0.04;
-				timeline.to(
-					rootEl,
-					{
-						opacity: 0,
-						duration: overlayFade,
-						ease: 'power1.out',
-						onComplete: () => {
-							if (seq !== runSeq) return;
-							resolveSiteIntro();
-							completeSiteIntro();
-							gsap.set(rootEl, { clearProps: 'opacity' });
-						}
-					},
-					fadeAt
-				);
+				const fadeVars = {
+					opacity: 0,
+					duration: overlayFade,
+					ease: 'power1.out'
+				};
+				if (!live) {
+					fadeVars.onComplete = () => {
+						if (seq !== runSeq) return;
+						resolveSiteIntro();
+						completeSiteIntro();
+						gsap.set(rootEl, { clearProps: 'opacity' });
+					};
+				}
+				timeline.to(rootEl, fadeVars, fadeAt);
+			}
+
+			if (live) {
+				const durationMs = Math.max(0, timeline.duration() * 1000);
+				const clampedTime = Math.min(durationMs, previousPreviewTime);
+				siteIntro.previewDuration = durationMs;
+				siteIntro.previewTime = clampedTime;
+				timeline.time(clampedTime / 1000, true);
+				if (previousPreviewPlaying) {
+					siteIntro.previewPlaying = true;
+					if (clampedTime >= durationMs - 1) timeline.restart();
+					else timeline.play();
+				} else {
+					siteIntro.previewPlaying = false;
+					timeline.pause();
+				}
+			} else {
+				timeline.play(0);
 			}
 		} catch {
 			if (seq === runSeq) abortSiteIntro();
@@ -382,6 +473,61 @@
 		lastRunVersion = version;
 		cancelled = false;
 		void runIntro();
+	});
+
+	// Reconstruit l'aperçu live dès qu'un réglage de l'intro change (en conservant
+	// le temps courant et l'état lecture/pause).
+	$effect(() => {
+		const live = siteIntro.livePreview;
+		const signature = livePreviewSignature;
+		if (!browser || !live) {
+			lastLiveSignature = null;
+			return;
+		}
+		if (!rootEl || !logoEl) return;
+		if (lastLiveSignature === null) {
+			lastLiveSignature = signature;
+			return;
+		}
+		if (lastLiveSignature === signature) return;
+		lastLiveSignature = signature;
+		cancelled = false;
+		void runIntro();
+	});
+
+	onMount(() => {
+		cancelled = false;
+		const unregister = registerSiteIntroPreview({
+			play() {
+				if (!siteIntro.livePreview || !timeline) return;
+				const duration = timeline.duration();
+				if (timeline.time() >= duration - 0.002) timeline.restart();
+				else timeline.play();
+				siteIntro.previewPlaying = true;
+			},
+			pause() {
+				timeline?.pause();
+				siteIntro.previewPlaying = false;
+			},
+			seek(ms) {
+				if (!siteIntro.livePreview || !timeline) return;
+				const durationMs = Math.max(0, timeline.duration() * 1000);
+				const next = Math.max(0, Math.min(durationMs, Number(ms) || 0));
+				timeline.pause();
+				timeline.time(next / 1000, true);
+				siteIntro.previewTime = next;
+				siteIntro.previewPlaying = false;
+			},
+			stop() {
+				runSeq += 1;
+				timeline?.kill();
+				timeline = null;
+				lastLiveSignature = null;
+				clearIntroElements();
+				siteIntro.previewPlaying = false;
+			}
+		});
+		return () => unregister?.();
 	});
 
 	onDestroy(() => {

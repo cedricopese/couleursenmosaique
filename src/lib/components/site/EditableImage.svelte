@@ -25,7 +25,7 @@
 	const halo = $derived(theme.image_halo || null);
 	// Aperçu en direct possible dès que le panneau de réglages est ouvert
 	// (les guides d'édition sont masqués dans ce mode).
-	const haloEnabled = $derived(Boolean(halo?.enabled) && (!editor.active || editor.settingsOpen));
+	const haloEnabled = $derived(Boolean(halo?.enabled));
 	const haloColor = $derived(resolveColorValue(theme, halo?.color, '#14110e'));
 	const haloMetal = $derived(resolveColorValue(theme, halo?.metal_color, '#e8ebf1'));
 	const fadeDuration = $derived(Math.max(0, Number(halo?.fade_duration) || 350));

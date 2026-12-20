@@ -241,7 +241,7 @@
 				live.site?.theme ||
 				pageState.data?.site?.theme ||
 				{},
-			isActive: () => !editor.active || editor.settingsOpen
+			isActive: () => true
 		});
 
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
