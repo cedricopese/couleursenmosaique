@@ -80,6 +80,9 @@
 		'footer_font_size',
 		'button_radius',
 		'image_height',
+		'image_height_1col',
+		'image_height_2col',
+		'image_height_3col',
 		'image_radius',
 		'main_gap',
 		'content_gap',
@@ -1427,14 +1430,47 @@
 	const imageFields = [
 		{
 			key: 'image_height',
-			label: 'Hauteur des images',
+			label: 'Hauteur des images (réglage général)',
 			kind: 'number',
 			min: 0,
 			max: 1200,
 			step: 5,
 			unit: 'px',
 			default: 0,
-			help: '0 = hauteur automatique (format de l’image : 16:9, 1:1 ou 3:4 selon le bloc)'
+			help: '0 = hauteur automatique (format de l’image : 16:9, 1:1 ou 3:4 selon le bloc). Sert aussi de repli aux groupes ci-dessous lorsque leur hauteur est à 0.'
+		},
+		{
+			key: 'image_height_1col',
+			label: 'Hauteur — images seules (groupe 1 colonne)',
+			kind: 'number',
+			min: 0,
+			max: 1200,
+			step: 5,
+			unit: 'px',
+			default: 0,
+			help: '0 = reprend la hauteur générale / automatique'
+		},
+		{
+			key: 'image_height_2col',
+			label: 'Hauteur — groupe 2 colonnes (duo, galerie 2 colonnes)',
+			kind: 'number',
+			min: 0,
+			max: 1200,
+			step: 5,
+			unit: 'px',
+			default: 0,
+			help: '0 = reprend la hauteur générale / automatique'
+		},
+		{
+			key: 'image_height_3col',
+			label: 'Hauteur — groupe 3 colonnes (galerie 3 colonnes)',
+			kind: 'number',
+			min: 0,
+			max: 1200,
+			step: 5,
+			unit: 'px',
+			default: 0,
+			help: '0 = reprend la hauteur générale / automatique'
 		}
 	];
 
@@ -3066,10 +3102,11 @@
 						{@render renderFields(radiusFields)}
 					{:else if themeSection === 'images'}
 						<p class="cem-settings-note">
-							Hauteur des images du contenu (images simples, duos et galeries), recadrées en
-							<code>object-fit: cover</code>. 0 = hauteur automatique selon le format d’origine de
-							chaque bloc. Le bouton <strong>Mobile</strong> permet de régler une hauteur propre au
-							mobile (sans surcharge, la valeur bureau est utilisée).
+							Hauteur des images du contenu, recadrées en <code>object-fit: cover</code> : réglage
+							général (repli) et hauteur distincte pour les images seules (groupe 1 colonne), les
+							duos / galeries sur 2 colonnes et les galeries sur 3 colonnes. 0 = hauteur automatique
+							selon le format d’origine du bloc. Le bouton <strong>Mobile</strong> permet de régler
+							une hauteur propre au mobile pour chaque paramètre.
 						</p>
 						{@render renderFields(imageFields)}
 					{:else if themeSection === 'objects'}

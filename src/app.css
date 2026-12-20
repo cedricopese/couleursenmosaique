@@ -280,16 +280,20 @@ html.rolly-active .background-objects {
 
 .cem-site {
 	--cem-image-height-current: var(--cem-image-height, auto);
+	--cem-image-height-1-current: var(--cem-image-height-1col, var(--cem-image-height, auto));
+	--cem-image-height-2-current: var(--cem-image-height-2col, var(--cem-image-height, auto));
+	--cem-image-height-3-current: var(--cem-image-height-3col, var(--cem-image-height, auto));
 }
 .cem-site .wp-block-image img {
 	display: block;
-	height: var(--cem-image-height-current, auto);
+	height: var(--cem-image-height-1-current, auto);
 	width: 100%;
 	border-radius: clamp(10px, 2vw, 20px);
 	object-fit: cover;
 }
 
 .cem-site .images-x2 .wp-block-image img {
+	height: var(--cem-image-height-2-current, auto);
 	aspect-ratio: 1;
 	object-fit: cover;
 }
@@ -314,6 +318,15 @@ html.rolly-active .background-objects {
 	height: var(--cem-image-height-current, auto);
 	aspect-ratio: 3 / 4;
 	object-fit: cover;
+}
+.cem-site .wp-block-gallery[data-cem-image-group='1'] .wp-block-image img {
+	height: var(--cem-image-height-1-current, auto);
+}
+.cem-site .wp-block-gallery[data-cem-image-group='2'] .wp-block-image img {
+	height: var(--cem-image-height-2-current, auto);
+}
+.cem-site .wp-block-gallery[data-cem-image-group='3'] .wp-block-image img {
+	height: var(--cem-image-height-3-current, auto);
 }
 
 .cem-site .wp-block-heading {
@@ -574,10 +587,10 @@ html.rolly-active .background-objects {
 }
 
 @media only screen and (min-width: 1024px) and (min-height: 768px) {
-	/* Bureau : 2 colonnes (nom | prénom, e-mail | téléphone), puis objet sur
-	   toute la largeur (ou, en réservation, une rangée de 3 colonnes
-	   objet | type de cours | nombre de personnes suivie de 2 colonnes
-	   date | créneau), message sur toute la largeur et bouton d'envoi. */
+	/* Bureau : 2 colonnes (nom | prénom, e-mail | téléphone), puis objet
+	   (motif) seul sur toute la largeur (ou, en réservation, motif seul sur
+	   sa ligne puis type de cours | nombre de personnes | date | créneau sur
+	   4 colonnes), message sur toute la largeur et bouton d'envoi. */
 	.cem-site .contact-form-group {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		grid-template-areas:
@@ -597,13 +610,13 @@ html.rolly-active .background-objects {
 			'envoyer envoyer';
 	}
 	.cem-site .contact-booking-fields {
-		grid-template-columns: repeat(6, minmax(0, 1fr));
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 		grid-template-rows: auto auto auto auto;
 		align-items: stretch;
 	}
 	/* Subgrid : les labels et les contrôles partagent les mêmes lignes, ce qui
-	   aligne parfaitement le slider sur les champs de la même rangée même si un
-	   label passe sur deux lignes. */
+	   aligne parfaitement les contrôles de la même rangée même si un label
+	   passe sur deux lignes. */
 	.cem-site .contact-booking-fields > .cem-booking-cell {
 		display: grid;
 		grid-template-rows: subgrid;
@@ -611,24 +624,24 @@ html.rolly-active .background-objects {
 		min-width: 0;
 	}
 	.cem-site .contact-booking-fields .cem-booking-subject {
-		grid-column: 1 / span 2;
+		grid-column: 1 / -1;
 		grid-row: 1 / span 2;
 	}
 	.cem-site .contact-booking-fields .cem-booking-course {
-		grid-column: 3 / span 2;
-		grid-row: 1 / span 2;
+		grid-column: 1;
+		grid-row: 3 / span 2;
 	}
 	.cem-site .contact-booking-fields .cem-booking-people {
-		grid-column: 5 / span 2;
-		grid-row: 1 / span 2;
+		grid-column: 2;
+		grid-row: 3 / span 2;
 		height: auto;
 	}
 	.cem-site .contact-booking-fields .cem-booking-date {
-		grid-column: 1 / span 3;
+		grid-column: 3;
 		grid-row: 3 / span 2;
 	}
 	.cem-site .contact-booking-fields .cem-booking-slot {
-		grid-column: 4 / span 3;
+		grid-column: 4;
 		grid-row: 3 / span 2;
 	}
 	.cem-site .reservation-form .form-row.cem-booking-row {
@@ -4356,6 +4369,18 @@ html.cem-page-exiting .cem-site main {
 		--cem-image-height-current: var(
 			--cem-image-height-mobile,
 			var(--cem-image-height, auto)
+		);
+		--cem-image-height-1-current: var(
+			--cem-image-height-1col-mobile,
+			var(--cem-image-height-1col, var(--cem-image-height-mobile, var(--cem-image-height, auto)))
+		);
+		--cem-image-height-2-current: var(
+			--cem-image-height-2col-mobile,
+			var(--cem-image-height-2col, var(--cem-image-height-mobile, var(--cem-image-height, auto)))
+		);
+		--cem-image-height-3-current: var(
+			--cem-image-height-3col-mobile,
+			var(--cem-image-height-3col, var(--cem-image-height-mobile, var(--cem-image-height, auto)))
 		);
 	}
 	.cem-site .wp-block-image img,

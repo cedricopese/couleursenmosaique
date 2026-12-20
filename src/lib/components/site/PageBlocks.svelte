@@ -1,5 +1,7 @@
 <script>
+	import { page as pageState } from '$app/state';
 	import { editor, openMedia, touch } from '$lib/edit/editor.svelte.js';
+	import { live } from '$lib/live/live.svelte.js';
 	import EditableText from './EditableText.svelte';
 	import ParagraphText from './ParagraphText.svelte';
 	import EditableImage from './EditableImage.svelte';
@@ -9,6 +11,26 @@
 	import Icon from '$lib/components/ui/Icon.svelte';
 
 	let { doc } = $props();
+
+	const currentTheme = $derived(
+		(editor.active && editor.site?.theme) || live.site?.theme || pageState.data?.site?.theme || {}
+	);
+
+	// Nombre de colonnes visibles d'une galerie (1 à 3) pour appliquer la hauteur
+	// d'image correspondante ; au-delà de 3 colonnes, la hauteur générale s'applique.
+	function galleryColumnGroup(block) {
+		const theme = currentTheme || {};
+		const layout =
+			theme.gallery_layout === 'grid'
+				? 'grid'
+				: theme.gallery_layout === 'list'
+					? 'list'
+					: 'row';
+		const count = Array.isArray(block.images) ? block.images.length : 0;
+		const columns =
+			layout === 'list' ? 1 : layout === 'grid' ? Number(theme.gallery_columns) || 2 : count;
+		return columns >= 1 && columns <= 3 ? columns : 0;
+	}
 
 	function ctaIconData(cta) {
 		const label = String(cta?.label || '').toLowerCase();
@@ -374,7 +396,10 @@
 					bind:value={block.heading}
 					placeholder="Titre"
 				/>
-				<figure class="wp-block-gallery has-nested-images columns-default is-cropped wp-block-gallery-is-layout-flex">
+				<figure
+					class="wp-block-gallery has-nested-images columns-default is-cropped wp-block-gallery-is-layout-flex"
+					data-cem-image-group={galleryColumnGroup(block)}
+				>
 					{#each block.images || [] as image, iIndex (iIndex)}
 						<figure class="wp-block-image size-large">
 							<EditableImage
