@@ -123,6 +123,11 @@
 		'paragraph_shadow_x',
 		'paragraph_shadow_y',
 		'paragraph_shadow_blur',
+		'paragraph_shadow_opacity',
+		'heading_shadow_x',
+		'heading_shadow_y',
+		'heading_shadow_blur',
+		'heading_shadow_opacity',
 		'object_1_scale',
 		'object_2_scale',
 		'object_3_scale',
@@ -191,6 +196,7 @@
 		'form_placeholder_color',
 		'form_help_color',
 		'paragraph_shadow_color',
+		'heading_shadow_color',
 		'input_bg',
 		'input_border_color',
 		'input_text_color'
@@ -778,12 +784,18 @@
 		paragraph_line_height: 'Paragraphes',
 		paragraph_weight: 'Paragraphes',
 		paragraph_shadow_color: 'Paragraphes',
+		paragraph_shadow_opacity: 'Paragraphes',
 		paragraph_shadow_x: 'Paragraphes',
 		paragraph_shadow_y: 'Paragraphes',
 		paragraph_shadow_blur: 'Paragraphes',
 		heading_weight: 'Titres — réglages communs',
 		heading_letter_spacing: 'Titres — réglages communs',
 		heading_transform: 'Titres — réglages communs',
+		heading_shadow_color: 'Ombres des titres (H1 à H6)',
+		heading_shadow_opacity: 'Ombres des titres (H1 à H6)',
+		heading_shadow_x: 'Ombres des titres (H1 à H6)',
+		heading_shadow_y: 'Ombres des titres (H1 à H6)',
+		heading_shadow_blur: 'Ombres des titres (H1 à H6)',
 		footer_font_size: 'Pied de page',
 		paragraph_margin: 'Paragraphes',
 		paragraph_padding: 'Paragraphes',
@@ -1295,7 +1307,8 @@
 		{ key: 'paragraph_font_size', label: 'Taille des paragraphes', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', help: '0 = hérite du texte général' },
 		{ key: 'paragraph_line_height', label: 'Interligne des paragraphes', kind: 'number', min: 0, max: 3, step: 0.05, help: '0 = hérite du texte général' },
 		{ key: 'paragraph_weight', label: 'Graisse des paragraphes', kind: 'number', min: 100, max: 900, step: 10 },
-		{ key: 'paragraph_shadow_color', label: 'Couleur de l’ombre des paragraphes', kind: 'color', allowAuto: true, fallback: '#000000', help: 'Auto = pas d’ombre (alpha 0 sur mobile pour la masquer)' },
+		{ key: 'paragraph_shadow_color', label: 'Couleur de l’ombre des paragraphes', kind: 'color', allowAuto: true, fallback: '#000000', help: 'Propriété CSS : text-shadow (couleur, opacité, décalages X/Y, flou). Auto = pas d’ombre.' },
+		{ key: 'paragraph_shadow_opacity', label: 'Opacité de l’ombre des paragraphes', kind: 'number', min: 0, max: 1, step: 0.05, default: 1 },
 		{ key: 'paragraph_shadow_x', label: 'Décalage horizontal de l’ombre', kind: 'number', min: -50, max: 50, step: 1, unit: 'px', default: 2 },
 		{ key: 'paragraph_shadow_y', label: 'Décalage vertical de l’ombre', kind: 'number', min: -50, max: 50, step: 1, unit: 'px', default: 2 },
 		{ key: 'paragraph_shadow_blur', label: 'Flou de l’ombre', kind: 'number', min: 0, max: 50, step: 1, unit: 'px', default: 4 }
@@ -1326,7 +1339,12 @@
 				['lowercase', 'Minuscules'],
 				['capitalize', 'Capitales']
 			]
-		}
+		},
+		{ key: 'heading_shadow_color', label: 'Couleur de l’ombre des titres', kind: 'color', allowAuto: true, fallback: '#000000', help: 'Propriété CSS : text-shadow (couleur, opacité, décalages X/Y, flou). Auto = pas d’ombre.' },
+		{ key: 'heading_shadow_opacity', label: 'Opacité de l’ombre des titres', kind: 'number', min: 0, max: 1, step: 0.05, default: 1 },
+		{ key: 'heading_shadow_x', label: 'Décalage horizontal de l’ombre des titres', kind: 'number', min: -50, max: 50, step: 1, unit: 'px', default: 2 },
+		{ key: 'heading_shadow_y', label: 'Décalage vertical de l’ombre des titres', kind: 'number', min: -50, max: 50, step: 1, unit: 'px', default: 2 },
+		{ key: 'heading_shadow_blur', label: 'Flou de l’ombre des titres', kind: 'number', min: 0, max: 50, step: 1, unit: 'px', default: 4 }
 	];
 
 	const typoFooterFields = [

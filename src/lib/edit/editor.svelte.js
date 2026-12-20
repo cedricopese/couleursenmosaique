@@ -441,6 +441,8 @@ const ALL_THEME_VARS = [
 	...Object.values(FORM_NUMBER_VAR_BASES),
 	'--cem-paragraph-shadow',
 	'--cem-paragraph-shadow-mobile',
+	'--cem-heading-shadow',
+	'--cem-heading-shadow-mobile',
 	'--cem-form-label-display',
 	'--cem-radius',
 	'--cem-site-max-width',
@@ -698,41 +700,63 @@ export function buildThemeVars(theme = {}) {
 		if (resolved) set(cssVar, resolved);
 	}
 
-	// Ombre des paragraphes (bureau + surcharge mobile). Sans couleur définie,
-	// aucune ombre n'est appliquée (`Auto` dans le panneau = pas d'ombre).
-	const shadowColor = resolveColorValue(theme, theme.paragraph_shadow_color, '');
-	const shadowX = numberOr(theme.paragraph_shadow_x, 2);
-	const shadowY = numberOr(theme.paragraph_shadow_y, 2);
-	const shadowBlur = Math.max(0, numberOr(theme.paragraph_shadow_blur, 4));
-	if (shadowColor) {
-		set(
-			'--cem-paragraph-shadow',
-			`${shadowX}px ${shadowY}px ${shadowBlur}px ${shadowColor}`
-		);
-	}
-	const hasOwn = (key) =>
+	// Ombres de texte (paragraphes et titres H1 à H6) — propriété CSS
+	// `text-shadow` : décalages X/Y, flou, couleur et opacité combinée à la
+	// couleur (color-mix), avec surcharge mobile par paramètre.
+	const hasOwnValue = (key) =>
 		Object.prototype.hasOwnProperty.call(theme, key) &&
 		theme[key] !== undefined &&
 		theme[key] !== null &&
 		theme[key] !== '';
-	const mobileShadowColor = hasOwn('paragraph_shadow_color_mobile')
-		? resolveColorValue(theme, theme.paragraph_shadow_color_mobile, '')
-		: '';
-	const mobileShadowOverride =
-		hasOwn('paragraph_shadow_color_mobile') ||
-		hasOwn('paragraph_shadow_x_mobile') ||
-		hasOwn('paragraph_shadow_y_mobile') ||
-		hasOwn('paragraph_shadow_blur_mobile');
-	const effectiveMobileShadowColor = mobileShadowColor || shadowColor;
-	if (mobileShadowOverride && effectiveMobileShadowColor) {
-		const mobileX = numberOr(theme.paragraph_shadow_x_mobile, shadowX);
-		const mobileY = numberOr(theme.paragraph_shadow_y_mobile, shadowY);
-		const mobileBlur = Math.max(0, numberOr(theme.paragraph_shadow_blur_mobile, shadowBlur));
-		set(
-			'--cem-paragraph-shadow-mobile',
-			`${mobileX}px ${mobileY}px ${mobileBlur}px ${effectiveMobileShadowColor}`
+	const shadowNumber = (value, fallback) => {
+		if (value === undefined || value === null || value === '') return fallback;
+		const num = Number(value);
+		return Number.isFinite(num) ? num : fallback;
+	};
+	const buildTextShadow = (colorRaw, xRaw, yRaw, blurRaw, opacityRaw) => {
+		const color = resolveColorValue(theme, colorRaw, '');
+		if (!color || color === 'transparent') return '';
+		const opacity = Math.max(0, Math.min(1, shadowNumber(opacityRaw, 1)));
+		if (opacity <= 0) return '';
+		const shadedColor =
+			opacity >= 0.999
+				? color
+				: `color-mix(in srgb, ${color} ${Math.round(opacity * 100)}%, transparent)`;
+		const x = shadowNumber(xRaw, 2);
+		const y = shadowNumber(yRaw, 2);
+		const blur = Math.max(0, shadowNumber(blurRaw, 4));
+		return `${x}px ${y}px ${blur}px ${shadedColor}`;
+	};
+	const applyTextShadowVars = (prefix, desktopVar, mobileVar) => {
+		const color = theme[`${prefix}_color`];
+		const opacity = theme[`${prefix}_opacity`];
+		const x = theme[`${prefix}_x`];
+		const y = theme[`${prefix}_y`];
+		const blur = theme[`${prefix}_blur`];
+		const desktop = buildTextShadow(color, x, y, blur, opacity);
+		if (desktop) set(desktopVar, desktop);
+
+		const mobileKeys = ['color', 'opacity', 'x', 'y', 'blur'].map(
+			(part) => `${prefix}_${part}_mobile`
 		);
-	}
+		if (!mobileKeys.some((key) => hasOwnValue(key))) return;
+		const mobileColor = hasOwnValue(`${prefix}_color_mobile`)
+			? theme[`${prefix}_color_mobile`]
+			: color;
+		const mobileOpacity = hasOwnValue(`${prefix}_opacity_mobile`)
+			? theme[`${prefix}_opacity_mobile`]
+			: opacity;
+		const mobileX = hasOwnValue(`${prefix}_x_mobile`) ? theme[`${prefix}_x_mobile`] : x;
+		const mobileY = hasOwnValue(`${prefix}_y_mobile`) ? theme[`${prefix}_y_mobile`] : y;
+		const mobileBlur = hasOwnValue(`${prefix}_blur_mobile`)
+			? theme[`${prefix}_blur_mobile`]
+			: blur;
+		const mobile = buildTextShadow(mobileColor, mobileX, mobileY, mobileBlur, mobileOpacity);
+		// `none` explicite pour pouvoir désactiver l'ombre sur mobile (opacité 0).
+		set(mobileVar, mobile || 'none');
+	};
+	applyTextShadowVars('paragraph_shadow', '--cem-paragraph-shadow', '--cem-paragraph-shadow-mobile');
+	applyTextShadowVars('heading_shadow', '--cem-heading-shadow', '--cem-heading-shadow-mobile');
 
 	for (const [key, cssVar] of Object.entries(AUTO_PX_VARS)) {
 		const value = Number(theme[key]);

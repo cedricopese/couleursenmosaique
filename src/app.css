@@ -1315,6 +1315,16 @@ html.cem-editing[data-cem-edit-outlines="always"] [data-cem-editable]:focus {
 	text-transform: var(--cem-h6-transform, var(--cem-heading-transform, none));
 }
 
+/* Ombre des titres (propriété text-shadow commune à H1 à H6). */
+.cem-site h1,
+.cem-site h2,
+.cem-site h3,
+.cem-site h4,
+.cem-site h5,
+.cem-site h6 {
+	text-shadow: var(--cem-heading-shadow, none);
+}
+
 .cem-site p {
 	color: var(--cem-paragraph-color, var(--cem-text));
 	font-size: var(--cem-paragraph-font-size, inherit);
@@ -4324,6 +4334,14 @@ html.cem-page-exiting .cem-site main {
 	}
 	.cem-site h6 {
 		font-size: var(--cem-h6-font-size-mobile, min(var(--cem-h6-font-size, 0.9em), 6vw));
+	}
+	.cem-site h1,
+	.cem-site h2,
+	.cem-site h3,
+	.cem-site h4,
+	.cem-site h5,
+	.cem-site h6 {
+		text-shadow: var(--cem-heading-shadow-mobile, var(--cem-heading-shadow, none));
 	}
 	.cem-site main p {
 		font-size: var(--cem-paragraph-font-size-mobile, var(--cem-paragraph-font-size, inherit));
