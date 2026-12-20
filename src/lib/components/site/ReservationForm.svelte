@@ -149,24 +149,23 @@
 			</label>
 		</p>
 	</div>
-	<div class="form-row two">
-		<p>
-			<label>
-				<span class="form-label">Type de cours *</span>
-				<select
-					class:wpcf7-not-valid={errors.course}
-					class:cem-field-empty={!course}
-					bind:value={course}
-				>
-					<option value="" disabled>Choisir un cours</option>
-					{#each COURSES as item}
-						<option value={item}>{item}</option>
-					{/each}
-				</select>
-			</label>
-		</p>
-		<div class="cem-people-field">
-			<label class="form-label" for="reservation-participants">Nombre de personnes (max 5) *</label>
+	<div class="form-row two cem-booking-row">
+		<div class="cem-booking-cell cem-booking-course">
+			<label class="form-label" for="reservation-course">Type de cours *</label>
+			<select
+				id="reservation-course"
+				class:wpcf7-not-valid={errors.course}
+				class:cem-field-empty={!course}
+				bind:value={course}
+			>
+				<option value="" disabled>Choisir un cours</option>
+				{#each COURSES as item}
+					<option value={item}>{item}</option>
+				{/each}
+			</select>
+		</div>
+		<div class="cem-people-field cem-booking-cell">
+			<label class="form-label" for="reservation-participants">Nombre de personnes *</label>
 			<div class="cem-people-slider">
 				<input
 					id="reservation-participants"
@@ -174,6 +173,7 @@
 					min="1"
 					max="5"
 					step="1"
+					aria-label="Nombre de personnes (max 5)"
 					class:wpcf7-not-valid={errors.participants}
 					style={`--cem-range-fill:${((Number(participants) || 1) - 1) * 25}%`}
 					bind:value={participants}

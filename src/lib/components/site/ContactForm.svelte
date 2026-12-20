@@ -172,44 +172,40 @@
 				</span>
 			</label>
 		</p>
-		{#snippet subjectField()}
-			<label>
-				<span class="form-label">Objet</span>
-				<span class="wpcf7-form-control-wrap" data-name="your-subject">
-					<select
-						name="your-subject"
-						class:cem-field-empty={!subject}
-						bind:value={subject}
-					>
-						<option value="Réserver un cours">Réserver un cours</option>
-						<option value="Demande d'informations">Demande d'informations</option>
-						<option value="Autre">Autre</option>
-					</select>
-				</span>
-			</label>
+		{#snippet subjectField(fieldId = 'contact-subject')}
+			<label class="form-label" for={fieldId}>Objet</label>
+			<select
+				id={fieldId}
+				name="your-subject"
+				class:cem-field-empty={!subject}
+				bind:value={subject}
+			>
+				<option value="Réserver un cours">Réserver un cours</option>
+				<option value="Demande d'informations">Demande d'informations</option>
+				<option value="Autre">Autre</option>
+			</select>
 		{/snippet}
 
 		{#if isBooking}
 			<div class="contact-booking-fields">
-				<p class="cem-booking-subject">{@render subjectField()}</p>
-				<p class="cem-booking-course">
-					<label>
-						<span class="form-label">Type de cours</span>
-						<select
-							name="course"
-							class:wpcf7-not-valid={errors.course}
-							class:cem-field-empty={!course}
-							bind:value={course}
-						>
-							<option value="" disabled>Choisir un cours</option>
-							{#each COURSES as item}
-								<option value={item}>{item}</option>
-							{/each}
-						</select>
-					</label>
-				</p>
-				<div class="cem-people-field cem-booking-people">
-					<label class="form-label" for="contact-participants">Nombre de personnes (max 5)</label>
+				<div class="cem-booking-cell cem-booking-subject">{@render subjectField()}</div>
+				<div class="cem-booking-cell cem-booking-course">
+					<label class="form-label" for="contact-course">Type de cours</label>
+					<select
+						id="contact-course"
+						name="course"
+						class:wpcf7-not-valid={errors.course}
+						class:cem-field-empty={!course}
+						bind:value={course}
+					>
+						<option value="" disabled>Choisir un cours</option>
+						{#each COURSES as item}
+							<option value={item}>{item}</option>
+						{/each}
+					</select>
+				</div>
+				<div class="cem-people-field cem-booking-cell cem-booking-people">
+					<label class="form-label" for="contact-participants">Nombre de personnes</label>
 					<div class="cem-people-slider">
 						<input
 							id="contact-participants"
@@ -218,6 +214,7 @@
 							min="1"
 							max="5"
 							step="1"
+							aria-label="Nombre de personnes (max 5)"
 							class:wpcf7-not-valid={errors.participants}
 							style={`--cem-range-fill:${((Number(participants) || 1) - 1) * 25}%`}
 							bind:value={participants}
@@ -225,7 +222,7 @@
 						<span class="cem-people-value" aria-live="polite">{participants}</span>
 					</div>
 				</div>
-				<div class="cem-booking-date">
+				<div class="cem-booking-cell cem-booking-date">
 					<label class="form-label" for="contact-date">Date souhaitée</label>
 					<DatePicker
 						id="contact-date"
@@ -235,26 +232,25 @@
 						ariaLabel="Date souhaitée"
 					/>
 				</div>
-				<p class="cem-booking-slot">
-					<label>
-						<span class="form-label">Créneau</span>
-						<select
-							name="slot"
-							class:wpcf7-not-valid={errors.slot}
-							class:cem-field-empty={!slot}
-							bind:value={slot}
-						>
-							<option value="" disabled>Choisir un créneau</option>
-							{#each SLOTS as item}
-								<option value={item.value}>{item.label}</option>
-							{/each}
-						</select>
-					</label>
-				</p>
+				<div class="cem-booking-cell cem-booking-slot">
+					<label class="form-label" for="contact-slot">Créneau</label>
+					<select
+						id="contact-slot"
+						name="slot"
+						class:wpcf7-not-valid={errors.slot}
+						class:cem-field-empty={!slot}
+						bind:value={slot}
+					>
+						<option value="" disabled>Choisir un créneau</option>
+						{#each SLOTS as item}
+							<option value={item.value}>{item.label}</option>
+						{/each}
+					</select>
+				</div>
 			</div>
 		{:else}
 			<div id="contact-objet" class="cem-subject-row">
-				<p>{@render subjectField()}</p>
+				<div class="cem-booking-cell">{@render subjectField()}</div>
 			</div>
 		{/if}
 

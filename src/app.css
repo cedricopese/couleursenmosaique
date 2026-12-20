@@ -526,24 +526,51 @@ html.rolly-active .background-objects {
 	}
 	.cem-site .contact-booking-fields {
 		grid-template-columns: repeat(6, minmax(0, 1fr));
-		grid-template-areas:
-			'subject subject course course people people'
-			'date date date slot slot slot';
+		grid-template-rows: auto auto auto auto;
+		align-items: stretch;
+	}
+	/* Subgrid : les labels et les contrôles partagent les mêmes lignes, ce qui
+	   aligne parfaitement le slider sur les champs de la même rangée même si un
+	   label passe sur deux lignes. */
+	.cem-site .contact-booking-fields > .cem-booking-cell {
+		display: grid;
+		grid-template-rows: subgrid;
+		grid-row: span 2;
+		min-width: 0;
 	}
 	.cem-site .contact-booking-fields .cem-booking-subject {
-		grid-area: subject;
+		grid-column: 1 / span 2;
+		grid-row: 1 / span 2;
 	}
 	.cem-site .contact-booking-fields .cem-booking-course {
-		grid-area: course;
+		grid-column: 3 / span 2;
+		grid-row: 1 / span 2;
 	}
 	.cem-site .contact-booking-fields .cem-booking-people {
-		grid-area: people;
+		grid-column: 5 / span 2;
+		grid-row: 1 / span 2;
+		height: auto;
 	}
 	.cem-site .contact-booking-fields .cem-booking-date {
-		grid-area: date;
+		grid-column: 1 / span 3;
+		grid-row: 3 / span 2;
 	}
 	.cem-site .contact-booking-fields .cem-booking-slot {
-		grid-area: slot;
+		grid-column: 4 / span 3;
+		grid-row: 3 / span 2;
+	}
+	.cem-site .reservation-form .form-row.cem-booking-row {
+		grid-template-rows: auto auto;
+		align-items: stretch;
+	}
+	.cem-site .reservation-form .form-row.cem-booking-row > .cem-booking-cell {
+		display: grid;
+		grid-template-rows: subgrid;
+		grid-row: span 2;
+		min-width: 0;
+	}
+	.cem-site .reservation-form .form-row.cem-booking-row > .cem-people-field {
+		height: auto;
 	}
 	.cem-site .reservation-form .form-row.two {
 		grid-template-columns: 1fr 1fr;
