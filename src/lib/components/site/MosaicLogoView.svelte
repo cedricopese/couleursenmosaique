@@ -2,17 +2,24 @@
 	import { onMount, onDestroy, tick, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import gsap from 'gsap';
-	import { isMobileViewportNow, resolveColorValue } from '$lib/edit/editor.svelte.js';
+	import { resolveColorValue } from '$lib/edit/editor.svelte.js';
 	import { HARMONY_OFFSETS, harmonyBaseHsla } from '$lib/edit/harmony.js';
 	import { hslToRgb, hslaToHex, normalizeHsla } from '$lib/edit/color.js';
 	import { resolveMosaicLogoConfig } from '$lib/mosaic-logo/mosaic-logo-config.js';
-	import { createMosaicPieces, mulberry32 } from '$lib/mosaic-logo/mosaic-geometry.js';
+	import {
+		createLetterTiles,
+		mulberry32,
+		pointInPolygon
+	} from '$lib/mosaic-logo/mosaic-geometry.js';
+	import {
+		measureMosaicLogo,
+		polygonHasGlyphInk
+	} from '$lib/mosaic-logo/mosaic-logo-measure.js';
 	import { mosaicLogoView, closeMosaicLogoView } from '$lib/mosaic-logo/mosaic-logo-view.svelte.js';
 	import { setRollyPaused } from '$lib/scroll/rolly-store.js';
 
 	let { site = null } = $props();
 
-	const uid = `cem-mosaic-${Math.random().toString(36).slice(2, 8)}`;
 	const identity = $derived(site?.identity || {});
 	const theme = $derived(site?.theme || {});
 	const config = $derived(resolveMosaicLogoConfig(theme));
@@ -23,6 +30,7 @@
 	);
 
 	let viewportMobile = $state(false);
+	let viewport = $state({ width: 0, height: 0 });
 	const logoSize = $derived(
 		Math.max(
 			20,
@@ -33,29 +41,71 @@
 	const background = $derived(
 		resolveColorValue(theme, config.background_color, '#f4efe7') || '#f4efe7'
 	);
-	const signature = $derived(JSON.stringify({ lines: logoLines, config, logoSize }));
+
+	// Seuls les réglages qui modifient la géométrie, les couleurs ou la taille
+	// affichée reconstruisent les morceaux ; l'assemblage et le survol sont lus
+	// en direct sans rejouer la dispersion.
+	const buildSignature = $derived(
+		JSON.stringify({
+			lines: logoLines,
+			size: logoSize,
+			viewport_width: viewport.width,
+			viewport_height: viewport.height,
+			cut_type: config.cut_type,
+			piece_count: config.piece_count,
+			voronoi_jitter: config.voronoi_jitter,
+			piece_gap: config.piece_gap,
+			seed: config.seed,
+			color_mode: config.color_mode,
+			base_color: config.base_color,
+			base_resolved: resolveColorValue(theme, config.base_color, ''),
+			harmony: config.harmony,
+			color_count: config.color_count,
+			custom_color_1: config.custom_color_1,
+			custom_color_2: config.custom_color_2,
+			custom_color_3: config.custom_color_3,
+			custom_color_4: config.custom_color_4,
+			theme_colors: theme?.theme_colors || null
+		})
+	);
+
+	const hoverKey = $derived(
+		JSON.stringify({
+			enabled: config.hover_enabled,
+			radius: config.hover_radius,
+			distance: config.hover_distance,
+			rotation: config.hover_rotation,
+			scale: config.hover_scale,
+			duration: config.hover_duration
+		})
+	);
 
 	let viewBox = $state({ width: 1, height: 1 });
-	let textLines = $state([]);
-	let pieces = $state([]);
-	let rootEl = $state(null);
-	let svgEl = $state(null);
+	let canvasCss = $state({ width: 1, height: 1 });
+	let canvasPixels = $state({ width: 1, height: 1 });
+	let canvasEl = $state(null);
 
 	let disposed = false;
 	let buildSeq = 0;
+	let runtimePieces = [];
+	let renderRes = 1;
 	let timeline = null;
-	let pieceEls = [];
-	let hoverQuickTos = [];
-	let hoverPieces = [];
-	let hoverCfg = null;
-	let hoverReady = false;
+	let timelineActive = false;
+	let rafId = 0;
+	let lastFrameTime = 0;
 	let pointerFrame = 0;
 	let lastPointer = null;
+	let lastPointSvg = null;
+	let pointerMapper = null;
+	let pxToSvg = 1;
+	let hoverCfg = null;
+	let hoverReady = false;
+	let lastPlayVersion = -1;
+	let builtSignature = null;
+	let pendingTimer = 0;
+	let pendingSnapshot = null;
+	let lastHoverKey = null;
 	let viewportCleanup = null;
-
-	function nextFrame() {
-		return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-	}
 
 	function clamp(value, min, max) {
 		return Math.max(min, Math.min(max, value));
@@ -106,204 +156,268 @@
 		return palette.length ? palette : ['#e4572e'];
 	}
 
-	// Mesure les lignes du logo avec la police et la graisse du thème (via un
-	// texte SVG temporaire) pour construire le viewBox et les positions exactes.
-	function measureLogoText(lines, size) {
-		const ns = 'http://www.w3.org/2000/svg';
-		const svg = document.createElementNS(ns, 'svg');
-		svg.setAttribute('width', '10');
-		svg.setAttribute('height', '10');
-		svg.style.cssText =
-			'position:absolute;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none;';
-		document.body.appendChild(svg);
-		const rootStyle = getComputedStyle(document.documentElement);
-		const fontFamily =
-			rootStyle.getPropertyValue('--cem-font-accent').trim() ||
-			"'Poppins', Poppins, sans-serif";
-		const weight = rootStyle.getPropertyValue('--cem-logo-weight').trim() || '800';
-		const measurements = [];
-		for (const text of lines) {
-			const node = document.createElementNS(ns, 'text');
-			node.setAttribute('x', '0');
-			node.setAttribute('y', '0');
-			node.style.fontFamily = fontFamily;
-			node.style.fontWeight = weight;
-			node.style.fontSize = `${size}px`;
-			node.style.letterSpacing = '-0.03em';
-			node.style.whiteSpace = 'nowrap';
-			node.textContent = text;
-			svg.appendChild(node);
-			const box = node.getBBox();
-			svg.removeChild(node);
-			measurements.push({
-				text,
-				x: box.x,
-				y: box.y,
-				width: Math.max(1, box.width),
-				height: Math.max(1, box.height)
-			});
+	function allocateCounts(letterCount, total, weights) {
+		const counts = new Array(letterCount).fill(1);
+		const remaining = Math.max(0, total - letterCount);
+		if (!remaining) return counts;
+		const sum = weights.reduce((acc, value) => acc + value, 0) || letterCount;
+		const raw = weights.map((weight) => (weight / sum) * remaining);
+		const floors = raw.map((value) => Math.floor(value));
+		let used = 0;
+		for (let index = 0; index < letterCount; index += 1) {
+			counts[index] += floors[index];
+			used += floors[index];
 		}
-		svg.remove();
-		if (!measurements.length) return { viewBox: { width: size * 2, height: size }, lines: [] };
-		const padding = Math.max(8, size * 0.16);
-		const lineStep = size * 1.03;
-		const maxWidth = Math.max(...measurements.map((item) => item.width));
-		const baseline0 = padding - measurements[0].y;
-		const bottom = Math.max(
-			...measurements.map((item, index) => baseline0 + index * lineStep + item.y + item.height)
-		);
-		const width = maxWidth + padding * 2;
-		const height = bottom + padding;
-		const laidOut = measurements.map((item, index) => ({
-			text: item.text,
-			x: padding + (maxWidth - item.width) / 2 - item.x,
-			y: baseline0 + index * lineStep
-		}));
-		return { viewBox: { width, height }, lines: laidOut };
+		const left = remaining - used;
+		const remainders = raw
+			.map((value, index) => ({ index, fraction: value - floors[index] }))
+			.sort((a, b) => b.fraction - a.fraction);
+		let cursor = 0;
+		let toDistribute = left;
+		while (toDistribute > 0) {
+			counts[remainders[cursor % letterCount].index] += 1;
+			cursor += 1;
+			toDistribute -= 1;
+		}
+		return counts;
 	}
 
-	function stopAnimations() {
-		buildSeq += 1;
+	function updatePointerMapping() {
+		if (!canvasEl) {
+			pointerMapper = null;
+			pxToSvg = 1;
+			return;
+		}
+		const rect = canvasEl.getBoundingClientRect();
+		if (!rect.width || !rect.height) {
+			pointerMapper = null;
+			pxToSvg = 1;
+			return;
+		}
+		const sx = viewBox.width / rect.width;
+		const sy = viewBox.height / rect.height;
+		pointerMapper = { left: rect.left, top: rect.top, sx, sy };
+		pxToSvg = (sx + sy) / 2;
+	}
+
+	function cancelPendingBuild() {
+		if (pendingTimer) {
+			clearTimeout(pendingTimer);
+			pendingTimer = 0;
+		}
+		pendingSnapshot = null;
+	}
+
+	function resetMotion() {
 		if (timeline) {
 			timeline.kill();
 			timeline = null;
 		}
+		timelineActive = false;
+		if (rafId) {
+			cancelAnimationFrame(rafId);
+			rafId = 0;
+		}
+		lastFrameTime = 0;
 		if (pointerFrame) {
 			cancelAnimationFrame(pointerFrame);
 			pointerFrame = 0;
 		}
-		if (pieceEls.length) {
-			gsap.killTweensOf(pieceEls);
-			pieceEls = [];
-		}
-		hoverQuickTos = [];
-		hoverPieces = [];
 		hoverCfg = null;
 		hoverReady = false;
 		lastPointer = null;
+		lastPointSvg = null;
+		pointerMapper = null;
+		pxToSvg = 1;
 	}
 
-	function setupHover(list, cfg) {
-		hoverPieces = list;
-		hoverCfg = cfg;
-		if (!cfg.hover_enabled || !pieceEls.length) {
-			hoverQuickTos = [];
-			return;
-		}
-		const duration = Math.max(0.04, (Number(cfg.hover_duration) || 450) / 1000);
-		hoverQuickTos = pieceEls.map((el) => ({
-			x: gsap.quickTo(el, 'x', { duration, ease: 'power2.out' }),
-			y: gsap.quickTo(el, 'y', { duration, ease: 'power2.out' }),
-			rotation: gsap.quickTo(el, 'rotation', { duration, ease: 'power2.out' }),
-			scale: gsap.quickTo(el, 'scale', { duration, ease: 'power2.out' })
-		}));
-	}
-
-	function runAssembly(seq, cfg, list) {
-		const els = rootEl ? Array.from(rootEl.querySelectorAll('.cem-mosaic-piece')) : [];
-		if (!els.length) return;
-		pieceEls = els;
-		gsap.killTweensOf(els);
-		const duration = Math.max(0.05, (Number(cfg.assemble_duration) || 900) / 1000);
-		const ease = cfg.assemble_ease || 'back.out(1.7)';
-		for (let index = 0; index < els.length; index += 1) {
-			const piece = list[index];
-			if (!piece) continue;
-			gsap.set(els[index], {
-				x: piece.startX,
-				y: piece.startY,
-				rotation: piece.startRotation,
-				scale: piece.startScale,
-				opacity: piece.startOpacity,
-				svgOrigin: `${piece.cx} ${piece.cy}`
-			});
-		}
-		timeline?.kill();
-		timeline = gsap.timeline({
-			onComplete: () => {
-				if (seq !== buildSeq) return;
-				hoverReady = true;
-				setupHover(list, cfg);
+	function resetHoverGoals() {
+		let changed = false;
+		for (const piece of runtimePieces) {
+			const goal = piece.goal;
+			if (goal.x || goal.y || goal.r || goal.s !== 1) {
+				goal.x = 0;
+				goal.y = 0;
+				goal.r = 0;
+				goal.s = 1;
+				changed = true;
 			}
-		});
-		for (let index = 0; index < els.length; index += 1) {
-			const piece = list[index];
-			if (!piece) continue;
-			timeline.to(
-				els[index],
-				{
-					x: 0,
-					y: 0,
-					rotation: 0,
-					scale: 1,
-					opacity: 1,
-					duration,
-					ease
-				},
-				piece.delay
-			);
+		}
+		return changed;
+	}
+
+	function renderCanvas() {
+		const canvas = canvasEl;
+		if (!canvas) return;
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return;
+		const width = canvas.width;
+		const height = canvas.height;
+		if (!width || !height) return;
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		ctx.globalAlpha = 1;
+		ctx.clearRect(0, 0, width, height);
+		const res = renderRes;
+		const toRad = Math.PI / 180;
+		for (let index = 0; index < runtimePieces.length; index += 1) {
+			const piece = runtimePieces[index];
+			const sprite = piece.sprite;
+			const anim = piece.anim;
+			const hover = piece.hover;
+			if (!sprite || anim.opacity <= 0.001) continue;
+			const scale = anim.scale * hover.s;
+			if (scale <= 0.001) continue;
+			const tx = (piece.cx + anim.x + hover.x) * res;
+			const ty = (piece.cy + anim.y + hover.y) * res;
+			const rotation = (anim.rotation + hover.r) * toRad;
+			ctx.save();
+			ctx.globalAlpha = anim.opacity > 1 ? 1 : anim.opacity < 0 ? 0 : anim.opacity;
+			ctx.translate(tx, ty);
+			if (rotation) ctx.rotate(rotation);
+			const factor = scale * res;
+			ctx.scale(factor, factor);
+			ctx.drawImage(sprite.canvas, sprite.dx, sprite.dy, sprite.dw, sprite.dh);
+			ctx.restore();
 		}
 	}
 
-	async function buildAndPlay({ cfg, lines, size, themeValue }) {
-		const seq = ++buildSeq;
-		if (timeline) {
-			timeline.kill();
-			timeline = null;
+	function stepHover(dt) {
+		if (!hoverReady) return { changed: false, moving: false };
+		const duration = Math.max(0.04, (Number(hoverCfg?.hover_duration) || 450) / 1000);
+		const rate = 1 - Math.exp(-dt / Math.max(0.012, duration / 4));
+		let changed = false;
+		let moving = false;
+		for (let index = 0; index < runtimePieces.length; index += 1) {
+			const piece = runtimePieces[index];
+			const hover = piece.hover;
+			const goal = piece.goal;
+			const dx = goal.x - hover.x;
+			const dy = goal.y - hover.y;
+			const dr = goal.r - hover.r;
+			const ds = goal.s - hover.s;
+			if (
+				Math.abs(dx) < 0.01 &&
+				Math.abs(dy) < 0.01 &&
+				Math.abs(dr) < 0.02 &&
+				Math.abs(ds) < 0.0005
+			) {
+				if (dx || dy || dr || ds) {
+					hover.x = goal.x;
+					hover.y = goal.y;
+					hover.r = goal.r;
+					hover.s = goal.s;
+					changed = true;
+				}
+				continue;
+			}
+			hover.x += dx * rate;
+			hover.y += dy * rate;
+			hover.r += dr * rate;
+			hover.s += ds * rate;
+			changed = true;
+			moving = true;
 		}
-		if (pointerFrame) {
-			cancelAnimationFrame(pointerFrame);
-			pointerFrame = 0;
-		}
-		if (pieceEls.length) {
-			gsap.killTweensOf(pieceEls);
-			pieceEls = [];
-		}
-		hoverQuickTos = [];
-		hoverPieces = [];
-		hoverCfg = null;
-		hoverReady = false;
-		lastPointer = null;
+		return { changed, moving };
+	}
 
-		try {
-			await document.fonts?.ready;
-		} catch {
-			// police indisponible : mesure avec la police de repli
+	function renderFrame(now) {
+		rafId = 0;
+		const dt = lastFrameTime
+			? Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000))
+			: 1 / 60;
+		lastFrameTime = now;
+		const hoverState = stepHover(dt);
+		if (timelineActive || hoverState.changed) renderCanvas();
+		if (timelineActive || hoverState.moving) {
+			rafId = requestAnimationFrame(renderFrame);
+		} else {
+			lastFrameTime = 0;
 		}
-		await nextFrame();
-		if (seq !== buildSeq || !mosaicLogoView.active || disposed) return;
+	}
 
-		const measured = measureLogoText(
-			lines.length ? lines : ['Couleurs En Mosaïque'],
-			size
-		);
-		viewBox = measured.viewBox;
-		textLines = measured.lines;
+	function startRenderLoop() {
+		if (rafId) return;
+		if (!lastFrameTime) lastFrameTime = performance.now();
+		rafId = requestAnimationFrame(renderFrame);
+	}
 
-		const rng = mulberry32((Number(cfg.seed) || 1) * 7919 + 17);
-		const palette = buildPalette(themeValue, cfg, rng);
-		const geometry = createMosaicPieces({
-			width: measured.viewBox.width,
-			height: measured.viewBox.height,
-			cutType: cfg.cut_type,
-			pieceCount: cfg.piece_count,
-			gap: cfg.piece_gap,
-			jitter: cfg.voronoi_jitter,
-			seed: cfg.seed
-		});
-		if (!geometry.length) {
-			pieces = [];
-			return;
+	function createSprite(piece, fontFamily, fontWeight, spriteScale, fontSize) {
+		const points = piece.localPoints;
+		let minX = Infinity;
+		let minY = Infinity;
+		let maxX = -Infinity;
+		let maxY = -Infinity;
+		for (const [x, y] of points) {
+			if (x < minX) minX = x;
+			if (y < minY) minY = y;
+			if (x > maxX) maxX = x;
+			if (y > maxY) maxY = y;
 		}
+		const pad = 2;
+		const width = Math.max(2, Math.ceil((maxX - minX) * spriteScale) + pad * 2);
+		const height = Math.max(2, Math.ceil((maxY - minY) * spriteScale) + pad * 2);
+		const canvas = document.createElement('canvas');
+		canvas.width = width;
+		canvas.height = height;
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return null;
+		const mapX = (x) => (x - minX) * spriteScale + pad;
+		const mapY = (y) => (y - minY) * spriteScale + pad;
+		ctx.beginPath();
+		for (let index = 0; index < points.length; index += 1) {
+			const px = mapX(points[index][0]);
+			const py = mapY(points[index][1]);
+			if (index === 0) ctx.moveTo(px, py);
+			else ctx.lineTo(px, py);
+		}
+		ctx.closePath();
+		ctx.clip();
+		ctx.font = `${fontWeight} ${fontSize * spriteScale}px ${fontFamily}`;
+		ctx.textBaseline = 'alphabetic';
+		ctx.fillStyle = piece.color;
+		ctx.fillText(piece.char, mapX(piece.localX), mapY(piece.localY));
+		return {
+			canvas,
+			dx: minX - pad / spriteScale,
+			dy: minY - pad / spriteScale,
+			dw: width / spriteScale,
+			dh: height / spriteScale
+		};
+	}
 
-		const centerX = measured.viewBox.width / 2;
-		const centerY = measured.viewBox.height / 2;
+	function setAssembled(list) {
+		for (const piece of list) {
+			piece.anim.x = 0;
+			piece.anim.y = 0;
+			piece.anim.rotation = 0;
+			piece.anim.scale = 1;
+			piece.anim.opacity = 1;
+			piece.hover.x = 0;
+			piece.hover.y = 0;
+			piece.hover.r = 0;
+			piece.hover.s = 1;
+			piece.goal.x = 0;
+			piece.goal.y = 0;
+			piece.goal.r = 0;
+			piece.goal.s = 1;
+		}
+		hoverReady = true;
+		hoverCfg = resolveMosaicLogoConfig(theme);
+		renderCanvas();
+	}
+
+	function playAssembly(seq, cfg, list) {
+		if (!list.length) return;
+		const centerX = viewBox.width / 2;
+		const centerY = viewBox.height / 2;
+		const seed = Math.round(Number(cfg.seed) || 7);
+		const rng = mulberry32(((seed * 2654435761) ^ 101) >>> 0);
 		const scatterDistance = Math.max(0, Number(cfg.scatter_distance) || 0);
 		const scatterRotation = Math.max(0, Number(cfg.scatter_rotation) || 0);
 		const scatterScale = Math.max(0.05, Number(cfg.scatter_scale) || 0.35);
 		const startOpacity = clamp(Number(cfg.start_opacity) || 0, 0, 1);
 		const orderMode = cfg.assemble_order;
-		const styled = geometry.map((piece, index) => {
+		const prepared = list.map((piece) => {
 			const dx = piece.cx - centerX;
 			const dy = piece.cy - centerY;
 			const radial = Math.hypot(dx, dy);
@@ -319,130 +433,362 @@
 			else if (orderMode === 'right') orderValue = -piece.cx;
 			else orderValue = rng();
 			if (orderMode !== 'random') orderValue += (rng() - 0.5) * 0.5;
-			const color = palette[Math.floor(rng() * palette.length)] || palette[0] || '#888888';
 			return {
-				...piece,
-				index,
-				color,
 				startX: Math.cos(angle) * distance,
 				startY: Math.sin(angle) * distance,
 				startRotation: (rng() * 2 - 1) * scatterRotation,
 				startScale: Math.max(0.05, scatterScale * (0.85 + rng() * 0.3)),
-				startOpacity,
-				hoverSign: rng() < 0.5 ? -1 : 1,
 				orderValue
 			};
 		});
-		const sorted = styled
+		const ranks = new Array(list.length);
+		const sorted = prepared
 			.map((_, index) => index)
-			.sort((a, b) => styled[a].orderValue - styled[b].orderValue);
-		const ranks = new Map();
-		sorted.forEach((pieceIndex, rank) => ranks.set(pieceIndex, rank));
+			.sort((a, b) => prepared[a].orderValue - prepared[b].orderValue);
+		sorted.forEach((pieceIndex, rank) => {
+			ranks[pieceIndex] = rank;
+		});
 		const startDelay = Math.max(0, (Number(cfg.start_delay) || 0) / 1000);
 		const stagger = Math.max(0, (Number(cfg.assemble_stagger) || 0) / 1000);
-		styled.forEach((piece, index) => {
-			piece.delay = startDelay + (ranks.get(index) || 0) * stagger;
+		const duration = Math.max(0.05, (Number(cfg.assemble_duration) || 900) / 1000);
+		const ease = cfg.assemble_ease || 'back.out(1.7)';
+
+		for (let index = 0; index < list.length; index += 1) {
+			const piece = list[index];
+			const start = prepared[index];
+			piece.anim.x = start.startX;
+			piece.anim.y = start.startY;
+			piece.anim.rotation = start.startRotation;
+			piece.anim.scale = start.startScale;
+			piece.anim.opacity = startOpacity;
+			piece.hover.x = 0;
+			piece.hover.y = 0;
+			piece.hover.r = 0;
+			piece.hover.s = 1;
+			piece.goal.x = 0;
+			piece.goal.y = 0;
+			piece.goal.r = 0;
+			piece.goal.s = 1;
+		}
+		timelineActive = true;
+		timeline = gsap.timeline({
+			onComplete: () => {
+				if (seq !== buildSeq || disposed) return;
+				timeline = null;
+				timelineActive = false;
+				for (const piece of list) {
+					piece.anim.x = 0;
+					piece.anim.y = 0;
+					piece.anim.rotation = 0;
+					piece.anim.scale = 1;
+					piece.anim.opacity = 1;
+				}
+				hoverReady = true;
+				hoverCfg = resolveMosaicLogoConfig(theme);
+				resetHoverGoals();
+				renderCanvas();
+			}
+		});
+		for (let index = 0; index < list.length; index += 1) {
+			const delay = startDelay + (ranks[index] || 0) * stagger;
+			timeline.to(
+				list[index].anim,
+				{ x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration, ease },
+				delay
+			);
+		}
+		renderCanvas();
+		startRenderLoop();
+	}
+
+	async function startBuild(snapshot, play) {
+		const seq = ++buildSeq;
+		resetMotion();
+		try {
+			await document.fonts?.ready;
+		} catch {
+			// police indisponible : mesure avec la police de repli
+		}
+		if (seq !== buildSeq || !mosaicLogoView.active || disposed) return;
+
+		const cfg = snapshot.cfg;
+		const lines = snapshot.lines.length ? snapshot.lines : ['Couleurs En Mosaïque'];
+		const measured = measureMosaicLogo(lines, snapshot.size);
+		if (!measured.letters.length) {
+			runtimePieces = [];
+			return;
+		}
+
+		const paletteRng = mulberry32(((Number(cfg.seed) || 1) * 7919 + 17) >>> 0);
+		const palette = buildPalette(snapshot.themeValue, cfg, paletteRng);
+		const totalTarget = Math.max(8, Math.round(Number(cfg.piece_count) || 90));
+		const effectiveTotal = Math.max(totalTarget, measured.letters.length);
+		const weights = measured.letters.map((letter) =>
+			Math.max(4, letter.bbox.width * letter.bbox.height)
+		);
+		const counts = allocateCounts(measured.letters.length, effectiveTotal, weights);
+		const baseSeed = Math.round(Number(cfg.seed) || 7);
+		const nextPieces = [];
+		let pieceIndex = 0;
+		for (let letterIndex = 0; letterIndex < measured.letters.length; letterIndex += 1) {
+			const letter = measured.letters[letterIndex];
+			const letterSeed = ((baseSeed * 7919 + letterIndex * 131 + 17) >>> 0) || 1;
+			const hasInk = letter.mask
+				? (polygon) =>
+						polygonHasGlyphInk(polygon, letter.bbox, letter.mask, pointInPolygon)
+				: null;
+			const tiles = createLetterTiles({
+				bbox: letter.bbox,
+				count: counts[letterIndex],
+				cutType: cfg.cut_type,
+				gap: cfg.piece_gap,
+				jitter: cfg.voronoi_jitter,
+				seed: letterSeed,
+				hasInk
+			});
+			for (const tile of tiles) {
+				nextPieces.push({
+					cx: tile.cx,
+					cy: tile.cy,
+					char: letter.char,
+					localX: letter.charX - tile.cx,
+					localY: letter.baselineY - tile.cy,
+					localPoints: tile.points.map(([x, y]) => [x - tile.cx, y - tile.cy]),
+					color: palette[0] || '#888888',
+					hoverSign: ((pieceIndex * 7 + baseSeed) & 1) === 0 ? -1 : 1
+				});
+				pieceIndex += 1;
+			}
+		}
+
+		// Répartition équilibrée des couleurs de la palette.
+		const colorRng = mulberry32(((baseSeed * 104729 + 31) >>> 0) || 1);
+		const order = nextPieces.map((_, index) => index);
+		for (let index = order.length - 1; index > 0; index -= 1) {
+			const swap = Math.floor(colorRng() * (index + 1));
+			const temp = order[index];
+			order[index] = order[swap];
+			order[swap] = temp;
+		}
+		order.forEach((colorIndex, index) => {
+			nextPieces[index].color = palette[colorIndex % palette.length] || '#888888';
 		});
 
-		pieces = styled.map((piece) => ({ ...piece }));
+		const vw = measured.viewBox.width;
+		const vh = measured.viewBox.height;
+		const viewportW = snapshot.viewportWidth || window.innerWidth || 1440;
+		const viewportH = snapshot.viewportHeight || window.innerHeight || 900;
+		const availableW = Math.max(80, viewportW - 64);
+		const availableH = Math.max(80, viewportH - 64);
+		const fit = Math.min(1, availableW / vw, availableH / vh);
+		const cssWidth = Math.max(1, vw * fit);
+		const cssHeight = Math.max(1, vh * fit);
+		const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+		const pixelWidth = Math.max(2, Math.round(cssWidth * dpr));
+		const pixelHeight = Math.max(2, Math.round(cssHeight * dpr));
+		const resolution = Math.min(pixelWidth / vw, pixelHeight / vh);
+		const spriteScale = Math.min(2.5, Math.max(0.35, resolution * 1.25));
+
+		for (const piece of nextPieces) {
+			piece.sprite = createSprite(
+				piece,
+				measured.fontFamily,
+				measured.fontWeight,
+				spriteScale,
+				snapshot.size
+			);
+			delete piece.localPoints;
+			delete piece.localX;
+			delete piece.localY;
+			delete piece.char;
+			piece.anim = { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1 };
+			piece.hover = { x: 0, y: 0, r: 0, s: 1 };
+			piece.goal = { x: 0, y: 0, r: 0, s: 1 };
+		}
+
+		renderRes = resolution;
+		viewBox = measured.viewBox;
+		if (
+			Math.abs(canvasCss.width - cssWidth) > 0.01 ||
+			Math.abs(canvasCss.height - cssHeight) > 0.01
+		) {
+			canvasCss = { width: cssWidth, height: cssHeight };
+		}
+		if (canvasPixels.width !== pixelWidth || canvasPixels.height !== pixelHeight) {
+			canvasPixels = { width: pixelWidth, height: pixelHeight };
+		}
+		runtimePieces = nextPieces;
+		builtSignature = snapshot.sig;
 		await tick();
 		if (seq !== buildSeq || !mosaicLogoView.active || disposed) return;
-		runAssembly(seq, cfg, styled);
+		updatePointerMapping();
+		if (play) playAssembly(seq, cfg, runtimePieces);
+		else setAssembled(runtimePieces);
+	}
+
+	function scheduleRestBuild(snapshot) {
+		pendingSnapshot = snapshot;
+		if (pendingTimer) clearTimeout(pendingTimer);
+		pendingTimer = window.setTimeout(() => {
+			pendingTimer = 0;
+			const next = pendingSnapshot;
+			pendingSnapshot = null;
+			if (!next || disposed || !mosaicLogoView.active) return;
+			if (builtSignature === next.sig && runtimePieces.length) return;
+			void startBuild(next, false);
+		}, 70);
 	}
 
 	function clientToSvgPoint(clientX, clientY) {
-		const svg = svgEl;
-		if (!svg) return null;
-		const ctm = svg.getScreenCTM();
-		if (!ctm) return null;
-		const inverse = ctm.inverse();
-		if (typeof DOMPoint !== 'undefined') {
-			const point = new DOMPoint(clientX, clientY).matrixTransform(inverse);
-			return { x: point.x, y: point.y };
-		}
-		const point = svg.createSVGPoint();
-		point.x = clientX;
-		point.y = clientY;
-		const transformed = point.matrixTransform(inverse);
-		return { x: transformed.x, y: transformed.y };
+		if (!pointerMapper) updatePointerMapping();
+		const m = pointerMapper;
+		if (!m) return null;
+		return {
+			x: (clientX - m.left) * m.sx,
+			y: (clientY - m.top) * m.sy
+		};
 	}
 
 	function applyPointer(point) {
-		if (!hoverReady || !hoverCfg || !hoverCfg.hover_enabled || !hoverQuickTos.length) return;
-		const radius = Math.max(1, Number(hoverCfg.hover_radius) || 130);
-		const maxDistance = Math.max(0, Number(hoverCfg.hover_distance) || 0);
+		if (!hoverReady || !hoverCfg || hoverCfg.hover_enabled === false || !runtimePieces.length) {
+			return;
+		}
+		// Réglages de survol exprimés en pixels d'écran, convertis dans les unités
+		// du viewBox pour un ressenti identique quelle que soit la taille affichée.
+		const radius = Math.max(1, Number(hoverCfg.hover_radius) || 130) * pxToSvg;
+		const radiusSq = radius * radius;
+		const maxDistance = Math.max(0, Number(hoverCfg.hover_distance) || 0) * pxToSvg;
 		const maxRotation = Math.max(0, Number(hoverCfg.hover_rotation) || 0);
 		const maxScale = Math.max(0.5, Number(hoverCfg.hover_scale) || 1);
-		for (let index = 0; index < hoverPieces.length; index += 1) {
-			const piece = hoverPieces[index];
-			const quick = hoverQuickTos[index];
-			if (!piece || !quick) continue;
+		let changed = false;
+		for (let index = 0; index < runtimePieces.length; index += 1) {
+			const piece = runtimePieces[index];
 			const dx = piece.cx - point.x;
 			const dy = piece.cy - point.y;
-			const distance = Math.hypot(dx, dy);
-			if (distance > 0.001 && distance < radius) {
+			const distanceSq = dx * dx + dy * dy;
+			let targetX = 0;
+			let targetY = 0;
+			let targetRotation = 0;
+			let targetScale = 1;
+			if (distanceSq > 0.000001 && distanceSq < radiusSq) {
+				const distance = Math.sqrt(distanceSq);
 				const falloff = 1 - distance / radius;
 				const strength = falloff * falloff * (3 - 2 * falloff);
-				const nx = dx / distance;
-				const ny = dy / distance;
-				quick.x(nx * maxDistance * strength);
-				quick.y(ny * maxDistance * strength);
-				quick.rotation(piece.hoverSign * maxRotation * strength);
-				quick.scale(1 + (maxScale - 1) * strength);
-			} else {
-				quick.x(0);
-				quick.y(0);
-				quick.rotation(0);
-				quick.scale(1);
+				targetX = (dx / distance) * maxDistance * strength;
+				targetY = (dy / distance) * maxDistance * strength;
+				targetRotation = piece.hoverSign * maxRotation * strength;
+				targetScale = 1 + (maxScale - 1) * strength;
+			}
+			const goal = piece.goal;
+			if (
+				Math.abs(goal.x - targetX) > 0.01 ||
+				Math.abs(goal.y - targetY) > 0.01 ||
+				Math.abs(goal.r - targetRotation) > 0.01 ||
+				Math.abs(goal.s - targetScale) > 0.0005
+			) {
+				goal.x = targetX;
+				goal.y = targetY;
+				goal.r = targetRotation;
+				goal.s = targetScale;
+				changed = true;
 			}
 		}
+		if (changed) startRenderLoop();
 	}
 
 	function onPointerMove(event) {
-		if (!hoverReady || !config.hover_enabled) return;
+		if (!hoverReady || !hoverCfg?.hover_enabled) return;
 		lastPointer = { x: event.clientX, y: event.clientY };
 		if (pointerFrame) return;
 		pointerFrame = requestAnimationFrame(() => {
 			pointerFrame = 0;
 			if (!lastPointer) return;
 			const point = clientToSvgPoint(lastPointer.x, lastPointer.y);
-			if (point) applyPointer(point);
+			if (!point) return;
+			lastPointSvg = point;
+			applyPointer(point);
 		});
 	}
 
 	function onPointerLeave() {
 		lastPointer = null;
+		lastPointSvg = null;
 		if (pointerFrame) {
 			cancelAnimationFrame(pointerFrame);
 			pointerFrame = 0;
 		}
-		if (!hoverQuickTos.length) return;
-		for (const quick of hoverQuickTos) {
-			quick.x(0);
-			quick.y(0);
-			quick.rotation(0);
-			quick.scale(1);
-		}
+		if (resetHoverGoals()) startRenderLoop();
 	}
 
+	// Reconstruit les morceaux quand la géométrie, les couleurs ou la taille
+	// changent ; la dispersion n'est rejouée qu'à l'ouverture ou via « Rejouer ».
 	$effect(() => {
 		if (!browser) return;
 		const active = mosaicLogoView.active;
 		const version = mosaicLogoView.version;
-		const sig = signature;
+		const sig = buildSignature;
 		if (!active) {
-			untrack(() => stopAnimations());
+			untrack(() => {
+				buildSeq += 1;
+				cancelPendingBuild();
+				resetMotion();
+				runtimePieces = [];
+				builtSignature = null;
+				lastPlayVersion = -1;
+				lastHoverKey = null;
+			});
 			return;
 		}
-		void version;
-		void sig;
 		untrack(() => {
-			void buildAndPlay({
-				cfg: config,
-				lines: logoLines,
+			const snapshot = {
+				sig,
+				cfg: resolveMosaicLogoConfig(theme),
+				lines: [...logoLines],
 				size: logoSize,
+				viewportWidth: viewport.width,
+				viewportHeight: viewport.height,
 				themeValue: theme
-			});
+			};
+			if (version !== lastPlayVersion) {
+				lastPlayVersion = version;
+				cancelPendingBuild();
+				if (runtimePieces.length && builtSignature === sig) {
+					// Rejouer réutilise les sprites déjà prêts : aucun recalcul ni
+					// clignotement, l'assemblage redémarre immédiatement.
+					const seq = ++buildSeq;
+					resetMotion();
+					updatePointerMapping();
+					playAssembly(seq, snapshot.cfg, runtimePieces);
+				} else {
+					void startBuild(snapshot, true);
+				}
+			} else if (builtSignature !== sig) {
+				scheduleRestBuild(snapshot);
+			}
+		});
+	});
+
+	// Applique en direct les réglages de survol sans reconstruire la mosaïque.
+	$effect(() => {
+		if (!browser) return;
+		const active = mosaicLogoView.active;
+		const key = hoverKey;
+		if (!active) {
+			lastHoverKey = null;
+			return;
+		}
+		untrack(() => {
+			if (lastHoverKey === key) return;
+			lastHoverKey = key;
+			if (!hoverReady) return;
+			const latest = resolveMosaicLogoConfig(theme);
+			hoverCfg = latest;
+			if (latest.hover_enabled === false) {
+				lastPointSvg = null;
+				if (resetHoverGoals()) startRenderLoop();
+				return;
+			}
+			if (lastPointSvg) applyPointer(lastPointSvg);
 		});
 	});
 
@@ -468,6 +814,8 @@
 		const media = window.matchMedia('(max-width: 1023px), (max-height: 767px)');
 		const updateViewport = () => {
 			viewportMobile = media.matches;
+			viewport = { width: window.innerWidth, height: window.innerHeight };
+			updatePointerMapping();
 		};
 		updateViewport();
 		if (media.addEventListener) media.addEventListener('change', updateViewport);
@@ -482,7 +830,10 @@
 
 	onDestroy(() => {
 		disposed = true;
-		stopAnimations();
+		buildSeq += 1;
+		cancelPendingBuild();
+		resetMotion();
+		runtimePieces = [];
 		viewportCleanup?.();
 		if (browser) {
 			setRollyPaused(false, 'mosaic-view');
@@ -494,7 +845,6 @@
 {#if mosaicLogoView.active}
 	<div
 		class="cem-mosaic-view"
-		bind:this={rootEl}
 		style={`background:${background};`}
 		role="dialog"
 		aria-modal="true"
@@ -513,38 +863,13 @@
 		>
 			×
 		</button>
-		{#if textLines.length && pieces.length}
-			<svg
-				bind:this={svgEl}
-				class="cem-mosaic-logo-svg"
-				viewBox={`0 0 ${viewBox.width} ${viewBox.height}`}
-				style={`width:${viewBox.width}px;`}
-				role="img"
-				aria-label={logoLines.join(' ')}
-			>
-				<defs>
-					{#each pieces as piece (piece.id)}
-						<clipPath id={`${uid}-clip-${piece.id}`} clipPathUnits="userSpaceOnUse">
-							<polygon points={piece.pointsAttr} />
-						</clipPath>
-					{/each}
-				</defs>
-				{#each pieces as piece, index (piece.id)}
-					<g class="cem-mosaic-piece" data-index={index}>
-						<g clip-path={`url(#${uid}-clip-${piece.id})`}>
-							{#each textLines as line, lineIndex (lineIndex)}
-								<text
-									class="cem-mosaic-text"
-									x={line.x}
-									y={line.y}
-									font-size={logoSize}
-									fill={piece.color}>{line.text}</text
-								>
-							{/each}
-						</g>
-					</g>
-				{/each}
-			</svg>
-		{/if}
+		<canvas
+			bind:this={canvasEl}
+			class="cem-mosaic-logo-canvas"
+			width={canvasPixels.width}
+			height={canvasPixels.height}
+			style={`width:${canvasCss.width}px;height:${canvasCss.height}px;`}
+			aria-hidden="true"
+		></canvas>
 	</div>
 {/if}

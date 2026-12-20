@@ -1840,7 +1840,7 @@
 		{ key: 'background_color', label: 'Fond de la vue', kind: 'color', fallback: '#f4efe7' },
 		{ key: 'logo_size', label: 'Taille du logo', kind: 'number', min: 60, max: 1200, step: 1, unit: 'px', default: 340, help: 'Bouton Mobile pour la taille sur mobile (170 px par défaut)' },
 		{ key: 'cut_type', label: 'Type de découpe', kind: 'choice', options: MOSAIC_CUT_TYPE_OPTIONS },
-		{ key: 'piece_count', label: 'Nombre de morceaux', kind: 'number', min: 8, max: 240, step: 1, default: 90 },
+		{ key: 'piece_count', label: 'Nombre de morceaux', kind: 'number', min: 8, max: 240, step: 1, default: 90, help: 'Total réparti lettre par lettre (au moins un morceau par lettre ; la découpe ne traverse jamais deux lettres).' },
 		{ key: 'voronoi_jitter', label: 'Irrégularité des cellules Voronoï', kind: 'number', min: 0, max: 0.95, step: 0.01, default: 0.42, showIf: (t) => t.cut_type === 'voronoi' },
 		{ key: 'piece_gap', label: 'Épaisseur des joints (écart entre morceaux)', kind: 'number', min: 0, max: 0.6, step: 0.01, default: 0.06 },
 		{ key: 'seed', label: 'Graine aléatoire (motif)', kind: 'number', min: 1, max: 999999, step: 1, default: 7 },
@@ -3538,10 +3538,13 @@
 					{:else if animSection === 'mosaic'}
 						<p class="cem-settings-note">
 							Vue plein écran <strong>Mosaïque du logo</strong>, affichée uniquement lorsque vous
-							l'activez ci-dessous (comme l'aperçu live de l'intro). Le logo est découpé en morceaux
-							de mosaïque (Voronoï, grille régulière, briques ou triangles) qui se dispersent puis
-							se recollent ; au survol de la souris, les morceaux proches se déplacent et se
-							replacent automatiquement. Tous les réglages sont appliqués en direct dans la vue.
+							l'activez ci-dessous (comme l'aperçu live de l'intro). Chaque lettre du logo est
+							découpée indépendamment en morceaux de mosaïque (Voronoï, grille régulière, briques
+							ou triangles) : un morceau ne traverse jamais deux lettres. Les morceaux se
+							dispersent puis se recollent à l'ouverture ou avec <strong>Rejouer l'assemblage</strong> ;
+							les réglages de découpe, de couleurs ou de taille mettent la mosaïque à jour en
+							direct sans rejouer la dispersion. Au survol de la souris, les morceaux proches se
+							déplacent et se replacent automatiquement.
 						</p>
 						<div class="cem-intro-live">
 							<div class="cem-intro-live-actions">

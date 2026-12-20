@@ -5894,23 +5894,10 @@ html.cem-mosaic-view-active body {
 html.cem-mosaic-view-active .cem-settings-root {
 	z-index: 30001;
 }
-.cem-mosaic-logo-svg {
+.cem-mosaic-logo-canvas {
 	display: block;
-	height: auto;
-	max-width: calc(100vw - 64px);
-	max-height: calc(100vh - 64px);
-	overflow: visible;
 	pointer-events: none;
-}
-.cem-mosaic-piece {
-	will-change: transform, opacity;
-}
-.cem-mosaic-text {
-	font-family: var(--cem-font-accent, Poppins, sans-serif);
-	font-weight: var(--cem-logo-weight, 800);
-	letter-spacing: -0.03em;
 	user-select: none;
-	pointer-events: none;
 }
 .cem-mosaic-close {
 	position: absolute;
