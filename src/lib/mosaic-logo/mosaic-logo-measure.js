@@ -63,8 +63,14 @@ export function measureMosaicLogo(rawLines, size) {
 		node.textContent = text;
 		svg.appendChild(node);
 		const box = node.getBBox();
-		const chars = Array.from(text).map((char, index) => {
-			if (/\s/.test(char)) return null;
+		const chars = [];
+		let wordIndex = 0;
+		Array.from(text).forEach((char, index) => {
+			if (/\s/.test(char)) {
+				wordIndex += 1;
+				chars.push(null);
+				return;
+			}
 			let startX = 0;
 			try {
 				startX = node.getStartPositionOfChar(index).x;
@@ -79,7 +85,7 @@ export function measureMosaicLogo(rawLines, size) {
 						actualBoundingBoxAscent: size * 0.75,
 						actualBoundingBoxDescent: size * 0.2
 					};
-			return { char, index, startX, metrics };
+			chars.push({ char, index, startX, metrics, wordIndex });
 		});
 		svg.removeChild(node);
 		lineData.push({
@@ -120,7 +126,7 @@ export function measureMosaicLogo(rawLines, size) {
 		const baseline = baseline0 + lineIndex * lineStep;
 		for (const entry of line.chars) {
 			if (!entry) continue;
-			const { char, startX, metrics } = entry;
+			const { char, startX, metrics, wordIndex } = entry;
 			const charX = lineX + startX;
 			const bbox = {
 				x: charX - metrics.actualBoundingBoxLeft,
@@ -133,6 +139,7 @@ export function measureMosaicLogo(rawLines, size) {
 				id: letterId,
 				char,
 				lineIndex,
+				wordIndex,
 				charX,
 				baselineY: baseline,
 				bbox,

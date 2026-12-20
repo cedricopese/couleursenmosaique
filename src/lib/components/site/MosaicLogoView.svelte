@@ -88,6 +88,8 @@
 	let disposed = false;
 	let buildSeq = 0;
 	let runtimePieces = [];
+	let runtimeLetters = [];
+	let runtimeLetterNeighbors = new Map();
 	let renderRes = 1;
 	let timeline = null;
 	let timelineActive = false;
@@ -180,6 +182,28 @@
 			toDistribute -= 1;
 		}
 		return counts;
+	}
+
+	function pointToPolygonDistance(points, px, py) {
+		if (pointInPolygon(points, px, py)) return 0;
+		let minSq = Infinity;
+		for (let index = 0; index < points.length; index += 1) {
+			const current = points[index];
+			const next = points[(index + 1) % points.length];
+			const dx = next[0] - current[0];
+			const dy = next[1] - current[1];
+			const lengthSq = dx * dx + dy * dy;
+			let t = lengthSq > 0 ? ((px - current[0]) * dx + (py - current[1]) * dy) / lengthSq : 0;
+			if (t < 0) t = 0;
+			else if (t > 1) t = 1;
+			const qx = current[0] + dx * t;
+			const qy = current[1] + dy * t;
+			const ddx = px - qx;
+			const ddy = py - qy;
+			const distSq = ddx * ddx + ddy * ddy;
+			if (distSq < minSq) minSq = distSq;
+		}
+		return Math.sqrt(minSq);
 	}
 
 	function updatePointerMapping() {
@@ -528,6 +552,23 @@
 		);
 		const counts = allocateCounts(measured.letters.length, effectiveTotal, weights);
 		const baseSeed = Math.round(Number(cfg.seed) || 7);
+		// Lettres voisines : même mot, même ligne (précédente / suivante).
+		const letterNeighbors = new Map();
+		const lineBuckets = new Map();
+		for (const letter of measured.letters) {
+			if (!lineBuckets.has(letter.lineIndex)) lineBuckets.set(letter.lineIndex, []);
+			lineBuckets.get(letter.lineIndex).push(letter);
+		}
+		for (const lineLetters of lineBuckets.values()) {
+			lineLetters.forEach((letter, index) => {
+				const set = new Set([letter.id]);
+				const prev = lineLetters[index - 1];
+				const next = lineLetters[index + 1];
+				if (prev && prev.wordIndex === letter.wordIndex) set.add(prev.id);
+				if (next && next.wordIndex === letter.wordIndex) set.add(next.id);
+				letterNeighbors.set(letter.id, set);
+			});
+		}
 		const nextPieces = [];
 		let pieceIndex = 0;
 		for (let letterIndex = 0; letterIndex < measured.letters.length; letterIndex += 1) {
@@ -547,13 +588,26 @@
 				hasInk
 			});
 			for (const tile of tiles) {
+				const localPoints = tile.points.map(([x, y]) => [x - tile.cx, y - tile.cy]);
+				let minX = Infinity;
+				let minY = Infinity;
+				let maxX = -Infinity;
+				let maxY = -Infinity;
+				for (const [x, y] of localPoints) {
+					if (x < minX) minX = x;
+					if (y < minY) minY = y;
+					if (x > maxX) maxX = x;
+					if (y > maxY) maxY = y;
+				}
 				nextPieces.push({
 					cx: tile.cx,
 					cy: tile.cy,
+					letterId: letter.id,
 					char: letter.char,
 					localX: letter.charX - tile.cx,
 					localY: letter.baselineY - tile.cy,
-					localPoints: tile.points.map(([x, y]) => [x - tile.cx, y - tile.cy]),
+					localPoints,
+					bounds: { minX, minY, maxX, maxY },
 					color: palette[0] || '#888888',
 					hoverSign: ((pieceIndex * 7 + baseSeed) & 1) === 0 ? -1 : 1
 				});
@@ -597,7 +651,6 @@
 				spriteScale,
 				snapshot.size
 			);
-			delete piece.localPoints;
 			delete piece.localX;
 			delete piece.localY;
 			delete piece.char;
@@ -618,6 +671,8 @@
 			canvasPixels = { width: pixelWidth, height: pixelHeight };
 		}
 		runtimePieces = nextPieces;
+		runtimeLetters = measured.letters;
+		runtimeLetterNeighbors = letterNeighbors;
 		builtSignature = snapshot.sig;
 		await tick();
 		if (seq !== buildSeq || !mosaicLogoView.active || disposed) return;
@@ -649,6 +704,31 @@
 		};
 	}
 
+	function pieceContainsPoint(piece, point) {
+		const localX = point.x - piece.cx;
+		const localY = point.y - piece.cy;
+		const bounds = piece.bounds;
+		if (
+			localX < bounds.minX ||
+			localX > bounds.maxX ||
+			localY < bounds.minY ||
+			localY > bounds.maxY
+		) {
+			return false;
+		}
+		if (!pointInPolygon(piece.localPoints, localX, localY)) return false;
+		const letter = runtimeLetters[piece.letterId];
+		if (letter?.mask) {
+			const mx = Math.round(point.x - letter.bbox.x + letter.mask.pad);
+			const my = Math.round(point.y - letter.bbox.y + letter.mask.pad);
+			if (mx < 0 || my < 0 || mx >= letter.mask.width || my >= letter.mask.height) {
+				return false;
+			}
+			if (letter.mask.data[(my * letter.mask.width + mx) * 4 + 3] <= 20) return false;
+		}
+		return true;
+	}
+
 	function applyPointer(point) {
 		if (!hoverReady || !hoverCfg || hoverCfg.hover_enabled === false || !runtimePieces.length) {
 			return;
@@ -656,26 +736,64 @@
 		// Réglages de survol exprimés en pixels d'écran, convertis dans les unités
 		// du viewBox pour un ressenti identique quelle que soit la taille affichée.
 		const radius = Math.max(1, Number(hoverCfg.hover_radius) || 130) * pxToSvg;
-		const radiusSq = radius * radius;
 		const maxDistance = Math.max(0, Number(hoverCfg.hover_distance) || 0) * pxToSvg;
 		const maxRotation = Math.max(0, Number(hoverCfg.hover_rotation) || 0);
 		const maxScale = Math.max(0.5, Number(hoverCfg.hover_scale) || 1);
+
+		// Un seul morceau est réellement survolé : celui dont la forme (polygone
+		// + encre du glyphe) contient le pointeur. Hors morceau, rien ne bouge.
+		let anchor = null;
+		for (let index = 0; index < runtimePieces.length; index += 1) {
+			const piece = runtimePieces[index];
+			if (pieceContainsPoint(piece, point)) {
+				anchor = piece;
+				break;
+			}
+		}
+
+		const selected = new Map();
+		if (anchor) {
+			selected.set(anchor, 0);
+			const allowedLetters =
+				runtimeLetterNeighbors.get(anchor.letterId) || new Set([anchor.letterId]);
+			const candidates = [];
+			for (let index = 0; index < runtimePieces.length; index += 1) {
+				const piece = runtimePieces[index];
+				if (piece === anchor || !allowedLetters.has(piece.letterId)) continue;
+				const distance = pointToPolygonDistance(
+					piece.localPoints,
+					point.x - piece.cx,
+					point.y - piece.cy
+				);
+				if (distance <= radius) candidates.push({ piece, distance });
+			}
+			candidates.sort((a, b) => a.distance - b.distance);
+			// Le morceau survolé + les 4 plus proches de la même lettre ou d'une
+			// lettre voisine (dans le rayon configuré).
+			const limit = Math.min(candidates.length, 4);
+			for (let index = 0; index < limit; index += 1) {
+				selected.set(candidates[index].piece, candidates[index].distance);
+			}
+		}
+
 		let changed = false;
 		for (let index = 0; index < runtimePieces.length; index += 1) {
 			const piece = runtimePieces[index];
-			const dx = piece.cx - point.x;
-			const dy = piece.cy - point.y;
-			const distanceSq = dx * dx + dy * dy;
+			const distance = selected.get(piece);
 			let targetX = 0;
 			let targetY = 0;
 			let targetRotation = 0;
 			let targetScale = 1;
-			if (distanceSq > 0.000001 && distanceSq < radiusSq) {
-				const distance = Math.sqrt(distanceSq);
-				const falloff = 1 - distance / radius;
+			if (distance !== undefined) {
+				const falloff = clamp(1 - distance / radius, 0, 1);
 				const strength = falloff * falloff * (3 - 2 * falloff);
-				targetX = (dx / distance) * maxDistance * strength;
-				targetY = (dy / distance) * maxDistance * strength;
+				const dx = piece.cx - point.x;
+				const dy = piece.cy - point.y;
+				const length = Math.hypot(dx, dy);
+				const nx = length > 0.0001 ? dx / length : 0;
+				const ny = length > 0.0001 ? dy / length : 0;
+				targetX = nx * maxDistance * strength;
+				targetY = ny * maxDistance * strength;
 				targetRotation = piece.hoverSign * maxRotation * strength;
 				targetScale = 1 + (maxScale - 1) * strength;
 			}
@@ -733,6 +851,8 @@
 				cancelPendingBuild();
 				resetMotion();
 				runtimePieces = [];
+				runtimeLetters = [];
+				runtimeLetterNeighbors = new Map();
 				builtSignature = null;
 				lastPlayVersion = -1;
 				lastHoverKey = null;
@@ -834,6 +954,8 @@
 		cancelPendingBuild();
 		resetMotion();
 		runtimePieces = [];
+		runtimeLetters = [];
+		runtimeLetterNeighbors = new Map();
 		viewportCleanup?.();
 		if (browser) {
 			setRollyPaused(false, 'mosaic-view');

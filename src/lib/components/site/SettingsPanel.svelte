@@ -1862,7 +1862,7 @@
 		{ key: 'scatter_scale', label: 'Échelle initiale des morceaux', kind: 'number', min: 0.05, max: 2, step: 0.05, default: 0.35 },
 		{ key: 'start_opacity', label: 'Opacité initiale des morceaux', kind: 'number', min: 0, max: 1, step: 0.01, default: 0 },
 		{ key: 'hover_enabled', label: 'Interaction au survol des morceaux', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']] },
-		{ key: 'hover_radius', label: 'Rayon d’influence du survol', kind: 'number', min: 10, max: 800, step: 5, unit: 'px', default: 130, showIf: (t) => t.hover_enabled !== false },
+		{ key: 'hover_radius', label: 'Rayon d’influence du survol', kind: 'number', min: 10, max: 800, step: 5, unit: 'px', default: 130, showIf: (t) => t.hover_enabled !== false, help: 'Seuls le morceau réellement survolé et les 4 plus proches de la même lettre ou d’une lettre voisine (dans ce rayon) réagissent.' },
 		{ key: 'hover_distance', label: 'Déplacement maximal des morceaux', kind: 'number', min: 0, max: 300, step: 1, unit: 'px', default: 26, showIf: (t) => t.hover_enabled !== false },
 		{ key: 'hover_rotation', label: 'Rotation maximale au survol', kind: 'number', min: 0, max: 180, step: 1, unit: '°', default: 12, showIf: (t) => t.hover_enabled !== false },
 		{ key: 'hover_scale', label: 'Échelle des morceaux au survol', kind: 'number', min: 0.5, max: 2, step: 0.01, default: 1.06, showIf: (t) => t.hover_enabled !== false },
