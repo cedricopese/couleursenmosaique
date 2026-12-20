@@ -629,6 +629,7 @@ function sanitizeTheme(input) {
 			desktop_hold_delay: Math.round(n('desktop_hold_delay', 0, 2000, 140)),
 			desktop_pop_scale: n('desktop_pop_scale', 1, 2.5, 1.14),
 			desktop_pop_duration: Math.round(n('desktop_pop_duration', 40, 1000, 200)),
+			desktop_pop_stagger: Math.round(n('desktop_pop_stagger', 0, 200, 0)),
 			desktop_pop_ease: INTRO_POP_EASES.includes(ia.desktop_pop_ease)
 				? ia.desktop_pop_ease
 				: 'back.out(2.6)',

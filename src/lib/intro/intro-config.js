@@ -29,6 +29,7 @@ export const INTRO_DEFAULTS = {
 	desktop_hold_delay: 140,
 	desktop_pop_scale: 1.14,
 	desktop_pop_duration: 200,
+	desktop_pop_stagger: 0,
 	desktop_pop_ease: 'back.out(2.6)',
 	desktop_shrink_duration: 600,
 	desktop_shrink_stagger: 12,

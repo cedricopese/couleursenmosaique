@@ -391,6 +391,10 @@
 					0.04,
 					(Number(config.desktop_pop_duration) || 200) / 1000
 				);
+				const popStagger = Math.max(
+					0,
+					(Number(config.desktop_pop_stagger) || 0) / 1000
+				);
 				const popEase = config.desktop_pop_ease || 'back.out(2.6)';
 				const shrinkDuration = Math.max(
 					0.08,
@@ -406,11 +410,21 @@
 					(Number(config.desktop_overlay_fade) || 0) / 1000
 				);
 				const exitStart = coreEnd + holdDelay;
+				// Agrandissement décalé du centre vers les extrémités, comme la
+				// réduction qui suit (0 ms = toutes les lettres simultanément).
 				timeline.to(
 					sourceLetters,
-					{ scale: popScale, duration: popDuration, ease: popEase },
+					{
+						scale: popScale,
+						duration: popDuration,
+						ease: popEase,
+						stagger: { each: popStagger, from: 'center' }
+					},
 					exitStart
 				);
+				const popSpread =
+					Math.max(0, sourceLetters.length - 1) * popStagger;
+				const shrinkStart = exitStart + popDuration + popSpread;
 				timeline.to(
 					sourceLetters,
 					{
@@ -420,11 +434,11 @@
 						ease: shrinkEase,
 						stagger: { each: shrinkStagger, from: 'center' }
 					},
-					exitStart + popDuration
+					shrinkStart
 				);
 				const shrinkSpread =
 					Math.max(0, sourceLetters.length - 1) * shrinkStagger;
-				const fadeAt = exitStart + popDuration + shrinkDuration + shrinkSpread + 0.04;
+				const fadeAt = shrinkStart + shrinkDuration + shrinkSpread + 0.04;
 				const fadeVars = {
 					opacity: 0,
 					duration: overlayFade,
