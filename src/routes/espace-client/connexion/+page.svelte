@@ -92,10 +92,12 @@
 				</p>
 			{/if}
 
-			<div class="mt-5 inline-flex rounded-full border border-black/10 bg-black-50 p-0.5 text-xs">
+			<div class="cem-member-auth-switch mt-5" role="tablist" aria-label="Mode de connexion">
 				<button
 					type="button"
-					class="rounded-full px-3 py-1.5 font-medium {mode === 'magic' ? 'bg-white text-black-950 shadow-sm' : 'text-black-600'}"
+					role="tab"
+					aria-selected={mode === 'magic'}
+					class="cem-member-auth-switch-btn {mode === 'magic' ? 'is-active' : ''}"
 					onclick={() => {
 						mode = 'magic';
 						error = '';
@@ -106,7 +108,9 @@
 				</button>
 				<button
 					type="button"
-					class="rounded-full px-3 py-1.5 font-medium {mode === 'reference' ? 'bg-white text-black-950 shadow-sm' : 'text-black-600'}"
+					role="tab"
+					aria-selected={mode === 'reference'}
+					class="cem-member-auth-switch-btn {mode === 'reference' ? 'is-active' : ''}"
 					onclick={() => {
 						mode = 'reference';
 						error = '';
@@ -114,7 +118,7 @@
 						magicSent = false;
 					}}
 				>
-					Référence de rendez-vous
+					Référence RDV
 				</button>
 			</div>
 

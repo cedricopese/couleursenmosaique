@@ -151,6 +151,7 @@ const COLOR_VARS = {
 	shop_pagination_border_color: '--cem-shop-pagination-border-color',
 	product_title_color: '--cem-product-title-color',
 	product_price_color: '--cem-product-price-color',
+	product_description_color: '--cem-product-description-color',
 	cart_title_color: '--cem-cart-title-color',
 	cart_price_color: '--cem-cart-price-color',
 	cart_separator_color: '--cem-cart-separator-color',
@@ -274,7 +275,9 @@ export const BOX_VAR_BASES = {
 	product_title_margin: '--cem-product-title-margin',
 	product_title_padding: '--cem-product-title-padding',
 	product_price_margin: '--cem-product-price-margin',
-	product_price_padding: '--cem-product-price-padding'
+	product_price_padding: '--cem-product-price-padding',
+	product_description_margin: '--cem-product-description-margin',
+	product_description_padding: '--cem-product-description-padding'
 };
 const BOX_SIDES = ['top', 'right', 'bottom', 'left'];
 
@@ -429,6 +432,10 @@ const SHOP_NUMBER_VAR_BASES = {
 	product_price_weight: '--cem-product-price-weight',
 	product_price_line_height: '--cem-product-price-line-height',
 	product_price_letter_spacing: '--cem-product-price-letter-spacing',
+	product_description_size: '--cem-product-description-size',
+	product_description_weight: '--cem-product-description-weight',
+	product_description_line_height: '--cem-product-description-line-height',
+	product_description_letter_spacing: '--cem-product-description-letter-spacing',
 	product_image_radius: '--cem-product-image-radius',
 	product_image_size: '--cem-product-image-size',
 	product_columns_gap: '--cem-product-columns-gap',
@@ -478,6 +485,8 @@ const SHOP_NUMBER_UNITLESS = new Set([
 	'product_title_line_height',
 	'product_price_weight',
 	'product_price_line_height',
+	'product_description_weight',
+	'product_description_line_height',
 	'cart_title_weight',
 	'cart_title_line_height',
 	'cart_price_weight',
@@ -576,7 +585,9 @@ export const MOBILE_BOX_VAR_BASES = {
 	product_title_margin: '--cem-product-title-margin',
 	product_title_padding: '--cem-product-title-padding',
 	product_price_margin: '--cem-product-price-margin',
-	product_price_padding: '--cem-product-price-padding'
+	product_price_padding: '--cem-product-price-padding',
+	product_description_margin: '--cem-product-description-margin',
+	product_description_padding: '--cem-product-description-padding'
 };
 // Marges / paddings distincts pour chaque niveau de titre H1 à H6 (bureau + mobile).
 for (let level = 1; level <= 6; level += 1) {
@@ -1200,7 +1211,9 @@ export function buildThemeVars(theme = {}) {
 		'product_title_margin',
 		'product_title_padding',
 		'product_price_margin',
-		'product_price_padding'
+		'product_price_padding',
+		'product_description_margin',
+		'product_description_padding'
 	]);
 	for (const [key, base] of Object.entries(BOX_VAR_BASES)) {
 		const values = boxValues(theme[key]);

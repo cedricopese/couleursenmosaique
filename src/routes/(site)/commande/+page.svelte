@@ -178,7 +178,7 @@
 											disabled={magicLoading}
 										>
 											<Icon name="mail" size={18} stroke={1.7} />
-											<span>{magicLoading ? 'Envoi…' : 'Recevoir mon lien de connexion'}</span>
+											<span>{magicLoading ? 'Envoi…' : 'Recevoir le lien'}</span>
 										</button>
 									</p>
 								</div>

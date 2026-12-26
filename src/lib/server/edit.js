@@ -153,6 +153,7 @@ const THEME_COLOR_KEYS = [
 	'shop_pagination_border_color',
 	'product_title_color',
 	'product_price_color',
+	'product_description_color',
 	'cart_title_color',
 	'cart_price_color',
 	'cart_separator_color',
@@ -304,6 +305,10 @@ const THEME_NUMBER_KEYS = {
 	product_price_weight: [100, 900],
 	product_price_line_height: [0, 3],
 	product_price_letter_spacing: [-10, 30],
+	product_description_size: [0, 200],
+	product_description_weight: [100, 900],
+	product_description_line_height: [0, 3],
+	product_description_letter_spacing: [-10, 30],
 	product_image_radius: [0, 300],
 	product_image_size: [0, 800],
 	product_columns_gap: [0, 300],
@@ -390,7 +395,9 @@ const THEME_BOX_KEYS = {
 	product_title_margin: 300,
 	product_title_padding: 300,
 	product_price_margin: 300,
-	product_price_padding: 300
+	product_price_padding: 300,
+	product_description_margin: 300,
+	product_description_padding: 300
 };
 for (let level = 1; level <= 6; level += 1) {
 	THEME_BOX_KEYS[`h${level}_margin`] = 300;
@@ -498,6 +505,10 @@ const MOBILE_NUMBER_BASES = [
 	'product_price_weight',
 	'product_price_line_height',
 	'product_price_letter_spacing',
+	'product_description_size',
+	'product_description_weight',
+	'product_description_line_height',
+	'product_description_letter_spacing',
 	'product_image_radius',
 	'product_image_size',
 	'product_columns_gap',
@@ -599,7 +610,9 @@ const MOBILE_BOX_BASES = [
 	'product_title_margin',
 	'product_title_padding',
 	'product_price_margin',
-	'product_price_padding'
+	'product_price_padding',
+	'product_description_margin',
+	'product_description_padding'
 ];
 for (let level = 1; level <= 6; level += 1) {
 	MOBILE_BOX_BASES.push(`h${level}_margin`, `h${level}_padding`);

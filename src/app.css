@@ -8813,24 +8813,24 @@ img.cem-account-avatar {
 }
 
 
-/* Fiche produit : image simple (sans carte) */
+/* Fiche produit : image simple (sans carte), pleine largeur disponible */
 .cem-shop-product-detail {
 	display: grid;
-	grid-template-columns: auto minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--cem-product-columns-gap, 28px);
-	align-items: center;
-	justify-content: start;
+	align-items: start;
+	justify-content: stretch;
 	margin-top: 8px;
 }
 
 .cem-shop-product-media {
 	box-sizing: border-box;
-	width: var(--cem-product-image-size, 440px);
+	width: 100%;
 	max-width: 100%;
 	margin-top: var(--cem-product-image-margin-top, 0px);
-	margin-right: var(--cem-product-image-margin-right, auto);
+	margin-right: 0;
 	margin-bottom: var(--cem-product-image-margin-bottom, 0px);
-	margin-left: var(--cem-product-image-margin-left, 0px);
+	margin-left: 0;
 	padding: var(--cem-product-image-padding-top, 0px) var(--cem-product-image-padding-right, 0px)
 		var(--cem-product-image-padding-bottom, 0px) var(--cem-product-image-padding-left, 0px);
 	border: 0;
@@ -9047,10 +9047,16 @@ img.cem-account-avatar {
 	color: var(--cem-product-price-color, var(--cem-shop-price-color, inherit));
 }
 
-.cem-shop-description {
-	margin: 0;
-	font-size: 0.95em;
-	line-height: 1.65;
+.cem-site .cem-shop-summary .cem-shop-description {
+	margin: var(--cem-product-description-margin-top, 0px) var(--cem-product-description-margin-right, 0px)
+		var(--cem-product-description-margin-bottom, 0px) var(--cem-product-description-margin-left, 0px) !important;
+	padding: var(--cem-product-description-padding-top, 0px) var(--cem-product-description-padding-right, 0px)
+		var(--cem-product-description-padding-bottom, 0px) var(--cem-product-description-padding-left, 0px);
+	font-size: var(--cem-product-description-size, 0.95em);
+	font-weight: var(--cem-product-description-weight, 400);
+	line-height: var(--cem-product-description-line-height, 1.65);
+	letter-spacing: var(--cem-product-description-letter-spacing, normal);
+	color: var(--cem-product-description-color, var(--cem-paragraph-color, var(--cem-text)));
 	white-space: pre-line;
 }
 
@@ -9088,7 +9094,7 @@ img.cem-account-avatar {
 /* Finalisation de commande : formulaire dans la charte (style page contact),
    sans carte ni récapitulatif. */
 .cem-site .cem-commande-page > .wp-block-group__inner-container {
-	gap: var(--cem-content-gap, 16px);
+	gap: calc(var(--cem-content-gap, 16px) + 24px);
 }
 .cem-commande-content {
 	display: flex;
@@ -9129,6 +9135,27 @@ img.cem-account-avatar {
 	grid-template-areas:
 		'email'
 		'envoyer';
+	width: 100%;
+}
+.cem-site .cem-commande-form .cem-commande-login-fields .cem-commande-field-email,
+.cem-site .cem-commande-form .cem-commande-login-fields .cem-commande-field-email input {
+	width: 100%;
+	max-width: none;
+	box-sizing: border-box;
+}
+.cem-site .cem-commande-form .cem-commande-login-fields .cem-commande-submit-row {
+	justify-content: flex-end;
+}
+.cem-site .cem-commande-form .cem-commande-login-fields .cem-commande-submit-row .wpcf7-submit {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: auto;
+	max-width: 100%;
+	margin-left: auto;
+	margin-right: 0;
+	white-space: nowrap;
 }
 .cem-site .cem-commande-form .cem-commande-field {
 	min-width: 0;
@@ -9224,6 +9251,18 @@ img.cem-account-avatar {
 	}
 	.cem-site .cem-commande-form .cem-commande-submit-row .wpcf7-submit {
 		margin-left: 0;
+	}
+	.cem-site .cem-commande-form .cem-commande-login-fields {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas:
+			'email'
+			'envoyer';
+	}
+	.cem-site .cem-commande-form .cem-commande-login-fields .cem-commande-submit-row {
+		justify-content: flex-end;
+	}
+	.cem-site .cem-commande-form .cem-commande-login-fields .cem-commande-submit-row .wpcf7-submit {
+		margin-left: auto;
 	}
 }
 
@@ -9689,11 +9728,12 @@ img.cem-account-avatar {
 		border-radius: var(--cem-product-image-radius-mobile, var(--cem-product-image-radius, var(--cem-image-radius, clamp(10px, 2vw, 20px))));
 	}
 	.cem-shop-product-media {
-		width: var(--cem-product-image-size-mobile, var(--cem-product-image-size, 440px));
-		margin: var(--cem-product-image-margin-mobile-top, var(--cem-product-image-margin-top, 0px))
-			var(--cem-product-image-margin-mobile-right, var(--cem-product-image-margin-right, auto))
-			var(--cem-product-image-margin-mobile-bottom, var(--cem-product-image-margin-bottom, 0px))
-			var(--cem-product-image-margin-mobile-left, var(--cem-product-image-margin-left, 0px));
+		width: 100%;
+		max-width: 100%;
+		margin-top: var(--cem-product-image-margin-mobile-top, var(--cem-product-image-margin-top, 0px));
+		margin-right: 0;
+		margin-bottom: var(--cem-product-image-margin-mobile-bottom, var(--cem-product-image-margin-bottom, 0px));
+		margin-left: 0;
 		padding: var(--cem-product-image-padding-mobile-top, var(--cem-product-image-padding-top, 0px))
 			var(--cem-product-image-padding-mobile-right, var(--cem-product-image-padding-right, 0px))
 			var(--cem-product-image-padding-mobile-bottom, var(--cem-product-image-padding-bottom, 0px))
@@ -9710,6 +9750,20 @@ img.cem-account-avatar {
 		font-weight: var(--cem-product-price-weight-mobile, var(--cem-product-price-weight, 700));
 		line-height: var(--cem-product-price-line-height-mobile, var(--cem-product-price-line-height, normal));
 		letter-spacing: var(--cem-product-price-letter-spacing-mobile, var(--cem-product-price-letter-spacing, normal));
+	}
+	.cem-site .cem-shop-summary .cem-shop-description {
+		margin: var(--cem-product-description-margin-mobile-top, var(--cem-product-description-margin-top, 0px))
+			var(--cem-product-description-margin-mobile-right, var(--cem-product-description-margin-right, 0px))
+			var(--cem-product-description-margin-mobile-bottom, var(--cem-product-description-margin-bottom, 0px))
+			var(--cem-product-description-margin-mobile-left, var(--cem-product-description-margin-left, 0px)) !important;
+		padding: var(--cem-product-description-padding-mobile-top, var(--cem-product-description-padding-top, 0px))
+			var(--cem-product-description-padding-mobile-right, var(--cem-product-description-padding-right, 0px))
+			var(--cem-product-description-padding-mobile-bottom, var(--cem-product-description-padding-bottom, 0px))
+			var(--cem-product-description-padding-mobile-left, var(--cem-product-description-padding-left, 0px));
+		font-size: var(--cem-product-description-size-mobile, var(--cem-product-description-size, 0.95em));
+		font-weight: var(--cem-product-description-weight-mobile, var(--cem-product-description-weight, 400));
+		line-height: var(--cem-product-description-line-height-mobile, var(--cem-product-description-line-height, 1.65));
+		letter-spacing: var(--cem-product-description-letter-spacing-mobile, var(--cem-product-description-letter-spacing, normal));
 	}
 	.cem-site .cem-shop-summary .cem-product-title {
 		margin: var(--cem-product-title-margin-mobile-top, var(--cem-product-title-margin-top, 0px))
@@ -10027,4 +10081,52 @@ img.cem-account-avatar {
 }
 .cem-order-step.is-skipped {
 	opacity: 0.55;
+}
+
+/* Connexion espace membre : interrupteur lien magique / référence RDV */
+.cem-admin-root .cem-member-auth-switch {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	max-width: 100%;
+	padding: 4px;
+	border: 1px solid rgba(0, 0, 0, 0.1);
+	border-radius: 999px;
+	background: #f3f4f6;
+}
+
+.cem-admin-root .cem-member-auth-switch .cem-member-auth-switch-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	margin: 0;
+	padding: 8px 14px !important;
+	border: 0 !important;
+	border-radius: 999px !important;
+	background: transparent !important;
+	color: #4b5563 !important;
+	box-shadow: none !important;
+	font-family: Poppins, sans-serif;
+	font-size: 0.76rem;
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 0.18s ease,
+		color 0.18s ease;
+}
+
+.cem-admin-root .cem-member-auth-switch .cem-member-auth-switch-btn:hover {
+	background: rgba(17, 24, 39, 0.08) !important;
+	color: #111827 !important;
+	transform: none !important;
+}
+
+.cem-admin-root .cem-member-auth-switch .cem-member-auth-switch-btn.is-active {
+	background: #111827 !important;
+	color: #ffffff !important;
+	box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
 }
