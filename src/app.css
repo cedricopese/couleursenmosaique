@@ -9233,24 +9233,21 @@ img.cem-account-avatar {
 }
 @media only screen and (max-width: 600px) {
 	.cem-site .cem-commande-form .cem-commande-fields {
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		grid-template-areas:
-			'prenom'
-			'nom'
-			'telephone'
-			'pays'
-			'adresse'
-			'complement'
-			'codepostal'
-			'ville'
-			'notes'
-			'envoyer';
+			'prenom nom'
+			'telephone pays'
+			'adresse adresse'
+			'complement complement'
+			'codepostal ville'
+			'notes notes'
+			'envoyer envoyer';
 	}
 	.cem-site .cem-commande-form .cem-commande-submit-row {
-		justify-content: flex-start;
+		justify-content: flex-end;
 	}
 	.cem-site .cem-commande-form .cem-commande-submit-row .wpcf7-submit {
-		margin-left: 0;
+		margin-left: auto;
 	}
 	.cem-site .cem-commande-form .cem-commande-login-fields {
 		grid-template-columns: minmax(0, 1fr);
