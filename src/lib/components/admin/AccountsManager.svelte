@@ -7,8 +7,14 @@
 		orderFulfillmentLabel,
 		orderPaymentLabel
 	} from '$lib/shop/order-status.js';
+	import { onMount } from 'svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import AdminTabulator from '$lib/components/admin/AdminTabulator.svelte';
+	import {
+		DEFAULT_WELCOME_BODY,
+		DEFAULT_WELCOME_SUBJECT
+	} from '$lib/member-welcome.js';
+	import { getUiPreference, setUiPreferences } from '$lib/ui/preferences.js';
 
 	let {
 		accounts = [],
@@ -20,8 +26,9 @@
 	} = $props();
 
 	let search = $state('');
-	let view = $state('table');
+	let view = $state('grid');
 	let gridColumns = $state(4);
+	let preferencesReady = $state(false);
 	let selectedKey = $state('');
 	let selectedIds = $state([]);
 	let drafts = $state({});
@@ -37,8 +44,29 @@
 	let createFileInput = $state(null);
 	let createAvatarUploading = $state(false);
 	let creating = $state(false);
+	let sendWelcome = $state(false);
+	let welcomeSubject = $state(DEFAULT_WELCOME_SUBJECT);
+	let welcomeMessage = $state(DEFAULT_WELCOME_BODY);
+	let welcomeScheduleMode = $state('now');
+	let welcomeSendAt = $state('');
 	let orderEditing = $state(null);
 	let orderSaving = $state(false);
+
+	onMount(() => {
+		const savedView = getUiPreference('accounts.view', 'grid');
+		if (savedView === 'table' || savedView === 'grid') view = savedView;
+		const savedColumns = Number(getUiPreference('accounts.gridColumns', 4));
+		if ([3, 4, 5, 6].includes(savedColumns)) gridColumns = savedColumns;
+		preferencesReady = true;
+	});
+
+	$effect(() => {
+		if (!preferencesReady) return;
+		setUiPreferences({
+			'accounts.view': view,
+			'accounts.gridColumns': gridColumns
+		});
+	});
 
 	function emptyCreateForm() {
 		return {
@@ -817,8 +845,20 @@
 		}
 	}
 
+	function defaultWelcomeScheduleValue() {
+		const date = new Date(Date.now() + 60 * 60 * 1000);
+		date.setMinutes(Math.ceil(date.getMinutes() / 5) * 5, 0, 0);
+		const pad = (value) => String(value).padStart(2, '0');
+		return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+	}
+
 	function openCreate() {
 		createForm = emptyCreateForm();
+		sendWelcome = false;
+		welcomeSubject = DEFAULT_WELCOME_SUBJECT;
+		welcomeMessage = DEFAULT_WELCOME_BODY;
+		welcomeScheduleMode = 'now';
+		welcomeSendAt = defaultWelcomeScheduleValue();
 		createOpen = true;
 	}
 
@@ -856,6 +896,30 @@
 			notify.error('Adresse e-mail invalide.');
 			return;
 		}
+		let welcomePayload = null;
+		if (sendWelcome) {
+			const subject = welcomeSubject.trim();
+			const message = welcomeMessage.trim();
+			if (!subject || !message) {
+				notify.error('L’objet et le message de bienvenue sont obligatoires.');
+				return;
+			}
+			if (welcomeScheduleMode === 'later') {
+				const when = new Date(welcomeSendAt);
+				if (!Number.isFinite(when.getTime()) || when.getTime() < Date.now() + 30000) {
+					notify.error('Choisissez une date et une heure futures pour l’envoi différé.');
+					return;
+				}
+				welcomePayload = {
+					subject,
+					message,
+					scheduled: true,
+					sendAt: when.toISOString()
+				};
+			} else {
+				welcomePayload = { subject, message, scheduled: false };
+			}
+		}
 		creating = true;
 		try {
 			const res = await fetch('/api/admin/members', {
@@ -868,15 +932,32 @@
 					first_name: createForm.first_name,
 					last_name: createForm.last_name,
 					phone: createForm.phone,
-					roles: createForm.roles
+					roles: createForm.roles,
+					welcome: welcomePayload
 				})
 			});
 			const payload = await res.json().catch(() => null);
 			if (!res.ok) throw new Error(payload?.message || 'Création impossible.');
 			const member = payload?.member;
-			notify.success(`Compte ${member?.email || email} créé.`);
+			const welcome = payload?.welcome;
+			if (welcome?.scheduled) {
+				notify.success(
+					`Compte ${member?.email || email} créé. E-mail de bienvenue programmé pour le ${formatDateTime(welcome.sendAt)}.`
+				);
+			} else if (welcome && welcome.sent === false) {
+				notify.warning(
+					`Compte ${member?.email || email} créé, mais l’e-mail de bienvenue n’a pas pu être envoyé${welcome.error ? ` : ${welcome.error}` : '.'}`
+				);
+			} else if (welcome?.sent) {
+				notify.success(
+					`Compte ${member?.email || email} créé et e-mail de bienvenue envoyé.`
+				);
+			} else {
+				notify.success(`Compte ${member?.email || email} créé.`);
+			}
 			createOpen = false;
 			createForm = emptyCreateForm();
+			sendWelcome = false;
 			await onupdate?.();
 			if (member?.id) selectAccount(member.id);
 		} catch (error) {
@@ -1790,10 +1871,93 @@
 							{/each}
 						</div>
 					</div>
+					<div class="rounded-xl border border-black/10 bg-black-50/40 p-3 sm:col-span-2">
+						<label class="flex cursor-pointer items-start gap-2.5">
+							<input
+								type="checkbox"
+								class="mt-0.5 h-4 w-4 accent-blue-600"
+								bind:checked={sendWelcome}
+							/>
+							<span class="min-w-0">
+								<span class="block text-xs font-medium text-black-900">
+									Envoyer un e-mail de bienvenue avec les identifiants de connexion
+								</span>
+								<span class="mt-0.5 block text-[0.68rem] leading-5 text-black-500">
+									Le nouveau compte pourra se connecter avec son adresse e-mail et définir son
+									mot de passe plus tard. Le message est modifiable avant l’envoi, immédiat ou
+									différé.
+								</span>
+							</span>
+						</label>
+						{#if sendWelcome}
+							<div class="mt-3 grid gap-3 border-t border-black/10 pt-3">
+								<label class="block">
+									<span class="mb-1 block text-xs font-medium text-black-700">Objet de l’e-mail</span>
+									<input
+										type="text"
+										class="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+										bind:value={welcomeSubject}
+									/>
+								</label>
+								<label class="block">
+									<span class="mb-1 block text-xs font-medium text-black-700">Message</span>
+									<textarea
+										rows="8"
+										class="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm leading-6 outline-none focus:border-blue-500"
+										bind:value={welcomeMessage}
+									></textarea>
+									<span class="mt-1 block text-[0.66rem] leading-4 text-black-500">
+										Variables disponibles : &#123;&#123;prenom&#125;&#125;,
+										&#123;&#123;nom&#125;&#125;, &#123;&#123;email&#125;&#125;,
+										&#123;&#123;lien_connexion&#125;&#125;. Le bouton de connexion est ajouté
+										automatiquement sous le message.
+									</span>
+								</label>
+								<div class="flex flex-wrap items-center gap-2">
+									<label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-1.5 text-[0.7rem] font-medium text-black-700">
+										<input
+											type="radio"
+											value="now"
+											class="accent-blue-600"
+											bind:group={welcomeScheduleMode}
+										/>
+										Envoyer maintenant
+									</label>
+									<label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-1.5 text-[0.7rem] font-medium text-black-700">
+										<input
+											type="radio"
+											value="later"
+											class="accent-blue-600"
+											bind:group={welcomeScheduleMode}
+										/>
+										Programmer l’envoi
+									</label>
+								</div>
+								{#if welcomeScheduleMode === 'later'}
+									<label class="block max-w-xs">
+										<span class="mb-1 block text-xs font-medium text-black-700">
+											Date et heure d’envoi
+										</span>
+										<input
+											type="datetime-local"
+											class="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+											bind:value={welcomeSendAt}
+										/>
+										<span class="mt-1 block text-[0.66rem] leading-4 text-black-500">
+											L’envoi différé est traité automatiquement chaque minute.
+										</span>
+									</label>
+								{/if}
+								<p class="text-[0.66rem] leading-4 text-black-500">
+									Le lien de connexion inclus dans l’e-mail est généré au moment de l’envoi et
+									reste valable 30 minutes.
+								</p>
+							</div>
+						{/if}
+					</div>
 				</div>
 				<p class="mt-3 text-[0.68rem] leading-5 text-black-500">
-					Le compte est créé immédiatement. Vous pourrez ensuite compléter sa fiche, son adresse
-					et lui envoyer un lien de connexion.
+					Le compte est créé immédiatement. Vous pourrez ensuite compléter sa fiche et son adresse.
 				</p>
 				<div class="mt-5 flex justify-end gap-2">
 					<button type="button" class="cem-admin-btn" onclick={() => (createOpen = false)}>

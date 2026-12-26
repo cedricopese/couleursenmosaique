@@ -71,3 +71,13 @@ export async function sendMagicLinkEmail(payload = {}) {
 		return { sent: false, error: error?.message || String(error) };
 	}
 }
+
+export async function sendMemberWelcomeEmail(payload = {}) {
+	try {
+		const mailer = await getMailer();
+		return await mailer.sendMemberWelcome(payload);
+	} catch (error) {
+		console.error('[mail] échec envoi e-mail de bienvenue :', error?.message || error);
+		return { sent: false, error: error?.message || String(error) };
+	}
+}

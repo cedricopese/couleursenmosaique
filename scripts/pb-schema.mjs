@@ -149,6 +149,26 @@ export const COLLECTIONS = [
 		]
 	},
 	{
+		name: 'scheduled_welcome_emails',
+		type: 'base',
+		fields: [
+			text('member'),
+			email('email', { required: true }),
+			text('subject', { required: true }),
+			text('body', { required: true, max: 20000 }),
+			text('send_at', { required: true }),
+			select('status', ['pending', 'sending', 'sent', 'error', 'cancelled']),
+			text('sent_at'),
+			text('error'),
+			text('created_by')
+		],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: [
+			'CREATE INDEX `idx_scheduled_welcome_status` ON `scheduled_welcome_emails` (`status`)',
+			'CREATE INDEX `idx_scheduled_welcome_send_at` ON `scheduled_welcome_emails` (`send_at`)'
+		]
+	},
+	{
 		name: 'site_themes',
 		type: 'base',
 		fields: [text('name', { required: true }), json('value', { required: true })],

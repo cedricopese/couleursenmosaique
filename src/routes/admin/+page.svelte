@@ -1,5 +1,6 @@
 <script>
 	import { invalidateAll, goto } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import { withBase } from '$lib/base.js';
 	import { browser } from '$app/environment';
 	import { page as pageState } from '$app/state';
@@ -29,6 +30,7 @@
 	import { stripQuotedReply } from '$lib/email-quote.js';
 	import { notify } from '$lib/ui/toast.svelte.js';
 	import { live } from '$lib/live/live.svelte.js';
+	import { readUiPreferences, setUiPreferences } from '$lib/ui/preferences.js';
 
 	let { data } = $props();
 	let catalogOverride = $state(null);
@@ -96,6 +98,49 @@
 			: initialAllowed[0] || 'appointments'
 	);
 	let mediaView = $state(requestedMediaView === 'galleries' ? 'galleries' : 'images');
+	let preferencesReady = $state(false);
+	onMount(() => {
+		const prefs = readUiPreferences();
+		if (
+			!requestedSection &&
+			typeof prefs['admin.section'] === 'string' &&
+			initialAllowed.includes(prefs['admin.section'])
+		) {
+			section = prefs['admin.section'];
+		}
+		if (
+			!requestedMediaView &&
+			['images', 'galleries'].includes(prefs['admin.mediaView'])
+		) {
+			mediaView = prefs['admin.mediaView'];
+		}
+		if (['mailbox', 'table'].includes(prefs['admin.messagesView'])) {
+			messagesView = prefs['admin.messagesView'];
+		}
+		if (['mailbox', 'table'].includes(prefs['admin.appointmentsView'])) {
+			appointmentsView = prefs['admin.appointmentsView'];
+		}
+		const savedMessagesPageSize = Number(prefs['admin.messagesPageSize']);
+		if ([10, 25, 50, 100].includes(savedMessagesPageSize)) {
+			messagesPageSize = savedMessagesPageSize;
+		}
+		const savedAppointmentsPageSize = Number(prefs['admin.appointmentsPageSize']);
+		if ([10, 25, 50, 100].includes(savedAppointmentsPageSize)) {
+			appointmentsPageSize = savedAppointmentsPageSize;
+		}
+		preferencesReady = true;
+	});
+	$effect(() => {
+		if (!preferencesReady) return;
+		setUiPreferences({
+			'admin.section': section,
+			'admin.mediaView': mediaView,
+			'admin.messagesView': messagesView,
+			'admin.appointmentsView': appointmentsView,
+			'admin.messagesPageSize': messagesPageSize,
+			'admin.appointmentsPageSize': appointmentsPageSize
+		});
+	});
 	let search = $state('');
 	let statusFilter = $state('all');
 	let periodFilter = $state('upcoming');

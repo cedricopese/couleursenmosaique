@@ -11,6 +11,11 @@ import {
 	updateMemberAccount,
 	updateMemberRoles
 } from '$server/member-accounts.js';
+import {
+	normalizeWelcomePayload,
+	scheduleWelcomeEmail,
+	sendWelcomeEmailForMember
+} from '$server/member-welcome.js';
 import { withBase } from '$lib/base.js';
 import {
 	adminCanAccessSection,
@@ -47,8 +52,47 @@ export async function POST({ request, locals }) {
 		if (!body || typeof body !== 'object') {
 			return json({ message: 'Requête invalide.' }, { status: 400 });
 		}
+		const welcomeInput = normalizeWelcomePayload(body.welcome);
 		const member = await createMemberAccount(body);
-		return json({ ok: true, member }, { status: 201 });
+		let welcome = null;
+		if (welcomeInput) {
+			try {
+				if (welcomeInput.scheduled) {
+					const scheduled = await scheduleWelcomeEmail({
+						member,
+						subject: welcomeInput.subject,
+						body: welcomeInput.message,
+						sendAt: welcomeInput.sendAt,
+						createdBy: locals?.user?.email || ''
+					});
+					welcome = {
+						scheduled: true,
+						scheduleId: scheduled?.scheduled?.id || '',
+						sendAt: scheduled?.scheduled?.send_at || welcomeInput.sendAt,
+						sent: false
+					};
+				} else {
+					const mail = await sendWelcomeEmailForMember(member, {
+						subject: welcomeInput.subject,
+						message: welcomeInput.message
+					});
+					welcome = {
+						scheduled: false,
+						sent: Boolean(mail?.sent),
+						error: mail?.sent
+							? ''
+							: mail?.error || (mail?.skipped ? 'SMTP non configuré.' : 'Envoi impossible.')
+					};
+				}
+			} catch (error) {
+				welcome = {
+					scheduled: welcomeInput.scheduled,
+					sent: false,
+					error: error?.message || 'Envoi impossible.'
+				};
+			}
+		}
+		return json({ ok: true, member, welcome }, { status: 201 });
 	} catch (error) {
 		return apiError(error);
 	}

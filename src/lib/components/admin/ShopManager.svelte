@@ -3,6 +3,7 @@
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import { notify } from '$lib/ui/toast.svelte.js';
 	import { formatDateTime, formatPrice } from '$lib/utils.js';
+	import { getUiPreference, setUiPreference } from '$lib/ui/preferences.js';
 	import { ORDER_FULFILLMENT_OPTIONS, orderFulfillmentLabel } from '$lib/shop/order-status.js';
 
 	let { stripeReady = false, onupdate = null } = $props();
@@ -17,6 +18,7 @@
 	let uploadingGallery = $state(false);
 	let loading = $state(true);
 	let view = $state('products');
+	let preferencesReady = $state(false);
 	let search = $state('');
 	let editing = $state(null);
 	let orderEditing = $state(null);
@@ -72,7 +74,17 @@
 		};
 	});
 
-	onMount(load);
+	onMount(() => {
+		const savedView = getUiPreference('shop.view', 'products');
+		if (savedView === 'products' || savedView === 'orders') view = savedView;
+		preferencesReady = true;
+		load();
+	});
+
+	$effect(() => {
+		if (!preferencesReady) return;
+		setUiPreference('shop.view', view);
+	});
 
 	function toEuro(cents) {
 		return (Math.max(0, Number(cents) || 0) / 100).toFixed(2);

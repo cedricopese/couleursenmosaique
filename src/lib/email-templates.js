@@ -1079,3 +1079,90 @@ export function magicLinkTemplate({
 	].join('\n');
 	return { subject, html, text, url };
 }
+
+/* ------------------------------------------------------------------ */
+/* 13. E-mail de bienvenue membre                                     */
+/* ------------------------------------------------------------------ */
+
+export function memberWelcomeTemplate({
+	email = '',
+	name = '',
+	subject = '',
+	message = '',
+	loginUrl = '',
+	brand: rawBrand,
+	identity,
+	siteUrl,
+	emails,
+	theme = null
+}) {
+	const brand = rawBrand || normalizeBrand(identity, siteUrl);
+	const settings = resolveEmailColors(emails, theme);
+	const style = settings.style;
+	const colors = style.colors;
+	const finalSubject =
+		String(subject || '').trim() || `Bienvenue - ${brand.line1} ${brand.line2}`;
+	const logoImage = resolveLogoImageUrl(style.logo_image, brand.siteUrl);
+	const logoHtml = logoImage
+		? `<img src="${esc(logoImage)}" alt="${esc(brand.line1)} ${esc(brand.line2)}" height="${Math.min(44, style.logo_image_height || 44)}" style="display:block;height:${Math.min(44, style.logo_image_height || 44)}px;width:auto;border:0;outline:none;text-decoration:none;">`
+		: `<span style="display:block;font-family:${esc(style.font_family)};font-size:18px;font-weight:800;line-height:1.12;color:${esc(colors.heading)};white-space:nowrap;">${esc(brand.line1)}<br>${esc(brand.line2)}</span>`;
+	const phoneHrefValue = /^(tel:|https?:|mailto:)/i.test(brand.phoneHref)
+		? brand.phoneHref
+		: phoneHref(brand.phone);
+	const signatureHtml = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">
+		<tr>
+			<td valign="middle" style="vertical-align:middle;padding:0 12px 0 0;width:1%;white-space:nowrap;">${logoHtml}</td>
+			<td valign="middle" style="vertical-align:middle;padding:0 12px;border-left:1px solid #e5e7eb;font-size:12px;line-height:1.55;color:#57534e;">
+				<strong style="color:#14110e;">${esc(brand.tagline || 'Atelier de mosaïque')}</strong><br>
+				${brand.authorPrefix || brand.authorName ? esc(`${brand.authorPrefix || ''} ${brand.authorName || ''}`.trim()) : ''}
+			</td>
+			<td valign="middle" style="vertical-align:middle;padding:0 0 0 12px;border-left:1px solid #e5e7eb;font-size:12px;line-height:1.55;color:#6f6a63;">
+				${esc(brand.address)}<br>
+				<a href="${esc(phoneHrefValue)}" style="color:#6f6a63;text-decoration:none;">${esc(brand.phone)}</a> -
+				<a href="mailto:${esc(brand.email)}" style="color:#6f6a63;text-decoration:none;">${esc(brand.email)}</a><br>
+				<a href="${esc(brand.siteUrl)}" style="color:#6f6a63;text-decoration:none;">${esc(brand.host)}</a>
+			</td>
+		</tr>
+	</table>`;
+	const safeMessage = String(message || '').trim();
+	const paragraphsHtml = safeMessage
+		? safeMessage
+				.split(/\n{2,}/)
+				.map((block) => {
+					const lines = block.split(/\r?\n/).map((line) => esc(line));
+					return `<p style="margin:0 0 14px;">${lines.join('<br>')}</p>`;
+				})
+				.join('\n')
+		: `<p style="margin:0 0 14px;">Bonjour${name ? ` ${esc(name)}` : ''},</p>`;
+	const buttonHtml = loginUrl
+		? `	<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 18px;"><tr><td>
+		<a href="${esc(loginUrl)}" style="display:inline-block;padding:13px 22px;border-radius:${Math.max(4, style.button_radius || 8)}px;background:${esc(colors.button_bg || '#111827')};color:${esc(colors.button_text || '#ffffff')};font-weight:700;text-decoration:none;">Accéder à mon espace</a>
+	</td></tr></table>`
+		: '';
+	const linkHtml = loginUrl
+		? `<p style="margin:0 0 14px;font-size:${style.small_size}px;color:${esc(colors.muted)};">Si le bouton ne fonctionne pas, copiez-collez ce lien dans votre navigateur :<br><span style="word-break:break-all;color:${esc(colors.text)};">${esc(loginUrl)}</span></p>`
+		: '';
+	const html = `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(finalSubject)}</title></head>
+<body style="margin:0;padding:0;background:#ffffff;">
+<div style="max-width:640px;margin:0 auto;padding:24px 16px;font-family:${esc(style.font_family)};font-size:${style.body_size}px;line-height:1.65;color:#24211d;">
+${paragraphsHtml}
+${buttonHtml}
+${linkHtml}
+<div style="margin-top:28px;padding-top:16px;border-top:1px solid #e9e4dc;font-family:${esc(style.font_family)};">${signatureHtml}</div>
+</div>
+</body>
+</html>`;
+	const text = [
+		safeMessage || `Bonjour${name ? ` ${name}` : ''},`,
+		'',
+		...(loginUrl
+			? ['Pour accéder à votre espace, ouvrez ce lien de connexion (valable 30 minutes) :', loginUrl, '']
+			: []),
+		`${brand.line1} ${brand.line2} - ${brand.address} - ${brand.phone} - ${brand.email}`
+	]
+		.filter((line, index, list) => !(line === '' && list[index - 1] === ''))
+		.join('\n');
+	return { subject: finalSubject, html, text, loginUrl };
+}

@@ -13,7 +13,8 @@ import {
 	appointmentRescheduleTemplate,
 	appointmentRefusedTemplate,
 	contactReplyTemplate,
-	magicLinkTemplate
+	magicLinkTemplate,
+	memberWelcomeTemplate
 } from '../email-templates.js';
 
 export function createMailConfig(env = {}) {
@@ -223,6 +224,30 @@ export function createMailer({
 		});
 	}
 
+	async function sendMemberWelcome({ to, name = '', subject = '', message = '', loginUrl = '' } = {}) {
+		if (!validEmail(to)) {
+			return { sent: false, error: 'Adresse e-mail invalide.' };
+		}
+		const mail = memberWelcomeTemplate({
+			email: to,
+			name,
+			subject,
+			message,
+			loginUrl,
+			brand,
+			emails,
+			theme
+		});
+		return send({
+			to,
+			replyTo: config.to,
+			subject: mail.subject,
+			html: mail.html,
+			text: mail.text,
+			headers: { 'X-Cem-Automated': 'member-welcome' }
+		});
+	}
+
 	return {
 		config,
 		brand,
@@ -232,6 +257,7 @@ export function createMailer({
 		sendContactNotification,
 		sendContactReply,
 		sendAppointmentStatus,
-		sendMagicLink
+		sendMagicLink,
+		sendMemberWelcome
 	};
 }
