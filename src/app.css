@@ -7960,6 +7960,25 @@ html.cem-panel-dragging .cem-email-site-preview {
 	transform: none;
 }
 
+/* Page « Mon panier » : le menu panier reprend l'apparence du menu actif. */
+.cem-site .cem-cart-link.is-active-page,
+.cem-site .cem-cart-link.is-active-page:hover,
+.cem-site .cem-cart-link.is-active-page:focus-visible {
+	color: var(
+		--cem-menu-active-color,
+		var(
+			--cem-cart-menu-hover-color,
+			var(--cem-cart-menu-color, var(--cem-menu-color, var(--cem-text, #000)))
+		)
+	);
+	transform: translate(var(--cem-menu-active-x, 0px), var(--cem-menu-active-y, 0px))
+		rotate(var(--cem-menu-active-rotate, 0deg));
+	transition:
+		color var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease),
+		background-color var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease),
+		transform var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease);
+}
+
 .cem-cart-link-icon {
 	display: inline-flex;
 	align-items: center;

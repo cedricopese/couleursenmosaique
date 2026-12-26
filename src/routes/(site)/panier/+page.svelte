@@ -126,10 +126,10 @@
 									type="button"
 									class="cem-cart-remove"
 									title="Retirer du panier"
+									aria-label="Retirer du panier"
 									onclick={() => removeFromCart(item.id)}
 								>
 									<Icon name="trash" size={18} />
-									<span>Retirer</span>
 								</button>
 							</div>
 						</article>

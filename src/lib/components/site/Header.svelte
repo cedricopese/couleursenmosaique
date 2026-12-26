@@ -1052,6 +1052,9 @@
 			<a
 				href="/panier"
 				class="cem-cart-link cem-cart-link-bar"
+				class:is-active-page={isActiveNav('/panier')}
+				aria-current={isActiveNav('/panier') ? 'page' : undefined}
+				style={isActiveNav('/panier') ? activeMenuStyle('/panier') : undefined}
 				aria-label={`Mon panier : ${cartItemsCount} article${cartItemsCount > 1 ? 's' : ''}`}
 			>
 				<span class="cem-cart-link-icon"><Icon name="cart" size={22} stroke={1.7} /></span>
@@ -1263,6 +1266,9 @@
 	<a
 		href="/panier"
 		class="cem-cart-link cem-cart-link-corner"
+		class:is-active-page={isActiveNav('/panier')}
+		aria-current={isActiveNav('/panier') ? 'page' : undefined}
+		style={isActiveNav('/panier') ? activeMenuStyle('/panier') : undefined}
 		aria-label={`Mon panier : ${cartItemsCount} article${cartItemsCount > 1 ? 's' : ''}`}
 	>
 		<span class="cem-cart-link-icon"><Icon name="cart" size={22} stroke={1.7} /></span>
