@@ -22,6 +22,29 @@ function cleanText(value, max = 240) {
 		.slice(0, max);
 }
 
+function normalizeUsername(value) {
+	return cleanText(value, 60).replace(/^@+/, '');
+}
+
+async function usernameTaken(username, excludeId = '') {
+	const wanted = normalizeUsername(username).toLowerCase();
+	if (!wanted) return false;
+	const rows = await fetchAll();
+	return rows.some(
+		(row) =>
+			String(row.id || '') !== String(excludeId || '') &&
+			normalizeUsername(row.username).toLowerCase() === wanted
+	);
+}
+
+async function assertUsernameAvailable(username, excludeId = '') {
+	if (await usernameTaken(username, excludeId)) {
+		const error = new Error('Ce nom d’utilisateur est déjà utilisé.');
+		error.status = 409;
+		throw error;
+	}
+}
+
 async function fetchAll(query = {}) {
 	const items = [];
 	let page = 1;
@@ -37,10 +60,12 @@ async function fetchAll(query = {}) {
 
 export function normalizeMemberRecord(row = {}) {
 	const profile = deliveryProfileFromRecord(row);
-	const roles = normalizeMemberRoles(row.roles, ['client']);
+	const roles = normalizeMemberRoles(row.roles, []);
 	return {
 		id: row.id || '',
 		email: cleanEmail(row.email),
+		username: normalizeUsername(row.username),
+		avatar: cleanText(row.avatar, 500),
 		...profile,
 		delivery: profile,
 		roles,
@@ -80,18 +105,32 @@ export async function listMemberAccounts() {
  */
 export async function syncMemberAccountsFromClients() {
 	try {
-		const existing = new Set((await fetchAll()).map((row) => cleanEmail(row.email)).filter(Boolean));
+		const existingRows = await fetchAll();
+		const existing = new Map(
+			existingRows.filter((row) => cleanEmail(row.email)).map((row) => [cleanEmail(row.email), row])
+		);
 		const candidates = new Map();
+		const courseEmails = new Set();
+		const orderEmails = new Set();
 		const remember = (email, profile = {}) => {
 			const key = cleanEmail(email);
 			if (!key || key.endsWith('@anonyme.invalid') || key.endsWith('@exemple.test')) return;
 			const current = candidates.get(key) || {};
-			candidates.set(key, { ...current, ...Object.fromEntries(Object.entries(profile).filter(([, v]) => String(v || '').trim())) });
+			candidates.set(key, {
+				...current,
+				...Object.fromEntries(
+					Object.entries(profile).filter(([, v]) => String(v || '').trim())
+				)
+			});
 		};
 		const appointments = await fetchAllCollection('appointments').catch(() => []);
 		for (const item of appointments) {
 			if (!['confirmed', 'completed', 'awaiting_payment'].includes(item.status)) continue;
-			remember(item.email, {
+			const email = cleanEmail(item.email);
+			if (['confirmed', 'completed'].includes(item.status) && email) {
+				courseEmails.add(email);
+			}
+			remember(email, {
 				first_name: item.firstname || '',
 				last_name: item.name || '',
 				phone: item.phone || ''
@@ -100,7 +139,9 @@ export async function syncMemberAccountsFromClients() {
 		const orders = await fetchAllCollection('shop_orders').catch(() => []);
 		for (const item of orders) {
 			if (!item.email) continue;
-			remember(item.email, {
+			const email = cleanEmail(item.email);
+			if (email) orderEmails.add(email);
+			remember(email, {
 				first_name: item.delivery_first_name || '',
 				last_name: item.delivery_last_name || '',
 				phone: item.delivery_phone || '',
@@ -112,22 +153,34 @@ export async function syncMemberAccountsFromClients() {
 				delivery_notes: item.delivery_notes || ''
 			});
 		}
-		let created = 0;
 		for (const [email, profile] of candidates) {
-			if (existing.has(email)) continue;
+			const activityRoles = [];
+			if (orderEmails.has(email)) activityRoles.push('client');
+			if (courseEmails.has(email)) activityRoles.push('eleve');
+			const row = existing.get(email);
+			if (row) {
+				const current = normalizeMemberRoles(row.roles, []);
+				const next = [...current];
+				if (orderEmails.has(email) && !next.includes('client')) next.push('client');
+				if (courseEmails.has(email) && !next.includes('eleve')) next.push('eleve');
+				const normalized = normalizeMemberRoles(next, []);
+				if (normalized.join(',') !== current.join(',')) {
+					await pbUpdate(COLLECTION, row.id, { roles: normalized }).catch(() => {});
+				}
+				continue;
+			}
 			try {
 				await pbCreate(COLLECTION, {
 					email,
-					roles: ['client'],
+					roles: normalizeMemberRoles(activityRoles, []),
 					country: 'France',
 					...profile
 				});
-				created += 1;
 			} catch {
 				// compte créé en parallèle ou e-mail invalide
 			}
 		}
-		return created;
+		return 0;
 	} catch (error) {
 		console.warn('[membres] synchronisation des comptes impossible :', error?.message || error);
 		return 0;
@@ -182,7 +235,7 @@ export async function ensureMember(email, { roles = null } = {}) {
 	if (!wanted) throw new Error('Adresse e-mail requise.');
 	const existing = await getMemberByEmail(wanted);
 	if (existing) return existing;
-	const roleList = normalizeMemberRoles(roles, ['client']);
+	const roleList = normalizeMemberRoles(roles, []);
 	const created = await pbCreate(COLLECTION, {
 		email: wanted,
 		roles: roleList,
@@ -208,14 +261,40 @@ export async function createMemberAccount(input = {}) {
 		error.status = 409;
 		throw error;
 	}
-	const roles = normalizeMemberRoles(input.roles, ['client']);
+	const username = normalizeUsername(input.username);
+	await assertUsernameAvailable(username);
+	const roles = normalizeMemberRoles(input.roles, []);
 	const profile = normalizeDeliveryProfile(input);
+	const avatar = cleanText(input.avatar, 500);
 	const created = await pbCreate(COLLECTION, {
 		email: wanted,
+		username,
+		avatar,
 		roles,
 		...profile
 	});
 	return normalizeMemberRecord(created);
+}
+
+export async function updateMemberAccount(id, input = {}) {
+	const key = String(id || '').trim();
+	if (!key) throw new Error('Compte introuvable.');
+	const existing = await getMemberById(key);
+	if (!existing) {
+		const error = new Error('Compte introuvable.');
+		error.status = 404;
+		throw error;
+	}
+	const username = normalizeUsername(input.username ?? existing.username);
+	await assertUsernameAvailable(username, key);
+	const avatar = cleanText(input.avatar ?? existing.avatar, 500);
+	const profile = normalizeDeliveryProfile({ ...existing, ...input });
+	const row = await pbUpdate(COLLECTION, key, {
+		username,
+		avatar,
+		...profile
+	});
+	return normalizeMemberRecord(row);
 }
 
 export async function saveMemberProfile(email, input = {}) {
@@ -242,7 +321,7 @@ export async function saveMemberProfile(email, input = {}) {
 export async function updateMemberRoles(id, roles) {
 	const key = String(id || '').trim();
 	if (!key) throw new Error('Compte introuvable.');
-	const normalized = normalizeMemberRoles(roles, ['client']);
+	const normalized = normalizeMemberRoles(roles, []);
 	const row = await pbUpdate(COLLECTION, key, { roles: normalized });
 	return normalizeMemberRecord(row);
 }
@@ -251,14 +330,14 @@ export async function deleteMemberAccountRecord(id) {
 	const key = String(id || '').trim();
 	if (!key) return { ok: false };
 	await pbUpdate(COLLECTION, key, {
-		roles: ['client'],
+		roles: [],
 		magic_token: '',
 		magic_expires: ''
 	});
 	return { ok: true };
 }
 
-export async function issueMagicToken(email, { roles = ['client'] } = {}) {
+export async function issueMagicToken(email, { roles = [] } = {}) {
 	const member = await ensureMember(email, { roles });
 	const token = randomBytes(32).toString('base64url');
 	const expires = new Date(Date.now() + MAGIC_TTL_MS).toISOString();

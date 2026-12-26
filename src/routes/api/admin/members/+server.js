@@ -8,6 +8,7 @@ import {
 	getMemberById,
 	issueMagicToken,
 	listMemberAccounts,
+	updateMemberAccount,
 	updateMemberRoles
 } from '$server/member-accounts.js';
 import { withBase } from '$lib/base.js';
@@ -105,7 +106,12 @@ export async function PATCH({ request, locals, url }) {
 			});
 		}
 
-		const roles = normalizeMemberRoles(body.roles, ['client']);
+		if (body.action === 'profile') {
+			const member = await updateMemberAccount(body.id, body.profile || body);
+			return json({ ok: true, member });
+		}
+
+		const roles = normalizeMemberRoles(body.roles, []);
 		const member = await updateMemberRoles(body.id, roles);
 		return json({ ok: true, member });
 	} catch (error) {

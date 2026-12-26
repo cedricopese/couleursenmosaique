@@ -126,6 +126,8 @@ export const COLLECTIONS = [
 		type: 'base',
 		fields: [
 			email('email', { required: true }),
+			text('username'),
+			text('avatar'),
 			text('first_name'),
 			text('last_name'),
 			text('phone'),

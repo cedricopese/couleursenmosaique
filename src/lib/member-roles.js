@@ -25,16 +25,22 @@ export const MEMBER_ROLES = [
 	},
 	{
 		id: 'client',
-		label: 'Client / élève',
+		label: 'Client',
 		shortLabel: 'Client',
-		description: 'Espace personnel, commandes, livraison et historique des cours.'
+		description: 'A passé une commande sur la boutique en ligne.'
+	},
+	{
+		id: 'eleve',
+		label: 'Élève',
+		shortLabel: 'Élève',
+		description: 'A participé à un cours (rendez-vous confirmé ou terminé).'
 	}
 ];
 
 export const MEMBER_ROLE_IDS = MEMBER_ROLES.map((role) => role.id);
 export const STAFF_ROLE_IDS = ['admin', 'editorial', 'boutique', 'support'];
 
-export function normalizeMemberRoles(value, fallback = ['client']) {
+export function normalizeMemberRoles(value, fallback = []) {
 	const list = Array.isArray(value)
 		? value
 		: typeof value === 'string'

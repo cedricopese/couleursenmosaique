@@ -2900,6 +2900,7 @@
 			<AccountsManager
 				accounts={data.memberAccounts || []}
 				{members}
+				orders={data.shopOrders || []}
 				canManage={Boolean(data.isAdmin)}
 				currentEmail={data.user?.email || ''}
 				onupdate={() => invalidateAll().catch(() => {})}

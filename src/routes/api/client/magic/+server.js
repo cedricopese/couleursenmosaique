@@ -33,7 +33,7 @@ export async function POST({ request, getClientAddress, url }) {
 			return json({ message: 'Adresse e-mail invalide.' }, { status: 400 });
 		}
 		const next = safeNext(body.next, '/espace-client');
-		const { token } = await issueMagicToken(email, { roles: ['client'] });
+		const { token } = await issueMagicToken(email, { roles: [] });
 
 		let settings = null;
 		try {

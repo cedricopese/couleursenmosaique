@@ -2,10 +2,22 @@
 	import { MEMBER_ROLES, STAFF_ROLE_IDS, normalizeMemberRoles } from '$lib/member-roles.js';
 	import { notify } from '$lib/ui/toast.svelte.js';
 	import { formatDateShort, formatDateTime, formatPrice } from '$lib/utils.js';
+	import {
+		ORDER_FULFILLMENT_OPTIONS,
+		orderFulfillmentLabel,
+		orderPaymentLabel
+	} from '$lib/shop/order-status.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import AdminTabulator from '$lib/components/admin/AdminTabulator.svelte';
 
-	let { accounts = [], members = [], canManage = false, currentEmail = '', onupdate = null } = $props();
+	let {
+		accounts = [],
+		members = [],
+		orders = [],
+		canManage = false,
+		currentEmail = '',
+		onupdate = null
+	} = $props();
 
 	let search = $state('');
 	let view = $state('table');
@@ -16,17 +28,27 @@
 	let savingId = $state('');
 	let magicId = $state('');
 	let resettingId = $state('');
+	let profileEditing = $state(null);
+	let profileSaving = $state(false);
+	let profileFileInput = $state(null);
+	let profileAvatarUploading = $state(false);
 	let createOpen = $state(false);
 	let createForm = $state(emptyCreateForm());
+	let createFileInput = $state(null);
+	let createAvatarUploading = $state(false);
 	let creating = $state(false);
+	let orderEditing = $state(null);
+	let orderSaving = $state(false);
 
 	function emptyCreateForm() {
 		return {
+			username: '',
+			avatar: '',
 			email: '',
 			first_name: '',
 			last_name: '',
 			phone: '',
-			roles: ['client']
+			roles: []
 		};
 	}
 
@@ -55,15 +77,27 @@
 		return roleInfo(roleId)?.shortLabel || roleId;
 	}
 
+	function roleTooltip(role) {
+		return `${role.label} — ${role.description}`;
+	}
+
 	function rolePillClass(roleId) {
 		if (roleId === 'admin') return 'border-violet-200 bg-violet-50 text-violet-800';
 		if (roleId === 'editorial') return 'border-sky-200 bg-sky-50 text-sky-800';
 		if (roleId === 'boutique') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
 		if (roleId === 'support') return 'border-amber-200 bg-amber-50 text-amber-800';
-		return 'border-black/10 bg-black-50 text-black-700';
+		if (roleId === 'eleve') return 'border-rose-200 bg-rose-50 text-rose-800';
+		return 'border-blue-200 bg-blue-50 text-blue-800';
 	}
 
-	function initialsFrom(firstName, lastName, email) {
+	function orderStatusPillClass(status) {
+		if (status === 'paid') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+		if (status === 'cancelled') return 'border-red-200 bg-red-50 text-red-700';
+		if (status === 'refunded') return 'border-orange-200 bg-orange-50 text-orange-800';
+		return 'border-amber-200 bg-amber-50 text-amber-800';
+	}
+
+	function initialsFrom(firstName, lastName, username, email) {
 		const fromName = `${firstName || ''} ${lastName || ''}`
 			.trim()
 			.split(/\s+/)
@@ -72,20 +106,34 @@
 			.map((part) => part[0])
 			.join('');
 		if (fromName) return fromName.toUpperCase();
-		const local = String(email || '').split('@')[0].replace(/[^a-zA-Z0-9]/g, '');
-		return (local.slice(0, 2) || '?').toUpperCase();
+		const source = String(username || email || '').split('@')[0].replace(/[^a-zA-Z0-9]/g, '');
+		return (source.slice(0, 2) || '?').toUpperCase();
 	}
 
-	function enrichAccount(account, stats, fallbackOnly) {
+	function mediaUrl(record) {
+		if (!record) return '';
+		if (record.url) return record.url;
+		if (record.file) {
+			const collection = record.collectionId || record.collectionName || 'media';
+			return `/pb/api/files/${collection}/${record.id}/${record.file}`;
+		}
+		return '';
+	}
+
+	function enrichAccount(account, stats, orderList, fallbackOnly) {
 		const email = cleanEmail(account.email);
+		const username = String(account.username || '').trim().replace(/^@+/, '');
 		const first_name = account.first_name || stats?.firstname || '';
 		const last_name = account.last_name || stats?.name || '';
 		const phone = account.phone || stats?.phone || '';
-		const roles = normalizeMemberRoles(account.roles, ['client']);
+		const roles = normalizeMemberRoles(account.roles, []);
 		const recordId = account.id || '';
+		const accountOrders = Array.isArray(orderList) ? orderList : [];
+		const paidOrders = accountOrders.filter((order) => order?.status === 'paid');
 		return {
 			...account,
 			email,
+			username,
 			first_name,
 			last_name,
 			phone,
@@ -93,13 +141,36 @@
 			staff: roles.some((role) => STAFF_ROLE_IDS.includes(role)),
 			recordId,
 			key: recordId || `email:${email}`,
-			display_name: [first_name, last_name].filter(Boolean).join(' ') || email,
-			initials: initialsFrom(first_name, last_name, email),
+			display_name: [first_name, last_name].filter(Boolean).join(' ') || username || email,
+			initials: initialsFrom(first_name, last_name, username, email),
 			deliveryComplete: Boolean(account.deliveryComplete),
+			avatar: String(account.avatar || '').trim(),
 			appointment: stats || null,
+			orders: accountOrders,
+			orderCount: accountOrders.length,
+			orderPaidCount: paidOrders.length,
+			orderPaidTotal: paidOrders.reduce((sum, order) => sum + Number(order.amount_cents || 0), 0),
+			isClient: roles.includes('client') || accountOrders.length > 0,
 			fallbackOnly: Boolean(fallbackOnly)
 		};
 	}
+
+	const ordersByEmail = $derived.by(() => {
+		const map = new Map();
+		for (const order of orders || []) {
+			const email = cleanEmail(order?.email);
+			if (!email) continue;
+			const list = map.get(email) || [];
+			list.push(order);
+			map.set(email, list);
+		}
+		for (const list of map.values()) {
+			list.sort((a, b) =>
+				String(b?.created || '').localeCompare(String(a?.created || ''))
+			);
+		}
+		return map;
+	});
 
 	const combinedAccounts = $derived.by(() => {
 		const statsByEmail = new Map();
@@ -113,7 +184,14 @@
 			const email = cleanEmail(account?.email);
 			if (!email || seen.has(email)) continue;
 			seen.add(email);
-			list.push(enrichAccount(account, statsByEmail.get(email) || null, false));
+			list.push(
+				enrichAccount(
+					account,
+					statsByEmail.get(email) || null,
+					ordersByEmail.get(email) || [],
+					false
+				)
+			);
 		}
 		for (const row of members || []) {
 			const email = cleanEmail(row?.email);
@@ -123,11 +201,12 @@
 				enrichAccount(
 					{
 						email,
-						roles: ['client'],
+						roles: ['eleve'],
 						country: 'France',
 						last_login_at: ''
 					},
 					row,
+					ordersByEmail.get(email) || [],
 					true
 				)
 			);
@@ -145,9 +224,23 @@
 		const list = combinedAccounts;
 		return {
 			total: list.length,
+			clients: list.filter((account) => account.roles.includes('client')).length,
+			eleves: list.filter((account) => account.roles.includes('eleve')).length,
 			staff: list.filter((account) => account.staff).length,
 			deliveryComplete: list.filter((account) => account.deliveryComplete).length,
-			incomplete: list.filter((account) => !account.deliveryComplete).length
+			incomplete: list.filter((account) => !account.deliveryComplete).length,
+			confirmedAppointments: list.reduce(
+				(sum, account) => sum + Number(account.appointment?.confirmedCount || 0),
+				0
+			),
+			upcomingCourses: list.filter((account) => Boolean(account.appointment?.nextDate)).length,
+			coursesPaid: list.reduce(
+				(sum, account) => sum + Number(account.appointment?.paidTotal || 0),
+				0
+			),
+			shopRevenue: list.reduce((sum, account) => sum + Number(account.orderPaidTotal || 0), 0),
+			orderCount: list.reduce((sum, account) => sum + Number(account.orderCount || 0), 0),
+			paidOrderCount: list.reduce((sum, account) => sum + Number(account.orderPaidCount || 0), 0)
 		};
 	});
 
@@ -157,6 +250,7 @@
 		return combinedAccounts.filter((account) => {
 			const haystack = [
 				account.display_name,
+				account.username,
 				account.email,
 				account.phone,
 				account.address_line1,
@@ -165,7 +259,8 @@
 				account.city,
 				...(account.roles || []).map(roleLabel),
 				...(account.appointment?.courses || []),
-				account.appointment?.lastReference
+				account.appointment?.lastReference,
+				...(account.orders || []).map((order) => order.reference)
 			]
 				.filter(Boolean)
 				.join(' ')
@@ -174,7 +269,9 @@
 		});
 	});
 
-	const selectedAccount = $derived(combinedAccounts.find((account) => account.key === selectedKey) || null);
+	const selectedAccount = $derived(
+		combinedAccounts.find((account) => account.key === selectedKey) || null
+	);
 	const selectedIsSelf = $derived(
 		Boolean(selectedAccount && currentEmail) &&
 			cleanEmail(selectedAccount.email) === cleanEmail(currentEmail)
@@ -183,42 +280,55 @@
 	const tableRows = $derived(
 		filtered.map((account) => {
 			const appointment = account.appointment;
-			let schedule = '—';
-			if (appointment) {
-				if (appointment.nextDate) {
-					schedule = `Prochain : ${formatDateShort(appointment.nextDate)} · ${appointment.nextCourse || 'Cours'}`;
-				} else if (appointment.lastDate) {
-					schedule = `Dernier : ${formatDateShort(appointment.lastDate)} · ${appointment.lastCourse || 'Cours'}`;
-				} else {
-					schedule = 'Bon cadeau / date à convenir';
-				}
-			}
 			return {
 				...account,
 				id: account.key,
 				roles_search: account.roles.map(roleLabel).join(' '),
-				contact_display:
-					[
-						account.phone,
-						[account.postal_code, account.city].filter(Boolean).join(' ')
-					]
-						.filter(Boolean)
-						.join(' · ') || '—',
 				delivery_label: account.deliveryComplete ? 'Complète' : 'Incomplète',
-				appointments_display: appointment
-					? `${appointment.confirmedCount} confirmé${appointment.confirmedCount > 1 ? 's' : ''} / ${appointment.totalCount} au total`
-					: '—',
-				paid_display: appointment ? formatPrice(appointment.paidTotal || 0, 'eur') : '—',
-				schedule_display: schedule,
-				last_login_display: account.last_login_at ? formatDateTime(account.last_login_at) : '—',
-				created_display: account.created ? formatDateTime(account.created) : '—'
+				orders_count: Number(account.orderCount || 0),
+				orders_paid_amount: Number(account.orderPaidTotal || 0),
+				appointments_count: Number(appointment?.confirmedCount || 0),
+				appointments_total: Number(appointment?.totalCount || 0),
+				appointments_paid_amount: Number(appointment?.paidTotal || 0),
+				upcoming_date: appointment?.nextDate || '',
+				next_course: appointment?.nextCourse || '',
+				last_date: appointment?.lastDate || '',
+				last_course: appointment?.lastCourse || '',
+				last_login_display: account.last_login_at ? formatDateTime(account.last_login_at) : '',
+				created_display: account.created ? formatDateTime(account.created) : ''
 			};
 		})
 	);
 
-	function accountCellFormatter(cell) {
+	function textCellFormatter(cell) {
+		const value = String(cell.getValue() ?? '').trim();
+		return value ? escapeHtml(value) : '<span class="cem-tab-muted">—</span>';
+	}
+
+	function dateCellFormatter(cell) {
+		const value = String(cell.getValue() ?? '').trim();
+		return value
+			? escapeHtml(formatDateShort(value))
+			: '<span class="cem-tab-muted">—</span>';
+	}
+
+	function moneyCellFormatter(cell) {
+		const value = Number(cell.getValue() || 0);
+		if (!value) return '<span class="cem-tab-muted">—</span>';
+		return escapeHtml(formatPrice(value, 'eur'));
+	}
+
+	function countCellFormatter(cell) {
+		const value = Number(cell.getValue() || 0);
+		return value ? String(value) : '<span class="cem-tab-muted">—</span>';
+	}
+
+	function avatarCellFormatter(cell) {
 		const row = cell.getData();
-		return `<div class="cem-account-tab-name">${escapeHtml(row.display_name || '—')}</div><div class="cem-account-tab-email">${escapeHtml(row.email || '')}</div>`;
+		if (row.avatar) {
+			return `<img src="${escapeHtml(row.avatar)}" alt="" class="cem-account-tab-avatar" loading="lazy" />`;
+		}
+		return `<span class="cem-account-tab-avatar cem-account-tab-avatar-fallback">${escapeHtml(row.initials || '?')}</span>`;
 	}
 
 	function rolesCellFormatter(cell) {
@@ -249,7 +359,7 @@
 			headerSort: false,
 			headerFilter: false,
 			hozAlign: 'right',
-			width: 58,
+			width: 56,
 			resizable: false
 		},
 		{
@@ -257,72 +367,200 @@
 			field: '_select',
 			headerSort: false,
 			headerFilter: false,
-			width: 44,
-			minWidth: 44,
+			width: 42,
+			minWidth: 42,
 			resizable: false
 		},
 		{
-			title: 'Compte',
-			field: 'display_name',
+			title: 'Photo',
+			field: 'avatar',
+			headerSort: false,
+			headerFilter: false,
+			width: 64,
+			hozAlign: 'center',
+			resizable: false,
+			formatter: avatarCellFormatter
+		},
+		{
+			title: 'Nom d’utilisateur',
+			field: 'username',
 			headerFilter: 'input',
-			headerFilterPlaceholder: 'Nom ou e-mail',
-			width: 210,
-			formatter: accountCellFormatter
+			headerFilterPlaceholder: 'Nom d’utilisateur',
+			width: 155,
+			formatter: textCellFormatter
+		},
+		{
+			title: 'Prénom',
+			field: 'first_name',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'Prénom',
+			width: 125,
+			formatter: textCellFormatter
+		},
+		{
+			title: 'Nom',
+			field: 'last_name',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'Nom',
+			width: 135,
+			formatter: textCellFormatter
+		},
+		{
+			title: 'E-mail',
+			field: 'email',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'E-mail',
+			width: 215,
+			formatter: textCellFormatter
+		},
+		{
+			title: 'Téléphone',
+			field: 'phone',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'Téléphone',
+			width: 130,
+			formatter: textCellFormatter
+		},
+		{
+			title: 'Adresse',
+			field: 'address_line1',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'Adresse',
+			width: 190,
+			formatter: textCellFormatter
+		},
+		{
+			title: 'Code postal',
+			field: 'postal_code',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'CP',
+			width: 95,
+			formatter: textCellFormatter
+		},
+		{
+			title: 'Ville',
+			field: 'city',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'Ville',
+			width: 130,
+			formatter: textCellFormatter
 		},
 		{
 			title: 'Rôles',
 			field: 'roles_search',
 			headerFilter: 'input',
 			headerFilterPlaceholder: 'Rôle',
-			width: 185,
+			width: 170,
 			formatter: rolesCellFormatter
-		},
-		{
-			title: 'Contact',
-			field: 'contact_display',
-			headerFilter: 'input',
-			headerFilterPlaceholder: 'Téléphone, ville',
-			width: 165
 		},
 		{
 			title: 'Livraison',
 			field: 'delivery_label',
 			headerFilter: 'input',
 			headerFilterPlaceholder: 'Livraison',
-			width: 118,
+			width: 108,
 			formatter: deliveryCellFormatter
 		},
 		{
-			title: 'Rendez-vous',
-			field: 'appointments_display',
+			title: 'Commandes',
+			field: 'orders_count',
 			headerFilter: 'input',
-			headerFilterPlaceholder: 'RDV',
-			width: 145
+			headerFilterPlaceholder: 'Nb',
+			width: 95,
+			hozAlign: 'center',
+			formatter: countCellFormatter
 		},
 		{
-			title: 'Paiements',
-			field: 'paid_display',
+			title: 'Achats boutique',
+			field: 'orders_paid_amount',
 			headerFilter: 'input',
 			headerFilterPlaceholder: 'Montant',
-			width: 105
+			width: 125,
+			hozAlign: 'right',
+			formatter: moneyCellFormatter
 		},
 		{
-			title: 'Prochain / dernier cours',
-			field: 'schedule_display',
+			title: 'RDV confirmés',
+			field: 'appointments_count',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'Nb',
+			width: 110,
+			hozAlign: 'center',
+			formatter: countCellFormatter
+		},
+		{
+			title: 'RDV total',
+			field: 'appointments_total',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'Nb',
+			width: 92,
+			hozAlign: 'center',
+			formatter: countCellFormatter
+		},
+		{
+			title: 'Total réglé cours',
+			field: 'appointments_paid_amount',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'Montant',
+			width: 130,
+			hozAlign: 'right',
+			formatter: moneyCellFormatter
+		},
+		{
+			title: 'Prochaine date',
+			field: 'upcoming_date',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'AAAA-MM-JJ',
+			width: 130,
+			formatter: dateCellFormatter
+		},
+		{
+			title: 'Prochain cours',
+			field: 'next_course',
 			headerFilter: 'input',
 			headerFilterPlaceholder: 'Cours',
-			width: 220
+			width: 165,
+			formatter: textCellFormatter
+		},
+		{
+			title: 'Dernière date',
+			field: 'last_date',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'AAAA-MM-JJ',
+			width: 130,
+			formatter: dateCellFormatter
+		},
+		{
+			title: 'Dernier cours',
+			field: 'last_course',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'Cours',
+			width: 160,
+			formatter: textCellFormatter
 		},
 		{
 			title: 'Dernière connexion',
 			field: 'last_login_display',
 			headerFilter: 'input',
 			headerFilterPlaceholder: 'AAAA-MM-JJ',
-			width: 150
+			width: 150,
+			formatter: textCellFormatter
+		},
+		{
+			title: 'Compte créé',
+			field: 'created_display',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'AAAA-MM-JJ',
+			width: 150,
+			formatter: textCellFormatter
 		}
 	];
 
 	function selectAccount(key) {
+		if (selectedKey !== key) {
+			profileEditing = null;
+			orderEditing = null;
+		}
 		selectedKey = key || '';
 		selectedIds = key ? [key] : [];
 	}
@@ -330,15 +568,14 @@
 	function handleSelectionChange(ids) {
 		const nextIds = Array.isArray(ids) ? ids : [];
 		if (!nextIds.length) {
-			selectedKey = '';
-			selectedIds = [];
+			selectAccount('');
 			return;
 		}
 		selectAccount(nextIds[nextIds.length - 1]);
 	}
 
 	function rolesOf(account) {
-		return normalizeMemberRoles(drafts[account.recordId] ?? account.roles, ['client']);
+		return normalizeMemberRoles(drafts[account.recordId] ?? account.roles, []);
 	}
 
 	function toggleRole(account, roleId) {
@@ -346,7 +583,6 @@
 		const current = new Set(rolesOf(account));
 		if (current.has(roleId)) current.delete(roleId);
 		else current.add(roleId);
-		if (!current.size) current.add('client');
 		drafts = { ...drafts, [account.recordId]: Array.from(current) };
 	}
 
@@ -354,7 +590,7 @@
 		if (!account.recordId || !(account.recordId in drafts)) return false;
 		return (
 			rolesOf(account).slice().sort().join(',') !==
-			normalizeMemberRoles(account.roles, ['client']).slice().sort().join(',')
+			normalizeMemberRoles(account.roles, []).slice().sort().join(',')
 		);
 	}
 
@@ -415,17 +651,18 @@
 		}
 		if (
 			!confirm(
-				`Retirer tous les rôles staff de ${account.email} et conserver uniquement le rôle Client ?`
+				`Retirer tous les rôles staff de ${account.email} ? Les rôles Client et Élève seront conservés.`
 			)
 		) {
 			return;
 		}
 		resettingId = account.recordId;
 		try {
+			const roles = rolesOf(account).filter((role) => !STAFF_ROLE_IDS.includes(role));
 			const res = await fetch('/api/admin/members', {
 				method: 'PATCH',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ id: account.recordId, roles: ['client'] })
+				body: JSON.stringify({ id: account.recordId, roles })
 			});
 			const payload = await res.json().catch(() => null);
 			if (!res.ok) throw new Error(payload?.message || 'Mise à jour impossible.');
@@ -439,6 +676,117 @@
 		}
 	}
 
+	function startProfileEdit(account) {
+		profileEditing = {
+			username: account.username || '',
+			avatar: account.avatar || '',
+			first_name: account.first_name || '',
+			last_name: account.last_name || '',
+			phone: account.phone || '',
+			address_line1: account.address_line1 || '',
+			address_line2: account.address_line2 || '',
+			postal_code: account.postal_code || '',
+			city: account.city || '',
+			country: account.country || 'France',
+			delivery_notes: account.delivery_notes || ''
+		};
+	}
+
+	async function uploadAvatar(file) {
+		if (!(file instanceof File)) return '';
+		if (!file.type.startsWith('image/')) {
+			throw new Error('Seules les images sont acceptées.');
+		}
+		const form = new FormData();
+		form.append('file', file, file.name);
+		form.append('name', file.name);
+		form.append('alt', `Photo de profil ${file.name.replace(/\.[a-z0-9]+$/i, '')}`);
+		form.append('folder', 'avatars');
+		const res = await fetch('/api/admin/media', { method: 'POST', body: form });
+		const data = await res.json().catch(() => null);
+		if (!res.ok) throw new Error(data?.message || 'Téléversement impossible.');
+		return mediaUrl(data?.record);
+	}
+
+	async function onProfileAvatarSelected(event) {
+		const input = event.currentTarget;
+		const file = input?.files?.[0];
+		if (!file || !profileEditing) return;
+		profileAvatarUploading = true;
+		try {
+			const url = await uploadAvatar(file);
+			if (url) {
+				profileEditing.avatar = url;
+				notify.success('Image de profil ajoutée.');
+			}
+		} catch (error) {
+			notify.error(error?.message || 'Téléversement impossible.');
+		} finally {
+			profileAvatarUploading = false;
+			if (input) input.value = '';
+		}
+	}
+
+	async function saveProfile(event) {
+		event.preventDefault();
+		if (!selectedAccount?.recordId || !profileEditing || profileSaving) return;
+		profileSaving = true;
+		const targetId = selectedAccount.recordId;
+		try {
+			const res = await fetch('/api/admin/members', {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					id: targetId,
+					action: 'profile',
+					profile: profileEditing
+				})
+			});
+			const payload = await res.json().catch(() => null);
+			if (!res.ok) throw new Error(payload?.message || 'Enregistrement impossible.');
+			notify.success(`Informations mises à jour pour ${selectedAccount.email}.`);
+			profileEditing = null;
+			await onupdate?.();
+		} catch (error) {
+			notify.error(error?.message || 'Enregistrement impossible.');
+		} finally {
+			profileSaving = false;
+		}
+	}
+
+	function openOrderEditor(order) {
+		if (!order?.id) return;
+		orderEditing = {
+			id: order.id,
+			reference: order.reference || '',
+			fulfillment_status: order.fulfillment_status || 'pending',
+			tracking_number: order.tracking_number || '',
+			tracking_url: order.tracking_url || ''
+		};
+	}
+
+	async function saveOrder(event) {
+		event?.preventDefault?.();
+		if (!orderEditing || orderSaving) return;
+		orderSaving = true;
+		try {
+			const res = await fetch('/api/admin/shop/orders', {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(orderEditing)
+			});
+			const payload = await res.json().catch(() => null);
+			if (!res.ok) throw new Error(payload?.message || 'Enregistrement impossible.');
+			notify.success('Suivi de la commande mis à jour.');
+			orderEditing = null;
+			await onupdate?.();
+		} catch (error) {
+			notify.error(error?.message || 'Enregistrement impossible.');
+		} finally {
+			orderSaving = false;
+		}
+	}
+
 	function openCreate() {
 		createForm = emptyCreateForm();
 		createOpen = true;
@@ -448,8 +796,26 @@
 		const current = new Set(createForm.roles || []);
 		if (current.has(roleId)) current.delete(roleId);
 		else current.add(roleId);
-		if (!current.size) current.add('client');
 		createForm = { ...createForm, roles: Array.from(current) };
+	}
+
+	async function onCreateAvatarSelected(event) {
+		const input = event.currentTarget;
+		const file = input?.files?.[0];
+		if (!file) return;
+		createAvatarUploading = true;
+		try {
+			const url = await uploadAvatar(file);
+			if (url) {
+				createForm = { ...createForm, avatar: url };
+				notify.success('Image de profil ajoutée.');
+			}
+		} catch (error) {
+			notify.error(error?.message || 'Téléversement impossible.');
+		} finally {
+			createAvatarUploading = false;
+			if (input) input.value = '';
+		}
 	}
 
 	async function submitCreate(event) {
@@ -467,6 +833,8 @@
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
 					email,
+					username: createForm.username,
+					avatar: createForm.avatar,
 					first_name: createForm.first_name,
 					last_name: createForm.last_name,
 					phone: createForm.phone,
@@ -495,7 +863,25 @@
 		<p class="mt-2 text-2xl font-semibold text-black-950" style="font-size:1.6rem;line-height:1.2">
 			{stats.total}
 		</p>
-		<p class="mt-1 text-xs text-black-500">clients, élèves et équipe</p>
+		<p class="mt-1 text-xs text-black-500">
+			{stats.clients} client{stats.clients > 1 ? 's' : ''} · {stats.eleves} élève{stats.eleves > 1
+				? 's'
+				: ''} · {stats.staff} équipe
+		</p>
+	</div>
+	<div class="rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
+		<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-blue-800">Clients</p>
+		<p class="mt-2 text-2xl font-semibold text-blue-900" style="font-size:1.6rem;line-height:1.2">
+			{stats.clients}
+		</p>
+		<p class="mt-1 text-xs text-blue-800/80">ont passé une commande boutique</p>
+	</div>
+	<div class="rounded-2xl border border-rose-200 bg-rose-50/60 p-4">
+		<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-rose-800">Élèves</p>
+		<p class="mt-2 text-2xl font-semibold text-rose-900" style="font-size:1.6rem;line-height:1.2">
+			{stats.eleves}
+		</p>
+		<p class="mt-1 text-xs text-rose-800/80">ont participé à un cours</p>
 	</div>
 	<div class="rounded-2xl border border-sky-200 bg-sky-50/60 p-4">
 		<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-sky-800">Équipe</p>
@@ -506,21 +892,44 @@
 	</div>
 	<div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
 		<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-emerald-800">
-			Livraison complète
+			Rendez-vous confirmés
 		</p>
 		<p class="mt-2 text-2xl font-semibold text-emerald-900" style="font-size:1.6rem;line-height:1.2">
-			{stats.deliveryComplete}
+			{stats.confirmedAppointments}
 		</p>
-		<p class="mt-1 text-xs text-emerald-800/80">adresse renseignée</p>
+		<p class="mt-1 text-xs text-emerald-800/80">tous comptes confondus</p>
+	</div>
+	<div class="rounded-2xl border border-sky-200 bg-sky-50/60 p-4">
+		<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-sky-800">
+			Avec un cours à venir
+		</p>
+		<p class="mt-2 text-2xl font-semibold text-sky-900" style="font-size:1.6rem;line-height:1.2">
+			{stats.upcomingCourses}
+		</p>
+		<p class="mt-1 text-xs text-sky-800/80">prochain rendez-vous planifié</p>
+	</div>
+	<div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
+		<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-emerald-800">
+			Total réglé cours
+		</p>
+		<p class="mt-2 text-xl font-semibold text-emerald-900" style="font-size:1.4rem;line-height:1.2">
+			{formatPrice(stats.coursesPaid, 'eur')}
+		</p>
+		<p class="mt-1 text-xs text-emerald-800/80">paiements de cours encaissés</p>
 	</div>
 	<div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
 		<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-amber-800">
-			Profils à compléter
+			Chiffre d’affaires boutique
 		</p>
-		<p class="mt-2 text-2xl font-semibold text-amber-900" style="font-size:1.6rem;line-height:1.2">
-			{stats.incomplete}
+		<p class="mt-2 text-xl font-semibold text-amber-900" style="font-size:1.4rem;line-height:1.2">
+			{formatPrice(stats.shopRevenue, 'eur')}
 		</p>
-		<p class="mt-1 text-xs text-amber-800/80">livraison manquante</p>
+		<p class="mt-1 text-xs text-amber-800/80">
+			{stats.paidOrderCount} commande{stats.paidOrderCount > 1 ? 's' : ''} payée{stats.paidOrderCount >
+			1
+				? 's'
+				: ''} sur {stats.orderCount}
+		</p>
 	</div>
 </div>
 
@@ -533,7 +942,7 @@
 				</span>
 				<input
 					type="search"
-					placeholder="Rechercher un compte (nom, e-mail, ville, rôle, cours…)"
+					placeholder="Rechercher un compte (nom, utilisateur, e-mail, ville, rôle, commande, cours…)"
 					class="w-full rounded-full border border-black/10 bg-white py-2 pl-9 pr-3 text-xs outline-none focus:border-blue-500"
 					bind:value={search}
 				/>
@@ -621,10 +1030,22 @@
 						onclick={() => selectAccount(account.key)}
 					>
 						<span class="flex items-start gap-2.5">
-							<span class="cem-account-avatar">{account.initials}</span>
+							{#if account.avatar}
+								<img
+									src={account.avatar}
+									alt=""
+									class="cem-account-avatar"
+									loading="lazy"
+								/>
+							{:else}
+								<span class="cem-account-avatar">{account.initials}</span>
+							{/if}
 							<span class="min-w-0 flex-1">
 								<span class="cem-account-card-name block" title={account.display_name}>
 									{account.display_name}
+								</span>
+								<span class="cem-account-card-username block">
+									{account.username ? `@${account.username}` : 'Sans nom d’utilisateur'}
 								</span>
 								<span class="cem-account-card-email block" title={account.email}>
 									{account.email}
@@ -640,6 +1061,14 @@
 							<span class={account.deliveryComplete ? 'text-emerald-700' : 'text-amber-700'}>
 								{account.deliveryComplete ? 'Livraison complète' : 'Adresse à compléter'}
 							</span>
+							{#if account.orderCount}
+								<span>
+									{account.orderCount} commande{account.orderCount > 1 ? 's' : ''} · {formatPrice(
+										account.orderPaidTotal,
+										'eur'
+									)}
+								</span>
+							{/if}
 							{#if account.appointment?.confirmedCount}
 								<span>
 									{account.appointment.confirmedCount} rendez-vous confirmé{account.appointment.confirmedCount > 1
@@ -649,9 +1078,6 @@
 							{/if}
 							{#if account.phone}
 								<span>{account.phone}</span>
-							{/if}
-							{#if account.last_login_at}
-								<span>Connexion : {formatDateTime(account.last_login_at)}</span>
 							{/if}
 						</span>
 					</button>
@@ -669,21 +1095,38 @@
 					</span>
 					<p class="mt-3 text-sm font-semibold text-black-900">Sélectionnez un compte</p>
 					<p class="mt-1 text-xs leading-5 text-black-500">
-						Choisissez d’abord un compte dans le tableau ou la grille pour lui attribuer des rôles
-						ou lancer une action.
+						Choisissez d’abord un compte dans le tableau ou la grille pour consulter sa fiche,
+						modifier ses informations ou lancer une action.
 					</p>
 				</div>
 			{:else}
 				<header class="border-b border-black/10 p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="min-w-0">
+					<div class="flex items-start gap-3">
+						{#if selectedAccount.avatar}
+							<img
+								src={selectedAccount.avatar}
+								alt=""
+								class="cem-account-avatar cem-account-avatar-lg"
+								loading="lazy"
+							/>
+						{:else}
+							<span class="cem-account-avatar cem-account-avatar-lg">{selectedAccount.initials}</span>
+						{/if}
+						<div class="min-w-0 flex-1">
 							<p class="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-black-500">
 								Compte sélectionné
 							</p>
-							<h2 class="mt-1 truncate text-base font-semibold text-black-950" title={selectedAccount.display_name}>
+							<h2
+								class="mt-1 truncate text-base font-semibold text-black-950"
+								title={selectedAccount.display_name}
+							>
 								{selectedAccount.display_name}
 							</h2>
-							<p class="mt-0.5 break-all text-xs text-black-500">{selectedAccount.email}</p>
+							<p class="mt-0.5 truncate text-xs text-black-500">
+								{#if selectedAccount.username}@{selectedAccount.username}{/if}
+								{#if selectedAccount.username}<span class="mx-1">·</span>{/if}
+								<span class="break-all">{selectedAccount.email}</span>
+							</p>
 						</div>
 						<button
 							type="button"
@@ -706,85 +1149,247 @@
 				</header>
 
 				<div class="grid gap-4 p-4">
-					<dl class="grid gap-1.5 text-[0.7rem] leading-5">
-						{#if selectedAccount.phone}
-							<div class="flex items-start justify-between gap-2">
-								<dt class="text-black-400">Téléphone</dt>
-								<dd class="text-right font-medium text-black-700">{selectedAccount.phone}</dd>
-							</div>
-						{/if}
-						<div class="flex items-start justify-between gap-2">
-							<dt class="text-black-400">Livraison</dt>
-							<dd class={selectedAccount.deliveryComplete ? 'text-right font-medium text-emerald-700' : 'text-right font-medium text-amber-700'}>
-								{selectedAccount.deliveryComplete ? 'Complète' : 'À compléter'}
-							</dd>
-						</div>
-						{#if selectedAccount.address_line1}
-							<div class="flex items-start justify-between gap-2">
-								<dt class="text-black-400">Adresse</dt>
-								<dd class="text-right font-medium text-black-700">
-									{selectedAccount.address_line1}{selectedAccount.address_line2
-										? `, ${selectedAccount.address_line2}`
-										: ''}, {selectedAccount.postal_code} {selectedAccount.city}
-								</dd>
-							</div>
-						{/if}
-						{#if selectedAccount.appointment}
-							<div class="flex items-start justify-between gap-2">
-								<dt class="text-black-400">Rendez-vous</dt>
-								<dd class="text-right font-medium text-black-700">
-									{selectedAccount.appointment.confirmedCount} confirmé{selectedAccount.appointment.confirmedCount > 1
-										? 's'
-										: ''} / {selectedAccount.appointment.totalCount}
-								</dd>
-							</div>
-							<div class="flex items-start justify-between gap-2">
-								<dt class="text-black-400">Paiements</dt>
-								<dd class="text-right font-medium text-black-700">
-									{formatPrice(selectedAccount.appointment.paidTotal || 0, 'eur')} réglés
-								</dd>
-							</div>
-						{/if}
-						{#if selectedAccount.last_login_at}
-							<div class="flex items-start justify-between gap-2">
-								<dt class="text-black-400">Dernière connexion</dt>
-								<dd class="text-right font-medium text-black-700">
-									{formatDateTime(selectedAccount.last_login_at)}
-								</dd>
-							</div>
-						{/if}
-						{#if selectedAccount.created}
-							<div class="flex items-start justify-between gap-2">
-								<dt class="text-black-400">Compte créé</dt>
-								<dd class="text-right font-medium text-black-700">
-									{formatDateTime(selectedAccount.created)}
-								</dd>
-							</div>
-						{/if}
-					</dl>
-
 					<section>
-						<h3 class="text-xs font-semibold text-black-900">Rôles attribuables</h3>
-						{#if !canManage}
-							<p class="mt-1 text-[0.66rem] leading-4 text-black-500">
-								Seul un administrateur peut modifier les rôles ou créer un compte.
-							</p>
-						{:else if !selectedAccount.recordId}
+						<div class="flex items-center justify-between gap-2">
+							<h3 class="text-xs font-semibold text-black-900">Informations du compte</h3>
+							{#if canManage && selectedAccount.recordId && !profileEditing}
+								<button
+									type="button"
+									class="cem-admin-btn !px-2.5 !py-1.5"
+									onclick={() => startProfileEdit(selectedAccount)}
+								>
+									<Icon name="edit" size={13} /> Modifier
+								</button>
+							{/if}
+						</div>
+
+						{#if profileEditing}
+							<form class="mt-3 grid gap-2.5" onsubmit={saveProfile}>
+								<div class="flex items-center gap-3 rounded-xl border border-black/10 bg-black-50/40 p-2.5">
+									{#if profileEditing.avatar}
+										<img src={profileEditing.avatar} alt="" class="cem-account-avatar cem-account-avatar-lg" />
+									{:else}
+										<span class="cem-account-avatar cem-account-avatar-lg">{selectedAccount.initials}</span>
+									{/if}
+									<div class="flex flex-1 flex-wrap items-center gap-2">
+										<button
+											type="button"
+											class="cem-admin-btn !px-2.5 !py-1.5"
+											disabled={profileAvatarUploading}
+											onclick={() => profileFileInput?.click()}
+										>
+											<Icon name="upload" size={13} />
+											{profileAvatarUploading ? 'Envoi…' : 'Image de profil'}
+										</button>
+										{#if profileEditing.avatar}
+											<button
+												type="button"
+												class="cem-admin-btn !px-2.5 !py-1.5"
+												onclick={() => (profileEditing.avatar = '')}
+											>
+												Retirer
+											</button>
+										{/if}
+									</div>
+									<input
+										bind:this={profileFileInput}
+										type="file"
+										accept="image/*"
+										class="hidden"
+										onchange={onProfileAvatarSelected}
+									/>
+								</div>
+								<label class="block">
+									<span class="mb-1 block text-[0.68rem] font-medium text-black-700">Nom d’utilisateur</span>
+									<input
+										type="text"
+										class="w-full rounded-xl border border-black/10 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+										placeholder="ex. camille.mosaique"
+										bind:value={profileEditing.username}
+									/>
+								</label>
+								<div class="grid grid-cols-2 gap-2">
+									<label class="block">
+										<span class="mb-1 block text-[0.68rem] font-medium text-black-700">Prénom</span>
+										<input
+											type="text"
+											class="w-full rounded-xl border border-black/10 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+											bind:value={profileEditing.first_name}
+										/>
+									</label>
+									<label class="block">
+										<span class="mb-1 block text-[0.68rem] font-medium text-black-700">Nom</span>
+										<input
+											type="text"
+											class="w-full rounded-xl border border-black/10 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+											bind:value={profileEditing.last_name}
+										/>
+									</label>
+								</div>
+								<label class="block">
+									<span class="mb-1 block text-[0.68rem] font-medium text-black-700">Téléphone</span>
+									<input
+										type="tel"
+										class="w-full rounded-xl border border-black/10 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+										bind:value={profileEditing.phone}
+									/>
+								</label>
+								<label class="block">
+									<span class="mb-1 block text-[0.68rem] font-medium text-black-700">Adresse</span>
+									<input
+										type="text"
+										class="w-full rounded-xl border border-black/10 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+										bind:value={profileEditing.address_line1}
+									/>
+								</label>
+								<label class="block">
+									<span class="mb-1 block text-[0.68rem] font-medium text-black-700">Complément d’adresse</span>
+									<input
+										type="text"
+										class="w-full rounded-xl border border-black/10 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+										bind:value={profileEditing.address_line2}
+									/>
+								</label>
+								<div class="grid grid-cols-2 gap-2">
+									<label class="block">
+										<span class="mb-1 block text-[0.68rem] font-medium text-black-700">Code postal</span>
+										<input
+											type="text"
+											class="w-full rounded-xl border border-black/10 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+											bind:value={profileEditing.postal_code}
+										/>
+									</label>
+									<label class="block">
+										<span class="mb-1 block text-[0.68rem] font-medium text-black-700">Ville</span>
+										<input
+											type="text"
+											class="w-full rounded-xl border border-black/10 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+											bind:value={profileEditing.city}
+										/>
+									</label>
+								</div>
+								<label class="block">
+									<span class="mb-1 block text-[0.68rem] font-medium text-black-700">Pays</span>
+									<input
+										type="text"
+										class="w-full rounded-xl border border-black/10 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+										bind:value={profileEditing.country}
+									/>
+								</label>
+								<label class="block">
+									<span class="mb-1 block text-[0.68rem] font-medium text-black-700">
+										Instructions de livraison
+									</span>
+									<textarea
+										rows="2"
+										class="w-full rounded-xl border border-black/10 px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
+										bind:value={profileEditing.delivery_notes}
+									></textarea>
+								</label>
+								<div class="flex flex-wrap justify-end gap-2">
+									<button
+										type="button"
+										class="cem-admin-btn"
+										disabled={profileSaving}
+										onclick={() => (profileEditing = null)}
+									>
+										Annuler
+									</button>
+									<button type="submit" class="cem-admin-btn is-primary" disabled={profileSaving}>
+										<Icon name="save" size={13} />
+										{profileSaving ? 'Enregistrement…' : 'Enregistrer'}
+									</button>
+								</div>
+							</form>
+						{:else}
+							<dl class="mt-2 grid gap-1.5 text-[0.7rem] leading-5">
+								<div class="flex items-start justify-between gap-2">
+									<dt class="text-black-400">Nom d’utilisateur</dt>
+									<dd class="text-right font-medium text-black-700">
+										{selectedAccount.username ? `@${selectedAccount.username}` : '—'}
+									</dd>
+								</div>
+								{#if selectedAccount.phone}
+									<div class="flex items-start justify-between gap-2">
+										<dt class="text-black-400">Téléphone</dt>
+										<dd class="text-right font-medium text-black-700">{selectedAccount.phone}</dd>
+									</div>
+								{/if}
+								<div class="flex items-start justify-between gap-2">
+									<dt class="text-black-400">Livraison</dt>
+									<dd class={selectedAccount.deliveryComplete ? 'text-right font-medium text-emerald-700' : 'text-right font-medium text-amber-700'}>
+										{selectedAccount.deliveryComplete ? 'Complète' : 'À compléter'}
+									</dd>
+								</div>
+								{#if selectedAccount.address_line1}
+									<div class="flex items-start justify-between gap-2">
+										<dt class="text-black-400">Adresse</dt>
+										<dd class="text-right font-medium text-black-700">
+											{selectedAccount.address_line1}{selectedAccount.address_line2
+												? `, ${selectedAccount.address_line2}`
+												: ''}, {selectedAccount.postal_code} {selectedAccount.city}
+										</dd>
+									</div>
+								{/if}
+								{#if selectedAccount.appointment}
+									<div class="flex items-start justify-between gap-2">
+										<dt class="text-black-400">Rendez-vous</dt>
+										<dd class="text-right font-medium text-black-700">
+											{selectedAccount.appointment.confirmedCount} confirmé{selectedAccount.appointment.confirmedCount > 1
+												? 's'
+												: ''} / {selectedAccount.appointment.totalCount}
+										</dd>
+									</div>
+									<div class="flex items-start justify-between gap-2">
+										<dt class="text-black-400">Paiements cours</dt>
+										<dd class="text-right font-medium text-black-700">
+											{formatPrice(selectedAccount.appointment.paidTotal || 0, 'eur')} réglés
+										</dd>
+									</div>
+								{/if}
+								{#if selectedAccount.last_login_at}
+									<div class="flex items-start justify-between gap-2">
+										<dt class="text-black-400">Dernière connexion</dt>
+										<dd class="text-right font-medium text-black-700">
+											{formatDateTime(selectedAccount.last_login_at)}
+										</dd>
+									</div>
+								{/if}
+								{#if selectedAccount.created}
+									<div class="flex items-start justify-between gap-2">
+										<dt class="text-black-400">Compte créé</dt>
+										<dd class="text-right font-medium text-black-700">
+											{formatDateTime(selectedAccount.created)}
+										</dd>
+									</div>
+								{/if}
+							</dl>
+						{/if}
+					</section>
+
+					<section class="border-t border-black/10 pt-4">
+						<div class="flex items-center justify-between gap-2">
+							<h3 class="text-xs font-semibold text-black-900">Rôles attribuables</h3>
+							{#if !canManage}
+								<span class="text-[0.62rem] text-black-400">Lecture seule</span>
+							{/if}
+						</div>
+						{#if canManage && !selectedAccount.recordId}
 							<p class="mt-1 text-[0.66rem] leading-4 text-amber-700">
 								Ce compte est en attente de synchronisation. Rechargez la page pour pouvoir le
 								modifier.
 							</p>
 						{/if}
-						<div class="mt-2 grid gap-2">
+						<div class="cem-role-attrib-grid mt-2">
 							{#each MEMBER_ROLES as role}
 								{@const active = rolesOf(selectedAccount).includes(role.id)}
 								<label
-									class="flex items-start gap-2 rounded-xl border p-2.5 text-xs transition {active
-										? 'border-blue-300 bg-blue-50/60'
-										: 'border-black/10 bg-white hover:border-black/20'} {canManage &&
+									class="cem-role-attrib {active ? 'is-active' : ''} {canManage &&
 									selectedAccount.recordId
 										? 'cursor-pointer'
 										: 'cursor-default'}"
+									title={roleTooltip(role)}
+									data-tooltip={roleTooltip(role)}
 								>
 									<input
 										type="checkbox"
@@ -792,15 +1397,9 @@
 										disabled={!canManage ||
 											!selectedAccount.recordId ||
 											savingId === selectedAccount.recordId}
-										class="mt-0.5 h-4 w-4 accent-blue-600"
 										onchange={() => toggleRole(selectedAccount, role.id)}
 									/>
-									<span class="min-w-0">
-										<span class="block font-medium text-black-900">{role.label}</span>
-										<span class="mt-0.5 block text-[0.64rem] leading-4 text-black-500">
-											{role.description}
-										</span>
-									</span>
+									<span>{role.shortLabel}</span>
 								</label>
 							{/each}
 						</div>
@@ -827,6 +1426,88 @@
 							</div>
 						{/if}
 					</section>
+
+					{#if selectedAccount.isClient}
+						<section class="border-t border-black/10 pt-4">
+							<div class="flex items-center justify-between gap-2">
+								<h3 class="text-xs font-semibold text-black-900">Commandes boutique</h3>
+								<span class="text-[0.64rem] text-black-500">
+									{selectedAccount.orderCount} commande{selectedAccount.orderCount > 1 ? 's' : ''}
+									{#if selectedAccount.orderPaidTotal}
+										· {formatPrice(selectedAccount.orderPaidTotal, 'eur')}
+									{/if}
+								</span>
+							</div>
+							{#if selectedAccount.orders.length === 0}
+								<p class="mt-2 rounded-xl border border-dashed border-black/10 px-3 py-3 text-[0.66rem] leading-4 text-black-500">
+									Aucune commande passée sur la boutique.
+								</p>
+							{:else}
+								<div class="mt-2 grid gap-2">
+									{#each selectedAccount.orders.slice(0, 3) as order (order.id || order.reference)}
+										<div class="cem-account-order-card">
+											<div class="flex items-start justify-between gap-2">
+												<div class="min-w-0">
+													<p class="truncate text-[0.7rem] font-semibold text-black-900">
+														{order.reference || 'Commande'}
+													</p>
+													<p class="mt-0.5 text-[0.64rem] text-black-500">
+														{order.created ? formatDateTime(order.created) : '—'} ·
+														{formatPrice(order.amount_cents || 0, order.currency || 'eur')}
+													</p>
+												</div>
+												<span class="cem-admin-pill {orderStatusPillClass(order.status)}">
+													{orderPaymentLabel(order.status)}
+												</span>
+											</div>
+											<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+												<div class="flex flex-wrap items-center gap-1.5">
+													<span class="cem-admin-pill border-sky-200 bg-sky-50 text-sky-800">
+														{orderFulfillmentLabel(order.fulfillment_status)}
+													</span>
+													{#if order.tracking_number}
+														<span class="text-[0.62rem] text-black-500">
+															Suivi : {order.tracking_number}
+														</span>
+													{/if}
+												</div>
+												<div class="flex items-center gap-1.5">
+													{#if order.payment_token && order.reference}
+														<a
+															href={`/paiement/${encodeURIComponent(order.reference)}?token=${encodeURIComponent(order.payment_token)}`}
+															target="_blank"
+															rel="noopener"
+															class="cem-admin-btn !px-2 !py-1"
+															title="Ouvrir la page de la commande"
+														>
+															Voir
+														</a>
+													{/if}
+													{#if canManage}
+														<button
+															type="button"
+															class="cem-admin-btn !px-2 !py-1"
+															onclick={() => openOrderEditor(order)}
+														>
+															Suivi
+														</button>
+													{/if}
+												</div>
+											</div>
+										</div>
+									{/each}
+									{#if selectedAccount.orders.length > 3}
+										<p class="text-[0.64rem] text-black-500">
+											+ {selectedAccount.orders.length - 3} autre{selectedAccount.orders.length - 3 >
+											1
+												? 's'
+												: ''} commande{selectedAccount.orders.length - 3 > 1 ? 's' : ''}.
+										</p>
+									{/if}
+								</div>
+							{/if}
+						</section>
+					{/if}
 
 					{#if canManage && selectedAccount.recordId}
 						<section class="border-t border-black/10 pt-4">
@@ -900,7 +1581,53 @@
 			</header>
 			<form class="max-h-[78vh] overflow-y-auto p-5" onsubmit={submitCreate}>
 				<div class="grid gap-4 sm:grid-cols-2">
-					<label class="block sm:col-span-2">
+					<div class="flex items-center gap-3 rounded-xl border border-black/10 bg-black-50/40 p-3 sm:col-span-2">
+						{#if createForm.avatar}
+							<img src={createForm.avatar} alt="" class="cem-account-avatar cem-account-avatar-lg" />
+						{:else}
+							<span class="cem-account-avatar cem-account-avatar-lg">
+								{initialsFrom(createForm.first_name, createForm.last_name, createForm.username, createForm.email)}
+							</span>
+						{/if}
+						<div class="flex flex-1 flex-wrap items-center gap-2">
+							<button
+								type="button"
+								class="cem-admin-btn"
+								disabled={createAvatarUploading}
+								onclick={() => createFileInput?.click()}
+							>
+								<Icon name="upload" size={14} />
+								{createAvatarUploading ? 'Envoi…' : 'Choisir une image de profil'}
+							</button>
+							{#if createForm.avatar}
+								<button
+									type="button"
+									class="cem-admin-btn"
+									onclick={() => (createForm = { ...createForm, avatar: '' })}
+								>
+									Retirer
+								</button>
+							{/if}
+						</div>
+						<input
+							bind:this={createFileInput}
+							type="file"
+							accept="image/*"
+							class="hidden"
+							onchange={onCreateAvatarSelected}
+						/>
+					</div>
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-black-700">Nom d’utilisateur</span>
+						<input
+							type="text"
+							autocomplete="username"
+							placeholder="ex. camille.mosaique"
+							class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
+							bind:value={createForm.username}
+						/>
+					</label>
+					<label class="block">
 						<span class="mb-1 block text-xs font-medium text-black-700">Adresse e-mail *</span>
 						<input
 							type="email"
@@ -941,37 +1668,31 @@
 					<div class="sm:col-span-2">
 						<p class="text-xs font-medium text-black-700">Rôles attribuables</p>
 						<p class="mt-0.5 text-[0.68rem] leading-5 text-black-500">
-							Les rôles staff ouvrent l’administration, le rôle Client donne accès à l’espace
-							membre. Un compte peut cumuler plusieurs rôles.
+							Les rôles staff ouvrent l’administration. Client et Élève sont cumulables et
+							correspondent à l’activité du compte (commande boutique, cours suivi).
 						</p>
-						<div class="mt-2 grid gap-2 sm:grid-cols-2">
+						<div class="cem-role-attrib-grid mt-2">
 							{#each MEMBER_ROLES as role}
 								{@const active = createForm.roles.includes(role.id)}
 								<label
-									class="flex cursor-pointer items-start gap-2 rounded-xl border p-2.5 text-xs transition {active
-										? 'border-blue-300 bg-blue-50/60'
-										: 'border-black/10 bg-white hover:border-black/20'}"
+									class="cem-role-attrib {active ? 'is-active' : ''} cursor-pointer"
+									title={roleTooltip(role)}
+									data-tooltip={roleTooltip(role)}
 								>
 									<input
 										type="checkbox"
 										checked={active}
-										class="mt-0.5 h-4 w-4 accent-blue-600"
 										onchange={() => toggleCreateRole(role.id)}
 									/>
-									<span class="min-w-0">
-										<span class="block font-medium text-black-900">{role.label}</span>
-										<span class="mt-0.5 block text-[0.64rem] leading-4 text-black-500">
-											{role.description}
-										</span>
-									</span>
+									<span>{role.shortLabel}</span>
 								</label>
 							{/each}
 						</div>
 					</div>
 				</div>
 				<p class="mt-3 text-[0.68rem] leading-5 text-black-500">
-					Le compte est créé immédiatement. Vous pourrez ensuite lui envoyer un lien de connexion
-					depuis sa fiche.
+					Le compte est créé immédiatement. Vous pourrez ensuite compléter sa fiche, son adresse
+					et lui envoyer un lien de connexion.
 				</p>
 				<div class="mt-5 flex justify-end gap-2">
 					<button type="button" class="cem-admin-btn" onclick={() => (createOpen = false)}>
@@ -980,6 +1701,76 @@
 					<button type="submit" class="cem-admin-btn is-primary" disabled={creating}>
 						<Icon name="plus" size={14} />
 						{creating ? 'Création…' : 'Créer le compte'}
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+{/if}
+
+{#if orderEditing}
+	<div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm">
+		<div class="my-auto w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+			<header class="flex items-center justify-between border-b border-black/10 px-5 py-4">
+				<div>
+					<p class="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-black-500">
+						Boutique — commande
+					</p>
+					<h2 class="!m-0 text-lg font-semibold text-black-950" style="font-size:1.15rem;line-height:1.2">
+						Suivi {orderEditing.reference}
+					</h2>
+				</div>
+				<button
+					type="button"
+					class="rounded-full p-2 text-black-500 hover:bg-black/5"
+					aria-label="Fermer"
+					onclick={() => (orderEditing = null)}
+				>
+					<Icon name="x" size={18} />
+				</button>
+			</header>
+			<form class="p-5" onsubmit={saveOrder}>
+				<div class="grid gap-4">
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-black-700">
+							Statut de préparation / livraison
+						</span>
+						<select
+							class="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+							bind:value={orderEditing.fulfillment_status}
+						>
+							{#each ORDER_FULFILLMENT_OPTIONS as [value, label]}
+								<option {value}>{label}</option>
+							{/each}
+						</select>
+					</label>
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-black-700">Numéro de suivi</span>
+						<input
+							type="text"
+							class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
+							placeholder="Ex. 6A123456789"
+							bind:value={orderEditing.tracking_number}
+						/>
+					</label>
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-black-700">
+							Lien de suivi (transporteur)
+						</span>
+						<input
+							type="url"
+							class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
+							placeholder="https://…"
+							bind:value={orderEditing.tracking_url}
+						/>
+					</label>
+				</div>
+				<div class="mt-5 flex justify-end gap-2">
+					<button type="button" class="cem-admin-btn" onclick={() => (orderEditing = null)}>
+						Annuler
+					</button>
+					<button type="submit" class="cem-admin-btn is-primary" disabled={orderSaving}>
+						{orderSaving ? 'Enregistrement…' : 'Enregistrer le suivi'}
 					</button>
 				</div>
 			</form>
