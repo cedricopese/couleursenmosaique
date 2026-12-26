@@ -5734,6 +5734,18 @@ html.cem-site-intro-active .cem-settings-root {
 	transform: none;
 	transition: none;
 }
+/* Accueil mobile : le lien Atelier n'est actif que sur ordinateur. */
+@media only screen and (max-width: 1023px), (max-height: 767px) {
+	.cem-site.cem-mobile-home .site-menu a.is-active-page,
+	.cem-site.cem-mobile-home .site-menu a.is-active-page:hover,
+	.cem-site.cem-mobile-home .site-menu a.is-active-page:focus {
+		color: var(
+			--cem-state-menu-normal-color,
+			var(--cem-menu-color, var(--cem-link-color, var(--cem-text)))
+		);
+		transform: none;
+	}
+}
 
 /* Aucun encadré pointillé autour des liens/boutons cliqués à la souris. */
 .cem-site a:focus:not(:focus-visible),

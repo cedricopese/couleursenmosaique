@@ -125,7 +125,13 @@
 	function isActiveNav(href) {
 		const pathPart = menuPathPart(href);
 		if (!pathPart) return false;
-		return normalizeMenuPath(pathPart) === normalizeMenuPath(browser ? pageState.url?.pathname : '/');
+		const targetPath = normalizeMenuPath(pathPart);
+		const currentPath = normalizeMenuPath(browser ? pageState.url?.pathname : '/');
+		if (targetPath === currentPath) return true;
+		// La page d'accueil "/" est la page Atelier : le lien Atelier reste actif
+		// à l'arrivée sur le site, uniquement en vue bureau.
+		if (currentPath === '/' && !isMobileViewport && targetPath === '/atelier') return true;
+		return false;
 	}
 
 	function activeMenuStyle(href) {
