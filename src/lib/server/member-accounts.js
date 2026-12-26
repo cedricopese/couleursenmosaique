@@ -105,9 +105,8 @@ export async function listMemberAccounts() {
  */
 export async function syncMemberAccountsFromClients() {
 	try {
-		const existingRows = await fetchAll();
-		const existing = new Map(
-			existingRows.filter((row) => cleanEmail(row.email)).map((row) => [cleanEmail(row.email), row])
+		const existing = new Set(
+			(await fetchAll()).map((row) => cleanEmail(row.email)).filter(Boolean)
 		);
 		const candidates = new Map();
 		const courseEmails = new Set();
@@ -154,21 +153,10 @@ export async function syncMemberAccountsFromClients() {
 			});
 		}
 		for (const [email, profile] of candidates) {
+			if (existing.has(email)) continue;
 			const activityRoles = [];
 			if (orderEmails.has(email)) activityRoles.push('client');
 			if (courseEmails.has(email)) activityRoles.push('eleve');
-			const row = existing.get(email);
-			if (row) {
-				const current = normalizeMemberRoles(row.roles, []);
-				const next = [...current];
-				if (orderEmails.has(email) && !next.includes('client')) next.push('client');
-				if (courseEmails.has(email) && !next.includes('eleve')) next.push('eleve');
-				const normalized = normalizeMemberRoles(next, []);
-				if (normalized.join(',') !== current.join(',')) {
-					await pbUpdate(COLLECTION, row.id, { roles: normalized }).catch(() => {});
-				}
-				continue;
-			}
 			try {
 				await pbCreate(COLLECTION, {
 					email,

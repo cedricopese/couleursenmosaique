@@ -56,6 +56,27 @@
 		return String(value || '').trim().toLowerCase();
 	}
 
+	function formatSeniority(value) {
+		if (!value) return '';
+		const date = new Date(String(value).replace(' ', 'T'));
+		if (Number.isNaN(date.getTime())) return '';
+		const now = new Date();
+		const diffDays = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 86400000));
+		if (diffDays < 1) return "Aujourd’hui";
+		if (diffDays === 1) return '1 jour';
+		let months =
+			(now.getFullYear() - date.getFullYear()) * 12 + (now.getMonth() - date.getMonth());
+		if (now.getDate() < date.getDate()) months -= 1;
+		months = Math.max(0, months);
+		if (months < 1) return `${diffDays} jour${diffDays > 1 ? 's' : ''}`;
+		if (months < 12) return `${months} mois`;
+		const years = Math.floor(months / 12);
+		const remainingMonths = months % 12;
+		return remainingMonths
+			? `${years} an${years > 1 ? 's' : ''} et ${remainingMonths} mois`
+			: `${years} an${years > 1 ? 's' : ''}`;
+	}
+
 	function escapeHtml(value) {
 		return String(value ?? '')
 			.replace(/&/g, '&amp;')
@@ -130,6 +151,7 @@
 		const recordId = account.id || '';
 		const accountOrders = Array.isArray(orderList) ? orderList : [];
 		const paidOrders = accountOrders.filter((order) => order?.status === 'paid');
+		const pendingOrders = accountOrders.filter((order) => order?.status === 'pending');
 		return {
 			...account,
 			email,
@@ -145,11 +167,17 @@
 			initials: initialsFrom(first_name, last_name, username, email),
 			deliveryComplete: Boolean(account.deliveryComplete),
 			avatar: String(account.avatar || '').trim(),
+			seniority: formatSeniority(account.created),
 			appointment: stats || null,
 			orders: accountOrders,
 			orderCount: accountOrders.length,
 			orderPaidCount: paidOrders.length,
 			orderPaidTotal: paidOrders.reduce((sum, order) => sum + Number(order.amount_cents || 0), 0),
+			orderPendingCount: pendingOrders.length,
+			orderPendingTotal: pendingOrders.reduce(
+				(sum, order) => sum + Number(order.amount_cents || 0),
+				0
+			),
 			isClient: roles.includes('client') || accountOrders.length > 0,
 			fallbackOnly: Boolean(fallbackOnly)
 		};
@@ -284,7 +312,8 @@
 				...account,
 				id: account.key,
 				roles_search: account.roles.map(roleLabel).join(' '),
-				delivery_label: account.deliveryComplete ? 'Complète' : 'Incomplète',
+				delivery_label: account.deliveryComplete ? 'Fiche complète' : 'Fiche à compléter',
+				seniority_display: account.seniority,
 				orders_count: Number(account.orderCount || 0),
 				orders_paid_amount: Number(account.orderPaidTotal || 0),
 				appointments_count: Number(appointment?.confirmedCount || 0),
@@ -348,7 +377,7 @@
 			complete
 				? 'border-emerald-200 bg-emerald-50 text-emerald-800'
 				: 'border-amber-200 bg-amber-50 text-amber-800'
-		}">${complete ? 'Complète' : 'Incomplète'}</span>`;
+		}">${complete ? 'Fiche complète' : 'Fiche à compléter'}</span>`;
 	}
 
 	const tableColumns = [
@@ -454,11 +483,11 @@
 			formatter: rolesCellFormatter
 		},
 		{
-			title: 'Livraison',
+			title: 'Fiche',
 			field: 'delivery_label',
 			headerFilter: 'input',
-			headerFilterPlaceholder: 'Livraison',
-			width: 108,
+			headerFilterPlaceholder: 'Fiche',
+			width: 132,
 			formatter: deliveryCellFormatter
 		},
 		{
@@ -553,6 +582,14 @@
 			headerFilterPlaceholder: 'AAAA-MM-JJ',
 			width: 150,
 			formatter: textCellFormatter
+		},
+		{
+			title: 'Ancienneté',
+			field: 'seniority_display',
+			headerFilter: 'input',
+			headerFilterPlaceholder: 'Ancienneté',
+			width: 120,
+			formatter: textCellFormatter
 		}
 	];
 
@@ -578,32 +615,17 @@
 		return normalizeMemberRoles(drafts[account.recordId] ?? account.roles, []);
 	}
 
-	function toggleRole(account, roleId) {
-		if (!canManage || !account.recordId) return;
+	function toggleRole(account, roleId, checked) {
+		if (!canManage || !account.recordId || savingId) return;
 		const current = new Set(rolesOf(account));
-		if (current.has(roleId)) current.delete(roleId);
-		else current.add(roleId);
-		drafts = { ...drafts, [account.recordId]: Array.from(current) };
+		if (checked) current.add(roleId);
+		else current.delete(roleId);
+		const roles = Array.from(current);
+		drafts = { ...drafts, [account.recordId]: roles };
+		void applyRoles(account, roles);
 	}
 
-	function isDirty(account) {
-		if (!account.recordId || !(account.recordId in drafts)) return false;
-		return (
-			rolesOf(account).slice().sort().join(',') !==
-			normalizeMemberRoles(account.roles, []).slice().sort().join(',')
-		);
-	}
-
-	function cancelDraft(account) {
-		if (!account.recordId) return;
-		drafts = Object.fromEntries(
-			Object.entries(drafts).filter(([key]) => key !== account.recordId)
-		);
-	}
-
-	async function saveRoles(account) {
-		if (!account.recordId || savingId) return;
-		const roles = rolesOf(account);
+	async function applyRoles(account, roles) {
 		savingId = account.recordId;
 		try {
 			const res = await fetch('/api/admin/members', {
@@ -612,15 +634,23 @@
 				body: JSON.stringify({ id: account.recordId, roles })
 			});
 			const payload = await res.json().catch(() => null);
-			if (!res.ok) throw new Error(payload?.message || 'Enregistrement impossible.');
-			cancelDraft(account);
+			if (!res.ok) throw new Error(payload?.message || 'Mise à jour impossible.');
 			notify.success(`Rôles mis à jour pour ${account.email}.`);
 			await onupdate?.();
+			cancelDraft(account);
 		} catch (error) {
-			notify.error(error?.message || 'Enregistrement impossible.');
+			cancelDraft(account);
+			notify.error(error?.message || 'Mise à jour impossible.');
 		} finally {
 			savingId = '';
 		}
+	}
+
+	function cancelDraft(account) {
+		if (!account.recordId) return;
+		drafts = Object.fromEntries(
+			Object.entries(drafts).filter(([key]) => key !== account.recordId)
+		);
 	}
 
 	async function sendMagicLink(account) {
@@ -666,9 +696,9 @@
 			});
 			const payload = await res.json().catch(() => null);
 			if (!res.ok) throw new Error(payload?.message || 'Mise à jour impossible.');
-			cancelDraft(account);
 			notify.success(`Accès staff retirés pour ${account.email}.`);
 			await onupdate?.();
+			cancelDraft(account);
 		} catch (error) {
 			notify.error(error?.message || 'Mise à jour impossible.');
 		} finally {
@@ -1059,8 +1089,11 @@
 						</span>
 						<span class="cem-account-card-meta mt-2.5 grid gap-1 text-[0.66rem] leading-4 text-black-500">
 							<span class={account.deliveryComplete ? 'text-emerald-700' : 'text-amber-700'}>
-								{account.deliveryComplete ? 'Livraison complète' : 'Adresse à compléter'}
+								{account.deliveryComplete ? 'Fiche complète' : 'Fiche à compléter'}
 							</span>
+							{#if account.seniority}
+								<span>Ancienneté : {account.seniority}</span>
+							{/if}
 							{#if account.orderCount}
 								<span>
 									{account.orderCount} commande{account.orderCount > 1 ? 's' : ''} · {formatPrice(
@@ -1316,9 +1349,9 @@
 									</div>
 								{/if}
 								<div class="flex items-start justify-between gap-2">
-									<dt class="text-black-400">Livraison</dt>
+									<dt class="text-black-400">Fiche</dt>
 									<dd class={selectedAccount.deliveryComplete ? 'text-right font-medium text-emerald-700' : 'text-right font-medium text-amber-700'}>
-										{selectedAccount.deliveryComplete ? 'Complète' : 'À compléter'}
+										{selectedAccount.deliveryComplete ? 'Fiche complète' : 'Fiche à compléter'}
 									</dd>
 								</div>
 								{#if selectedAccount.address_line1}
@@ -1363,71 +1396,19 @@
 										</dd>
 									</div>
 								{/if}
+								{#if selectedAccount.seniority}
+									<div class="flex items-start justify-between gap-2">
+										<dt class="text-black-400">Ancienneté</dt>
+										<dd class="text-right font-medium text-black-700">
+											{selectedAccount.seniority}
+										</dd>
+									</div>
+								{/if}
 							</dl>
 						{/if}
 					</section>
 
-					<section class="border-t border-black/10 pt-4">
-						<div class="flex items-center justify-between gap-2">
-							<h3 class="text-xs font-semibold text-black-900">Rôles attribuables</h3>
-							{#if !canManage}
-								<span class="text-[0.62rem] text-black-400">Lecture seule</span>
-							{/if}
-						</div>
-						{#if canManage && !selectedAccount.recordId}
-							<p class="mt-1 text-[0.66rem] leading-4 text-amber-700">
-								Ce compte est en attente de synchronisation. Rechargez la page pour pouvoir le
-								modifier.
-							</p>
-						{/if}
-						<div class="cem-role-attrib-grid mt-2">
-							{#each MEMBER_ROLES as role}
-								{@const active = rolesOf(selectedAccount).includes(role.id)}
-								<label
-									class="cem-role-attrib {active ? 'is-active' : ''} {canManage &&
-									selectedAccount.recordId
-										? 'cursor-pointer'
-										: 'cursor-default'}"
-									title={roleTooltip(role)}
-									data-tooltip={roleTooltip(role)}
-								>
-									<input
-										type="checkbox"
-										checked={active}
-										disabled={!canManage ||
-											!selectedAccount.recordId ||
-											savingId === selectedAccount.recordId}
-										onchange={() => toggleRole(selectedAccount, role.id)}
-									/>
-									<span>{role.shortLabel}</span>
-								</label>
-							{/each}
-						</div>
-						{#if canManage && selectedAccount.recordId}
-							<div class="mt-3 flex flex-wrap justify-end gap-2">
-								{#if isDirty(selectedAccount)}
-									<button
-										type="button"
-										class="cem-admin-btn"
-										disabled={savingId === selectedAccount.recordId}
-										onclick={() => cancelDraft(selectedAccount)}
-									>
-										Annuler
-									</button>
-								{/if}
-								<button
-									type="button"
-									class="cem-admin-btn is-primary"
-									disabled={!isDirty(selectedAccount) || savingId === selectedAccount.recordId}
-									onclick={() => saveRoles(selectedAccount)}
-								>
-									{savingId === selectedAccount.recordId ? 'Enregistrement…' : 'Enregistrer les rôles'}
-								</button>
-							</div>
-						{/if}
-					</section>
-
-					{#if selectedAccount.isClient}
+										{#if selectedAccount.isClient}
 						<section class="border-t border-black/10 pt-4">
 							<div class="flex items-center justify-between gap-2">
 								<h3 class="text-xs font-semibold text-black-900">Commandes boutique</h3>
@@ -1438,6 +1419,29 @@
 									{/if}
 								</span>
 							</div>
+							<div class="cem-account-mini-stats mt-2">
+								<div class="cem-account-mini-stat">
+									<p class="cem-account-mini-stat-label">Commandes</p>
+									<p class="cem-account-mini-stat-value">{selectedAccount.orderCount}</p>
+								</div>
+								<div class="cem-account-mini-stat">
+									<p class="cem-account-mini-stat-label">Payées</p>
+									<p class="cem-account-mini-stat-value">{selectedAccount.orderPaidCount}</p>
+								</div>
+								<div class="cem-account-mini-stat">
+									<p class="cem-account-mini-stat-label">Total payé</p>
+									<p class="cem-account-mini-stat-value">
+										{formatPrice(selectedAccount.orderPaidTotal, 'eur')}
+									</p>
+								</div>
+							</div>
+							{#if selectedAccount.orderPendingCount > 0}
+								<p class="mt-1.5 text-[0.64rem] text-amber-700">
+									{selectedAccount.orderPendingCount} commande{selectedAccount.orderPendingCount > 1
+										? 's'
+										: ''} en attente · {formatPrice(selectedAccount.orderPendingTotal, 'eur')}
+								</p>
+							{/if}
 							{#if selectedAccount.orders.length === 0}
 								<p class="mt-2 rounded-xl border border-dashed border-black/10 px-3 py-3 text-[0.66rem] leading-4 text-black-500">
 									Aucune commande passée sur la boutique.
@@ -1509,7 +1513,105 @@
 						</section>
 					{/if}
 
-					{#if canManage && selectedAccount.recordId}
+					{#if selectedAccount.appointment || selectedAccount.roles.includes('eleve')}
+						<section class="border-t border-black/10 pt-4">
+							<div class="flex items-center justify-between gap-2">
+								<h3 class="text-xs font-semibold text-black-900">Cours</h3>
+								<span class="text-[0.64rem] text-black-500">
+									{selectedAccount.appointment?.confirmedCount || 0} confirmé{selectedAccount.appointment?.confirmedCount > 1
+										? 's'
+										: ''}
+								</span>
+							</div>
+							<div class="cem-account-mini-stats mt-2">
+								<div class="cem-account-mini-stat">
+									<p class="cem-account-mini-stat-label">Cours confirmés</p>
+									<p class="cem-account-mini-stat-value">
+										{selectedAccount.appointment?.confirmedCount || 0}
+									</p>
+								</div>
+								<div class="cem-account-mini-stat">
+									<p class="cem-account-mini-stat-label">Total cours</p>
+									<p class="cem-account-mini-stat-value">
+										{selectedAccount.appointment?.totalCount || 0}
+									</p>
+								</div>
+								<div class="cem-account-mini-stat">
+									<p class="cem-account-mini-stat-label">Total réglé</p>
+									<p class="cem-account-mini-stat-value">
+										{formatPrice(selectedAccount.appointment?.paidTotal || 0, 'eur')}
+									</p>
+								</div>
+							</div>
+							{#if selectedAccount.appointment?.nextDate}
+								<p class="mt-2 text-[0.66rem] text-sky-800">
+									Prochain cours : {formatDateShort(selectedAccount.appointment.nextDate)} ·
+									{selectedAccount.appointment.nextCourse || 'Cours'}
+								</p>
+							{/if}
+							{#if selectedAccount.appointment?.lastDate}
+								<p class="mt-1 text-[0.66rem] text-black-500">
+									Dernier cours : {formatDateShort(selectedAccount.appointment.lastDate)} ·
+									{selectedAccount.appointment.lastCourse || 'Cours'}
+								</p>
+							{/if}
+							{#if Number(selectedAccount.appointment?.pendingPayment || 0) > 0}
+								<p class="mt-1 text-[0.64rem] text-amber-700">
+									{formatPrice(selectedAccount.appointment.pendingPayment, 'eur')} en attente de paiement
+								</p>
+							{/if}
+							{#if !selectedAccount.appointment}
+								<p class="mt-2 rounded-xl border border-dashed border-black/10 px-3 py-3 text-[0.66rem] leading-4 text-black-500">
+									Aucun cours enregistré pour ce compte.
+								</p>
+							{/if}
+						</section>
+					{/if}
+
+					<section class="border-t border-black/10 pt-4">
+						<div class="flex items-center justify-between gap-2">
+							<h3 class="text-xs font-semibold text-black-900">Rôles attribuables</h3>
+							{#if !canManage}
+								<span class="text-[0.62rem] text-black-400">Lecture seule</span>
+							{/if}
+						</div>
+						{#if canManage && !selectedAccount.recordId}
+							<p class="mt-1 text-[0.66rem] leading-4 text-amber-700">
+								Ce compte est en attente de synchronisation. Rechargez la page pour pouvoir le
+								modifier.
+							</p>
+						{/if}
+						<div class="cem-role-attrib-grid mt-2">
+							{#each MEMBER_ROLES as role}
+								{@const active = rolesOf(selectedAccount).includes(role.id)}
+								<label
+									class="cem-role-attrib {active ? 'is-active' : ''} {canManage &&
+									selectedAccount.recordId
+										? 'cursor-pointer'
+										: 'cursor-default'}"
+									data-tooltip={roleTooltip(role)}
+								>
+									<input
+										type="checkbox"
+										checked={active}
+										disabled={!canManage ||
+											!selectedAccount.recordId ||
+											savingId === selectedAccount.recordId}
+										onchange={(event) =>
+											toggleRole(selectedAccount, role.id, event.currentTarget.checked)}
+									/>
+									<span>{role.shortLabel}</span>
+								</label>
+							{/each}
+						</div>
+						{#if canManage && selectedAccount.recordId}
+							<p class="mt-2 text-[0.62rem] leading-4 text-black-400">
+								Les modifications de rôles sont appliquées immédiatement.
+							</p>
+						{/if}
+					</section>
+
+{#if canManage && selectedAccount.recordId}
 						<section class="border-t border-black/10 pt-4">
 							<h3 class="text-xs font-semibold text-black-900">Autres actions</h3>
 							<div class="mt-2 grid gap-2">
@@ -1676,7 +1778,6 @@
 								{@const active = createForm.roles.includes(role.id)}
 								<label
 									class="cem-role-attrib {active ? 'is-active' : ''} cursor-pointer"
-									title={roleTooltip(role)}
 									data-tooltip={roleTooltip(role)}
 								>
 									<input
