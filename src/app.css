@@ -3161,8 +3161,30 @@ html.cem-intro-running .background-objects .objects {
 	isolation: isolate;
 }
 .cem-holo-image > img,
-.cem-holo-image .cem-zoom-btn img {
+.cem-holo-image .cem-zoom-btn img,
+.cem-holo-slides > img {
 	display: block;
+}
+.cem-holo-slides {
+	display: grid;
+	width: 100%;
+	overflow: hidden;
+	border-radius: inherit;
+}
+.cem-holo-slides > img {
+	grid-area: 1 / 1;
+	width: 100%;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 280ms ease;
+}
+.cem-holo-slides > img.is-active {
+	opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+	.cem-holo-slides > img {
+		transition: none;
+	}
 }
 .cem-holo-overlay {
 	position: absolute;
@@ -8439,6 +8461,154 @@ html.cem-panel-dragging .cem-email-site-preview {
 	border-radius: var(--cem-product-image-radius, var(--cem-image-radius, clamp(10px, 2vw, 20px)));
 }
 
+/* Galerie d'images de la fiche produit : image principale + mini-carrousel */
+.cem-site .cem-product-main-figure {
+	margin: 0 0 10px !important;
+}
+.cem-site .cem-product-main-zoom {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: inherit;
+	background: transparent !important;
+	color: inherit;
+	line-height: 0;
+	cursor: zoom-in;
+	transition: none !important;
+}
+.cem-site .cem-product-main-zoom:hover,
+.cem-site .cem-product-main-zoom:focus-visible {
+	background: transparent !important;
+	color: inherit !important;
+	transform: none !important;
+}
+.cem-product-main-zoom .cem-holo-image {
+	border-radius: inherit;
+}
+.cem-product-thumbs {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+}
+.cem-product-thumbs-track {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 2px;
+	box-sizing: border-box;
+	scroll-snap-type: x proximity;
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--cem-text, #000) 22%, transparent) transparent;
+	-webkit-overflow-scrolling: touch;
+}
+.cem-product-thumbs-track::-webkit-scrollbar {
+	height: 4px;
+}
+.cem-product-thumbs-track::-webkit-scrollbar-thumb {
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--cem-text, #000) 22%, transparent);
+}
+.cem-product-thumbs-track::-webkit-scrollbar-track {
+	background: transparent;
+}
+.cem-site .cem-product-thumb {
+	flex: 0 0 auto;
+	width: 58px;
+	height: 58px;
+	margin: 0;
+	padding: 0 !important;
+	overflow: hidden;
+	border: 1px solid color-mix(in srgb, var(--cem-text, #000) 14%, transparent);
+	border-radius: min(
+		10px,
+		var(--cem-product-image-radius, var(--cem-image-radius, clamp(10px, 2vw, 20px)))
+	);
+	background: var(--cem-input-bg, #fff) !important;
+	color: inherit;
+	line-height: 0;
+	opacity: 0.78;
+	scroll-snap-align: start;
+	cursor: zoom-in;
+	transition:
+		opacity 0.18s ease,
+		border-color 0.18s ease;
+}
+.cem-site .cem-product-thumb:hover,
+.cem-site .cem-product-thumb:focus-visible {
+	border-color: var(--cem-menu-hover-color, var(--cem-link-color, var(--cem-text)));
+	background: var(--cem-input-bg, #fff) !important;
+	color: inherit !important;
+	opacity: 1;
+	transform: none !important;
+}
+.cem-product-thumb img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.cem-site .cem-product-thumbs-arrow {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	margin: 0;
+	padding: 0 !important;
+	border: 1px solid color-mix(in srgb, var(--cem-text, #000) 16%, transparent);
+	border-radius: 999px;
+	background: transparent !important;
+	color: var(--cem-text);
+	line-height: 1;
+	opacity: 0.75;
+	cursor: pointer;
+	transition:
+		opacity 0.18s ease,
+		border-color 0.18s ease,
+		color 0.18s ease;
+}
+.cem-site .cem-product-thumbs-arrow:hover,
+.cem-site .cem-product-thumbs-arrow:focus-visible {
+	border-color: var(--cem-menu-hover-color, var(--cem-link-color, var(--cem-text)));
+	background: transparent !important;
+	color: var(--cem-menu-hover-color, var(--cem-link-color, var(--cem-text))) !important;
+	opacity: 1;
+	transform: none !important;
+}
+.cem-site .cem-product-thumbs-arrow:disabled {
+	opacity: 0.25;
+	cursor: default;
+}
+.cem-product-thumbs-arrow svg {
+	display: block;
+}
+@media only screen and (max-width: 1023px), only screen and (max-height: 767px) {
+	.cem-product-thumbs {
+		gap: 4px;
+	}
+	.cem-product-thumbs-track {
+		gap: 6px;
+	}
+	.cem-site .cem-product-thumb {
+		width: 50px;
+		height: 50px;
+	}
+	.cem-site .cem-product-thumbs-arrow {
+		width: 24px;
+		height: 24px;
+	}
+}
+
 .cem-shop-summary {
 	display: flex;
 	flex-direction: column;
@@ -8517,6 +8687,148 @@ html.cem-panel-dragging .cem-email-site-preview {
 
 .cem-shop-purchase .wp-block-buttons {
 	margin-top: 0;
+}
+
+/* Finalisation de commande : formulaire dans la charte (style page contact),
+   sans carte ni récapitulatif. */
+.cem-site .cem-commande-page > .wp-block-group__inner-container {
+	gap: var(--cem-content-gap, 16px);
+}
+.cem-commande-content {
+	display: flex;
+	flex-direction: column;
+	gap: var(--cem-content-gap, 16px);
+	min-width: 0;
+	width: 100%;
+}
+.cem-site .cem-commande-lead,
+.cem-site .cem-commande-muted,
+.cem-site .cem-commande-help {
+	margin-top: 0;
+	margin-bottom: 0;
+}
+.cem-commande-help {
+	font-size: 12px;
+	line-height: 1.55;
+}
+.cem-commande-help a {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+.cem-site .cem-commande-form .cem-commande-fields {
+	display: grid;
+	grid-gap: var(--cem-form-field-gap, 15px);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-areas:
+		'prenom nom'
+		'telephone pays'
+		'adresse adresse'
+		'complement complement'
+		'codepostal ville'
+		'notes notes'
+		'envoyer envoyer';
+}
+.cem-site .cem-commande-form .cem-commande-login-fields {
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-areas:
+		'email'
+		'envoyer';
+}
+.cem-site .cem-commande-form .cem-commande-field {
+	min-width: 0;
+}
+.cem-site .cem-commande-form .cem-commande-field > label {
+	display: block;
+	margin: 0;
+}
+.cem-site .cem-commande-form .cem-commande-field-first_name {
+	grid-area: prenom;
+}
+.cem-site .cem-commande-form .cem-commande-field-last_name {
+	grid-area: nom;
+}
+.cem-site .cem-commande-form .cem-commande-field-phone {
+	grid-area: telephone;
+}
+.cem-site .cem-commande-form .cem-commande-field-country {
+	grid-area: pays;
+}
+.cem-site .cem-commande-form .cem-commande-field-address_line1 {
+	grid-area: adresse;
+}
+.cem-site .cem-commande-form .cem-commande-field-address_line2 {
+	grid-area: complement;
+}
+.cem-site .cem-commande-form .cem-commande-field-postal_code {
+	grid-area: codepostal;
+}
+.cem-site .cem-commande-form .cem-commande-field-city {
+	grid-area: ville;
+}
+.cem-site .cem-commande-form .cem-commande-field-delivery_notes {
+	grid-area: notes;
+}
+.cem-site .cem-commande-form .cem-commande-field-email,
+.cem-site .cem-commande-form .cem-commande-field-full {
+	grid-area: email;
+}
+.cem-site .cem-commande-form .cem-commande-submit-row {
+	grid-area: envoyer;
+	display: flex;
+	justify-content: flex-end;
+	width: 100%;
+	margin: 0;
+}
+.cem-site .cem-commande-form .cem-commande-submit-row .wpcf7-submit {
+	margin-left: auto;
+}
+.cem-site .cem-commande-form .wpcf7-response-output {
+	margin-top: 15px;
+}
+.cem-site .cem-commande-inline-action {
+	margin: 0;
+}
+.cem-site .cem-commande-text-link {
+	display: inline;
+	margin: 0;
+	padding: 0 !important;
+	border: 0 !important;
+	background: transparent !important;
+	color: var(--cem-link-color, var(--cem-text)) !important;
+	font: inherit;
+	line-height: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+	transition: color 0.2s ease;
+}
+.cem-site .cem-commande-text-link:hover,
+.cem-site .cem-commande-text-link:focus-visible {
+	background: transparent !important;
+	color: var(--cem-link-hover-color, var(--cem-link-color, var(--cem-text))) !important;
+	transform: none !important;
+}
+@media only screen and (max-width: 600px) {
+	.cem-site .cem-commande-form .cem-commande-fields {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas:
+			'prenom'
+			'nom'
+			'telephone'
+			'pays'
+			'adresse'
+			'complement'
+			'codepostal'
+			'ville'
+			'notes'
+			'envoyer';
+	}
+	.cem-site .cem-commande-form .cem-commande-submit-row {
+		justify-content: flex-start;
+	}
+	.cem-site .cem-commande-form .cem-commande-submit-row .wpcf7-submit {
+		margin-left: 0;
+	}
 }
 
 /* Panier : liste simple avec separateurs par bordure (style page de paiement) */

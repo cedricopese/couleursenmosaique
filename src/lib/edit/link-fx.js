@@ -32,6 +32,9 @@ function isExcluded(anchor) {
 	if (!anchor.closest('.cem-site')) return true;
 	if (anchor.closest('.site-menu, .site-logo, .site-logo-link')) return true;
 	if (anchor.closest(CHROME_SELECTOR)) return true;
+	// Ne jamais remplacer le contenu d'un lien qui contient une image animée
+	// (HoloImage / diaporama) : cela détruirait ses écouteurs et son état.
+	if (anchor.querySelector?.('.cem-holo-image')) return true;
 	return false;
 }
 

@@ -59,6 +59,8 @@ const SHOP_PRODUCT_FIELDS = [
 	'price_cents',
 	'currency',
 	'image_url',
+	'images',
+	'hover_slideshow',
 	'active',
 	'sort_order'
 ];
@@ -508,6 +510,8 @@ async function getEditorAiAdminSnapshot({ settings, aiSettings }) {
 				price_cents: product.price_cents,
 				currency: product.currency,
 				image_url: product.image_url,
+				images: product.images,
+				hover_slideshow: product.hover_slideshow,
 				active: product.active,
 				sort_order: product.sort_order
 			}));
@@ -611,7 +615,7 @@ function buildSystemPrompt({
 		}
 		if (adminKeys.includes('shop_products')) {
 			skillsRules.push(
-				'- admin.shop_products : produits de la boutique. Structure : [{id,title,slug,description,price_cents,currency,image_url,active,sort_order}]. Pour créer un produit, utilise "append" sur shop_products avec un objet sans id (title et price_cents obligatoires, price_cents en centimes) ; pour modifier, set sur les champs ; pour supprimer, remove sur l’index. La synchronisation Stripe est automatique.'
+				'- admin.shop_products : produits de la boutique. Structure : [{id,title,slug,description,price_cents,currency,image_url,images,hover_slideshow,active,sort_order}] (images = tableau d’URLs des autres images du produit, hover_slideshow = booléen pour activer le mini diaporama au survol de la miniature). Pour créer un produit, utilise "append" sur shop_products avec un objet sans id (title et price_cents obligatoires, price_cents en centimes) ; pour modifier, set sur les champs ; pour supprimer, remove sur l’index. La synchronisation Stripe est automatique.'
 			);
 		}
 	} else {

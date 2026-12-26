@@ -3,10 +3,13 @@
 	import { page } from '$app/state';
 	import { editor, resolveColorValue } from '$lib/edit/editor.svelte.js';
 	import { live } from '$lib/live/live.svelte.js';
+	import { productImageUrls } from '$lib/shop/product-images.js';
 	import HoloMosaic from './HoloMosaic.svelte';
 
 	let {
 		src = '',
+		images = [],
+		slideshow = false,
 		alt = '',
 		class: className = '',
 		imgClass = '',
@@ -18,6 +21,14 @@
 	let hovered = $state(false);
 	let activated = $state(false);
 	let deactivateTimer = null;
+	let slideTimer = null;
+	let slideIndex = $state(0);
+	let rootEl = $state(null);
+
+	const gallery = $derived(productImageUrls({ image_url: src, images }));
+	const slideshowEnabled = $derived(
+		Boolean(slideshow && gallery.length > 1 && (!editor.active || editor.settingsOpen))
+	);
 
 	const theme = $derived(
 		(editor.active && editor.site?.theme) || live.site?.theme || page.data?.site?.theme || {}
@@ -52,25 +63,101 @@
 		}, fadeDuration + 80);
 	}
 
+	function startSlideshow() {
+		if (!slideshowEnabled || typeof window === 'undefined') return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (slideTimer) clearInterval(slideTimer);
+		slideIndex = 0;
+		slideTimer = setInterval(() => {
+			slideIndex = (slideIndex + 1) % gallery.length;
+		}, 700);
+	}
+
+	function stopSlideshow() {
+		if (slideTimer) {
+			clearInterval(slideTimer);
+			slideTimer = null;
+		}
+		slideIndex = 0;
+	}
+
+	function handlePointerEnter() {
+		enter();
+		startSlideshow();
+	}
+
+	function handlePointerLeave() {
+		leave();
+		stopSlideshow();
+	}
+
+	function handleFocusIn() {
+		startSlideshow();
+	}
+
+	function handleFocusOut(event) {
+		if (event?.currentTarget?.contains?.(event.relatedTarget)) return;
+		stopSlideshow();
+	}
+
+	$effect(() => {
+		const el = rootEl;
+		if (!el) return;
+		const onOver = (event) => {
+			if (el.contains(event.relatedTarget)) return;
+			handlePointerEnter();
+		};
+		const onOut = (event) => {
+			if (el.contains(event.relatedTarget)) return;
+			handlePointerLeave();
+		};
+		el.addEventListener('pointerover', onOver);
+		el.addEventListener('pointerout', onOut);
+		el.addEventListener('focusin', handleFocusIn);
+		el.addEventListener('focusout', handleFocusOut);
+		return () => {
+			el.removeEventListener('pointerover', onOver);
+			el.removeEventListener('pointerout', onOut);
+			el.removeEventListener('focusin', handleFocusIn);
+			el.removeEventListener('focusout', handleFocusOut);
+		};
+	});
+
 	onDestroy(() => {
 		clearDeactivate();
+		stopSlideshow();
 	});
 </script>
 
 <span
+	bind:this={rootEl}
 	class="cem-holo-image {className}"
 	style={haloEnabled ? `--cem-holo-fade:${fadeDuration}ms;` : ''}
 >
-	<img
-		{src}
-		{alt}
-		class={imgClass}
-		{style}
-		{loading}
-		{decoding}
-		onpointerenter={enter}
-		onpointerleave={leave}
-	/>
+	{#if slideshowEnabled}
+		<span class="cem-holo-slides">
+			{#each gallery as url, index (url)}
+				<img
+					src={url}
+					alt={index === 0 ? alt : ''}
+					class={imgClass}
+					class:is-active={index === slideIndex}
+					{style}
+					loading={index === 0 ? loading : 'lazy'}
+					{decoding}
+				/>
+			{/each}
+		</span>
+	{:else}
+		<img
+			src={gallery[0] || src}
+			{alt}
+			class={imgClass}
+			{style}
+			{loading}
+			{decoding}
+		/>
+	{/if}
 
 	{#if haloEnabled && activated && halo}
 		<span

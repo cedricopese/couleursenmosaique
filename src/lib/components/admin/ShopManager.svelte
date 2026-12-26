@@ -12,7 +12,9 @@
 	let media = $state([]);
 	let mediaSearch = $state('');
 	let mediaFileInput = $state(null);
+	let galleryFileInput = $state(null);
 	let uploadingImage = $state(false);
+	let uploadingGallery = $state(false);
 	let loading = $state(true);
 	let view = $state('products');
 	let search = $state('');
@@ -120,11 +122,59 @@
 	function selectMedia(item) {
 		if (!editing) return;
 		const url = mediaUrl(item);
-		if (url) editing.image_url = url;
+		if (!url) return;
+		editing.image_url = url;
+		if (Array.isArray(editing.images)) {
+			editing.images = editing.images.filter((image) => image !== url);
+		}
+	}
+
+	function addGalleryImage(url) {
+		if (!editing || !url) return;
+		if (editing.image_url === url) return;
+		if (!Array.isArray(editing.images)) editing.images = [];
+		if (editing.images.includes(url)) {
+			notify.info('Cette image est déjà dans les autres images du produit.');
+			return;
+		}
+		editing.images = [...editing.images, url];
+	}
+
+	function removeGalleryImage(index) {
+		if (!editing || !Array.isArray(editing.images)) return;
+		editing.images = editing.images.filter((_, itemIndex) => itemIndex !== index);
+	}
+
+	function moveGalleryImage(index, direction) {
+		if (!editing || !Array.isArray(editing.images)) return;
+		const target = index + direction;
+		if (target < 0 || target >= editing.images.length) return;
+		const next = [...editing.images];
+		[next[index], next[target]] = [next[target], next[index]];
+		editing.images = next;
 	}
 
 	function selectMediaFromInput() {
 		mediaFileInput?.click();
+	}
+
+	function selectGalleryFromInput() {
+		galleryFileInput?.click();
+	}
+
+	async function uploadMediaFile(file) {
+		const form = new FormData();
+		form.append('file', file, file.name);
+		form.append('name', file.name);
+		form.append(
+			'alt',
+			file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ')
+		);
+		form.append('folder', 'boutique');
+		const res = await fetch('/api/admin/media', { method: 'POST', body: form });
+		const data = await res.json().catch(() => null);
+		if (!res.ok) throw new Error(data?.message || 'Téléversement impossible.');
+		return data?.record || null;
 	}
 
 	async function onMediaFileChange(event) {
@@ -137,22 +187,16 @@
 		}
 		uploadingImage = true;
 		try {
-			const form = new FormData();
-			form.append('file', file, file.name);
-			form.append('name', file.name);
-			form.append(
-				'alt',
-				file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ')
-			);
-			form.append('folder', 'boutique');
-			const res = await fetch('/api/admin/media', { method: 'POST', body: form });
-			const data = await res.json().catch(() => null);
-			if (!res.ok) throw new Error(data?.message || 'Téléversement impossible.');
-			const record = data?.record;
+			const record = await uploadMediaFile(file);
 			if (record?.id) {
 				media = [record, ...media.filter((item) => item.id !== record.id)];
 				const url = mediaUrl(record);
-				if (url) editing.image_url = url;
+				if (url) {
+					editing.image_url = url;
+					if (Array.isArray(editing.images)) {
+						editing.images = editing.images.filter((image) => image !== url);
+					}
+				}
 			}
 			notify.success('Image ajoutée à la collection « boutique » et sélectionnée.');
 		} catch (error) {
@@ -160,6 +204,44 @@
 		} finally {
 			uploadingImage = false;
 			if (mediaFileInput) mediaFileInput.value = '';
+		}
+	}
+
+	async function onGalleryFilesChange(event) {
+		const files = Array.from(event.currentTarget.files || []);
+		if (!files.length || !editing) return;
+		const images = files.filter((file) => file.type.startsWith('image/'));
+		if (!images.length) {
+			notify.error('Seules les images sont acceptées.');
+			if (galleryFileInput) galleryFileInput.value = '';
+			return;
+		}
+		uploadingGallery = true;
+		try {
+			const urls = [];
+			for (const file of images) {
+				const record = await uploadMediaFile(file);
+				if (!record?.id) continue;
+				media = [record, ...media.filter((item) => item.id !== record.id)];
+				const url = mediaUrl(record);
+				if (url) urls.push(url);
+			}
+			if (!urls.length) throw new Error('Téléversement impossible.');
+			let added = 0;
+			if (!editing.image_url) {
+				editing.image_url = urls.shift();
+				added += 1;
+			}
+			const current = Array.isArray(editing.images) ? editing.images : [];
+			const extra = urls.filter((url) => url !== editing.image_url && !current.includes(url));
+			editing.images = [...current, ...extra];
+			added += extra.length;
+			notify.success(`${added} image(s) ajoutée(s) au produit.`);
+		} catch (error) {
+			notify.error(error.message);
+		} finally {
+			uploadingGallery = false;
+			if (galleryFileInput) galleryFileInput.value = '';
 		}
 	}
 
@@ -172,6 +254,8 @@
 			description: '',
 			price: '',
 			image_url: '',
+			images: [],
+			hover_slideshow: false,
 			active: true,
 			sort_order: 0
 		};
@@ -179,13 +263,18 @@
 
 	function openEdit(product) {
 		mediaSearch = '';
+		const mainImage = String(product.image_url || '');
 		editing = {
 			id: product.id,
 			title: product.title || '',
 			slug: product.slug || '',
 			description: product.description || '',
 			price: toEuro(product.price_cents),
-			image_url: product.image_url || '',
+			image_url: mainImage,
+			images: (Array.isArray(product.images) ? product.images : []).filter(
+				(url) => url && url !== mainImage
+			),
+			hover_slideshow: Boolean(product.hover_slideshow),
 			active: product.active !== false,
 			sort_order: Number(product.sort_order) || 0
 		};
@@ -205,12 +294,17 @@
 		}
 		saving = true;
 		try {
+			const mainImage = editing.image_url.trim();
 			const payload = {
 				title: editing.title.trim(),
 				slug: editing.slug.trim(),
 				description: editing.description.trim(),
 				price_cents: priceCents,
-				image_url: editing.image_url.trim(),
+				image_url: mainImage,
+				images: (Array.isArray(editing.images) ? editing.images : []).filter(
+					(url) => url && url !== mainImage
+				),
+				hover_slideshow: Boolean(editing.hover_slideshow),
 				active: Boolean(editing.active),
 				sort_order: Number(editing.sort_order) || 0
 			};
@@ -721,10 +815,11 @@
 					<div class="block sm:col-span-2">
 						<div class="flex flex-wrap items-start justify-between gap-2">
 							<div>
-								<p class="text-xs font-medium text-black-700">Image du produit</p>
+								<p class="text-xs font-medium text-black-700">Image principale du produit</p>
 								<p class="mt-0.5 text-[0.68rem] text-black-500">
-									Recherchez une image du site ou téléversez une image (ajoutée automatiquement à la
-									collection « boutique »).
+									Cliquez sur une image de la médiathèque pour la définir comme image principale, ou
+									téléversez-en une (ajoutée automatiquement à la collection « boutique »). Le bouton
+									+ ajoute une image aux autres images du produit.
 								</p>
 							</div>
 							<div class="flex flex-wrap items-center gap-2">
@@ -771,26 +866,49 @@
 							<div class="mt-3 grid max-h-64 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-5 lg:grid-cols-7">
 								{#each filteredMedia as item (item.id)}
 									{@const src = mediaUrl(item)}
-									<button
-										type="button"
-										class="group overflow-hidden rounded-lg border text-left transition {editing.image_url === src
+									{@const isMain = editing.image_url === src}
+									{@const isExtra = Array.isArray(editing.images) && editing.images.includes(src)}
+									<div
+										class="group relative overflow-hidden rounded-lg border bg-black-50 transition {isMain
 											? 'border-blue-500 ring-2 ring-blue-200'
-											: 'border-black/10 hover:border-blue-300'}"
-										title={item.alt || item.name || 'Choisir cette image'}
-										onclick={() => selectMedia(item)}
+											: isExtra
+												? 'border-emerald-400'
+												: 'border-black/10 hover:border-blue-300'}"
 									>
-										<div class="relative aspect-[4/3] bg-black-50">
-											{#if src}
-												<img src={src} alt={item.alt || item.name || ''} class="h-full w-full object-cover" loading="lazy" />
-											{/if}
-											{#if editing.image_url === src}
-												<span class="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[0.6rem] font-bold text-white">✓</span>
-											{/if}
-										</div>
-										<p class="truncate px-1.5 py-1 text-[0.58rem] text-black-600">
-											{item.name || item.alt || 'Image'}
-										</p>
-									</button>
+										<button
+											type="button"
+											class="block w-full text-left"
+											title={item.alt || item.name || 'Choisir cette image comme image principale'}
+											onclick={() => selectMedia(item)}
+										>
+											<div class="relative aspect-[4/3] bg-black-50">
+												{#if src}
+													<img src={src} alt={item.alt || item.name || ''} class="h-full w-full object-cover" loading="lazy" />
+												{/if}
+												{#if isMain}
+													<span class="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[0.6rem] font-bold text-white">✓</span>
+												{/if}
+												{#if isExtra}
+													<span class="absolute left-1 top-1 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[0.5rem] font-semibold uppercase tracking-wide text-white">Autre</span>
+												{/if}
+											</div>
+											<p class="truncate px-1.5 py-1 text-[0.58rem] text-black-600">
+												{item.name || item.alt || 'Image'}
+											</p>
+										</button>
+										{#if src && !isMain}
+											<button
+												type="button"
+												class="absolute bottom-7 right-1 flex h-5 w-5 items-center justify-center rounded-full border border-black/10 bg-white/95 text-black-700 shadow-sm transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-60"
+												title={isExtra ? 'Déjà dans les autres images' : 'Ajouter aux autres images'}
+												aria-label={isExtra ? 'Image déjà ajoutée' : 'Ajouter aux autres images'}
+												disabled={isExtra}
+												onclick={() => addGalleryImage(src)}
+											>
+												<Icon name={isExtra ? 'check' : 'plus'} size={12} />
+											</button>
+										{/if}
+									</div>
 								{/each}
 							</div>
 						{/if}
@@ -812,6 +930,82 @@
 							<img src={editing.image_url} alt="Aperçu" class="h-32 rounded-xl border border-black/10 object-cover" />
 						</div>
 					{/if}
+					<div class="block rounded-xl border border-black/10 bg-black-50/40 p-3 sm:col-span-2">
+						<div class="flex flex-wrap items-start justify-between gap-2">
+							<div>
+								<p class="text-xs font-medium text-black-700">Autres images du produit</p>
+								<p class="mt-0.5 text-[0.68rem] leading-5 text-black-500">
+									Elles s’affichent sous l’image principale dans un petit carrousel sur la fiche
+									produit et dans le visualisateur d’images. Utilisez le bouton + d’une image de la
+									médiathèque ou téléversez-en plusieurs.
+								</p>
+							</div>
+							<div>
+								<button
+									type="button"
+									class="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-1.5 text-[0.7rem] font-medium text-white transition hover:bg-blue-700 disabled:opacity-60"
+									style="background-color:#2563eb;color:#fff"
+									disabled={uploadingGallery}
+									onclick={selectGalleryFromInput}
+								>
+									<Icon name="upload" size={13} />
+									{uploadingGallery ? 'Envoi…' : 'Ajouter des images'}
+								</button>
+								<input
+									bind:this={galleryFileInput}
+									type="file"
+									accept="image/*"
+									multiple
+									class="hidden"
+									onchange={onGalleryFilesChange}
+								/>
+							</div>
+						</div>
+						{#if !editing.images?.length}
+							<p class="mt-2 rounded-lg border border-dashed border-black/15 px-3 py-3 text-center text-[0.68rem] text-black-500">
+								Aucune autre image pour ce produit.
+							</p>
+						{:else}
+							<div class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+								{#each editing.images as url, index (url)}
+									<div class="group relative overflow-hidden rounded-lg border border-black/10 bg-white">
+										<img src={url} alt={`Autre image ${index + 1}`} class="aspect-[4/3] w-full object-cover" loading="lazy" />
+										<div class="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-black/60 px-1 py-1">
+											<button
+												type="button"
+												class="rounded p-1 text-white transition hover:bg-white/20 disabled:opacity-30"
+												title="Déplacer avant"
+												aria-label="Déplacer cette image avant"
+												disabled={index === 0}
+												onclick={() => moveGalleryImage(index, -1)}
+											>
+												<Icon name="arrow-left" size={12} />
+											</button>
+											<button
+												type="button"
+												class="rounded p-1 text-white transition hover:bg-red-500/70"
+												title="Supprimer cette image"
+												aria-label="Supprimer cette image"
+												onclick={() => removeGalleryImage(index)}
+											>
+												<Icon name="trash" size={12} />
+											</button>
+											<button
+												type="button"
+												class="rounded p-1 text-white transition hover:bg-white/20 disabled:opacity-30"
+												title="Déplacer après"
+												aria-label="Déplacer cette image après"
+												disabled={index === editing.images.length - 1}
+												onclick={() => moveGalleryImage(index, 1)}
+											>
+												<Icon name="arrow-right" size={12} />
+											</button>
+										</div>
+									</div>
+								{/each}
+							</div>
+						{/if}
+					</div>
 					<label class="block">
 						<span class="mb-1 block text-xs font-medium text-black-700">Ordre d’affichage</span>
 						<input
@@ -825,6 +1019,16 @@
 					<label class="flex items-center gap-2 self-end rounded-xl border border-black/10 bg-emerald-50/50 px-3 py-2.5 text-xs font-medium text-black-800">
 						<input type="checkbox" class="h-4 w-4 accent-emerald-600" bind:checked={editing.active} />
 						<span>Produit actif et visible dans la boutique</span>
+					</label>
+					<label class="flex items-start gap-2 rounded-xl border border-black/10 bg-sky-50/50 px-3 py-2.5 text-xs font-medium text-black-800 sm:col-span-2">
+						<input type="checkbox" class="mt-0.5 h-4 w-4 accent-sky-600" bind:checked={editing.hover_slideshow} />
+						<span>
+							<span class="block">Activer le mini diaporama au survol de la miniature en boutique</span>
+							<span class="mt-0.5 block text-[0.68rem] font-normal leading-5 text-black-500">
+								Diaporama rapide en fondu entre l’image principale et les autres images du produit
+								(nécessite au moins une autre image).
+							</span>
+						</span>
 					</label>
 				</div>
 				<p class="mt-4 rounded-xl border px-3 py-2.5 text-[0.7rem] leading-5 {stripeReady

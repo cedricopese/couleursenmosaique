@@ -4,6 +4,7 @@ import { getSiteSettings } from './content.js';
 import { generatePaymentToken, isStripeConfigured, parisTodayIso, stripeApi } from './payments.js';
 import { deliveryProfileFromRecord, normalizeDeliveryProfile } from '$lib/member-profile.js';
 import { ORDER_FULFILLMENT_OPTIONS } from '$lib/shop/order-status.js';
+import { cleanImageUrl, cleanImageUrlList, productImageUrls } from '$lib/shop/product-images.js';
 
 function cleanText(value, max = 5000) {
 	return String(value ?? '')
@@ -17,13 +18,6 @@ function cleanBool(value, fallback = true) {
 	if (value === 'true' || value === 1 || value === '1') return true;
 	if (value === 'false' || value === 0 || value === '0') return false;
 	return fallback;
-}
-
-function cleanImageUrl(value) {
-	const raw = cleanText(value, 1200);
-	if (!raw) return '';
-	if (/^(https?:\/\/|\/)/i.test(raw)) return raw;
-	return '';
 }
 
 function slugify(value, fallback = 'produit') {
@@ -64,13 +58,20 @@ export function normalizeShopProductInput(input = {}) {
 		throw httpError('Le prix doit être compris entre 1 € et 10 000 €.');
 	}
 	const sortRaw = Math.round(Number(input.sort_order));
+	let imageUrl = cleanImageUrl(input.image_url);
+	const extraImages = cleanImageUrlList(input.images);
+	if (!imageUrl && extraImages.length) {
+		imageUrl = extraImages[0];
+	}
 	return {
 		title,
 		slug: slugify(input.slug || title, 'produit'),
 		description: cleanText(input.description, 20000),
 		price_cents: priceRaw,
 		currency: 'eur',
-		image_url: cleanImageUrl(input.image_url),
+		image_url: imageUrl,
+		images: extraImages.filter((url) => url !== imageUrl),
+		hover_slideshow: cleanBool(input.hover_slideshow, false),
 		active: cleanBool(input.active, true),
 		sort_order: Number.isFinite(sortRaw) ? Math.max(0, Math.min(9999, sortRaw)) : 0
 	};
@@ -96,22 +97,27 @@ async function uniqueSlug(baseSlug, excludeId = '') {
 
 export async function listShopProducts({ activeOnly = false } = {}) {
 	const items = await fetchAll('shop_products', { sort: 'sort_order,title' });
-	const normalized = items.map((item) => ({
-		id: item.id,
-		title: item.title || '',
-		slug: item.slug || '',
-		description: item.description || '',
-		price_cents: Math.max(0, Math.round(Number(item.price_cents) || 0)),
-		currency: item.currency || 'eur',
-		image_url: item.image_url || '',
-		active: item.active !== false,
-		sort_order: Number(item.sort_order) || 0,
-		stripe_product_id: item.stripe_product_id || '',
-		stripe_price_id: item.stripe_price_id || '',
-		stripe_synced_at: item.stripe_synced_at || '',
-		created: item.created || '',
-		updated: item.updated || ''
-	}));
+	const normalized = items.map((item) => {
+		const gallery = productImageUrls(item);
+		return {
+			id: item.id,
+			title: item.title || '',
+			slug: item.slug || '',
+			description: item.description || '',
+			price_cents: Math.max(0, Math.round(Number(item.price_cents) || 0)),
+			currency: item.currency || 'eur',
+			image_url: gallery[0] || '',
+			images: gallery.slice(1),
+			hover_slideshow: cleanBool(item.hover_slideshow, false),
+			active: item.active !== false,
+			sort_order: Number(item.sort_order) || 0,
+			stripe_product_id: item.stripe_product_id || '',
+			stripe_price_id: item.stripe_price_id || '',
+			stripe_synced_at: item.stripe_synced_at || '',
+			created: item.created || '',
+			updated: item.updated || ''
+		};
+	});
 	normalized.sort(
 		(a, b) =>
 			(a.sort_order || 0) - (b.sort_order || 0) ||
@@ -157,8 +163,11 @@ async function syncProductToStripe(product, previous = null) {
 		productParams.set('name', product.title);
 		productParams.set('description', product.description || '');
 		productParams.set('active', product.active ? 'true' : 'false');
-		const imageUrl = absoluteAssetUrl(product.image_url, siteUrl);
-		if (imageUrl) productParams.set('images[0]', imageUrl);
+		const galleryUrls = productImageUrls(product)
+			.map((url) => absoluteAssetUrl(url, siteUrl))
+			.filter(Boolean)
+			.slice(0, 8);
+		galleryUrls.forEach((url, index) => productParams.set(`images[${index}]`, url));
 		if (stripeProductId) {
 			await stripeApi(`/products/${encodeURIComponent(stripeProductId)}`, {
 				method: 'POST',

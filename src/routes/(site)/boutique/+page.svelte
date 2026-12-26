@@ -246,11 +246,13 @@
 				<div class="cem-shop-grid" bind:this={gridEl}>
 					{#each pagedProducts as product (product.id)}
 						<article class="cem-shop-card">
-							<a href={`/boutique/${encodeURIComponent(product.slug)}`} class="cem-shop-image-link">
+							<a href={`/boutique/${encodeURIComponent(product.slug)}`} class="cem-shop-image-link" data-no-link-fx>
 								{#if product.image_url}
 									<figure class="wp-block-image cem-shop-figure">
 										<HoloImage
 											src={product.image_url}
+											images={product.images}
+											slideshow={Boolean(product.hover_slideshow)}
 											alt={product.title}
 											loading="eager"
 											decoding="async"

@@ -214,6 +214,8 @@ export const COLLECTIONS = [
 			num('price_cents'),
 			text('currency'),
 			text('image_url'),
+			json('images'),
+			bool('hover_slideshow'),
 			bool('active'),
 			num('sort_order'),
 			text('stripe_product_id'),
