@@ -9004,6 +9004,14 @@ html.cem-panel-dragging .cem-email-site-preview {
 	color: #b91c1c;
 }
 
+/* Ligne de commande en lecture seule (récapitulatif) : mêmes réservations
+   d’espace que dans « Mon Panier » pour un alignement identique. */
+.cem-site .cem-cart-qty-placeholder,
+.cem-site .cem-cart-remove-placeholder {
+	visibility: hidden;
+	pointer-events: none;
+}
+
 .cem-cart-summary {
 	display: flex;
 	flex-direction: column;

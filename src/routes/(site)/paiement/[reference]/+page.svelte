@@ -10,6 +10,7 @@
 	import { STATUS_LABELS } from '$lib/config.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import AnimatedH1 from '$lib/components/site/AnimatedH1.svelte';
+	import CartLine from '$lib/components/site/CartLine.svelte';
 	import { clearCartForOrder } from '$lib/shop/cart.svelte.js';
 
 	let { data } = $props();
@@ -249,7 +250,7 @@
 		<div class="cem-payment-alert is-neutral cem-payment-anim">Cette réservation est terminée.</div>
 	{/if}
 
-	<div class="cem-payment-meta">
+	<div class="cem-payment-meta" class:has-order={isOrder}>
 		<div class="cem-payment-status-line cem-payment-anim">
 			<span class="cem-payment-badge {badgeClass}">{badgeLabel}</span>
 		</div>
@@ -259,43 +260,37 @@
 	</div>
 
 	{#if isOrder}
-		<dl class="cem-payment-details">
-			{#each orderItems as item (item.product_id || item.title)}
-				<div class="cem-payment-detail cem-payment-anim">
-					<dt>{item.title || 'Article'}</dt>
-					<dd>
-						{item.quantity} × {formatPrice(item.price_cents, item.currency || order.currency || 'eur')}
-						<span class="cem-payment-sub">
-							Sous-total : {formatPrice(
-								item.price_cents * item.quantity,
-								item.currency || order.currency || 'eur'
-							)}
-						</span>
-					</dd>
-				</div>
-			{/each}
-			{#if order.email}
-				<div class="cem-payment-detail cem-payment-anim">
-					<dt>Client</dt>
-					<dd>
+		<header class="cem-payment-order-header cem-payment-anim">
+			{#if order.email || order.customer_name}
+				<p class="cem-payment-order-info">
+					<span class="cem-payment-order-label">Client</span>
+					<span class="cem-payment-order-value">
 						{order.customer_name || '—'}
-						<span class="cem-payment-sub">{order.email}</span>
-					</dd>
-				</div>
+						{#if order.email}
+							<span class="cem-payment-order-email">{order.email}</span>
+						{/if}
+					</span>
+				</p>
 			{/if}
 			{#if order.created}
-				<div class="cem-payment-detail cem-payment-anim">
-					<dt>Commande passée le</dt>
-					<dd>{formatDate(order.created)}</dd>
-				</div>
+				<p class="cem-payment-order-info">
+					<span class="cem-payment-order-label">Commande passée le</span>
+					<span class="cem-payment-order-value">{formatDate(order.created)}</span>
+				</p>
 			{/if}
 			{#if order.status === 'paid' && order.paid_at}
-				<div class="cem-payment-detail cem-payment-anim">
-					<dt>Payé le</dt>
-					<dd>{formatDate(order.paid_at)}</dd>
-				</div>
+				<p class="cem-payment-order-info">
+					<span class="cem-payment-order-label">Payé le</span>
+					<span class="cem-payment-order-value">{formatDate(order.paid_at)}</span>
+				</p>
 			{/if}
-		</dl>
+		</header>
+
+		<div class="cem-cart-lines cem-payment-order-lines">
+			{#each orderItems as item (item.product_id || item.title)}
+				<CartLine {item} readonly />
+			{/each}
+		</div>
 	{:else}
 		<dl class="cem-payment-details">
 		<div class="cem-payment-detail cem-payment-anim">

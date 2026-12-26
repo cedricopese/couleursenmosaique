@@ -9,7 +9,7 @@
 	import AnimatedH1 from '$lib/components/site/AnimatedH1.svelte';
 	import PageEntryAnimation from '$lib/components/site/PageEntryAnimation.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
-	import HoloImage from '$lib/components/site/HoloImage.svelte';
+	import CartLine from '$lib/components/site/CartLine.svelte';
 
 	const theme = $derived(live.site?.theme || pageState.data?.site?.theme || {});
 	const siteName = $derived(
@@ -81,58 +81,11 @@
 			<div class="cem-shop-cart-layout">
 				<div class="cem-cart-lines">
 					{#each items as item (item.id)}
-						<article class="cem-cart-line">
-							{#if item.image_url}
-								<a href={`/boutique/${encodeURIComponent(item.slug)}`} class="cem-cart-line-image">
-									<HoloImage src={item.image_url} alt={item.title} loading="lazy" />
-								</a>
-							{:else}
-								<div class="cem-cart-line-image cem-shop-image-placeholder">
-									<Icon name="image" size={22} />
-								</div>
-							{/if}
-							<div class="cem-cart-line-info">
-								<h2 class="wp-block-heading cem-shop-title cem-cart-title">
-									{#if item.slug}
-										<a href={`/boutique/${encodeURIComponent(item.slug)}`}>{item.title}</a>
-									{:else}
-										{item.title}
-									{/if}
-								</h2>
-								<p class="cem-shop-price cem-cart-price">{formatPrice(item.price_cents, item.currency)}</p>
-							</div>
-							<div class="cem-cart-line-actions">
-								<p class="cem-cart-line-total">{formatPrice(item.price_cents * item.quantity, item.currency)}</p>
-							<div class="cem-cart-qty">
-								<button
-									type="button"
-									class="cem-cart-qty-btn"
-									aria-label="Diminuer la quantité"
-									onclick={() => changeQty(item, -1)}
-								>
-									−
-								</button>
-								<span>{item.quantity}</span>
-								<button
-									type="button"
-									class="cem-cart-qty-btn"
-									aria-label="Augmenter la quantité"
-									onclick={() => changeQty(item, 1)}
-								>
-									+
-								</button>
-							</div>
-								<button
-									type="button"
-									class="cem-cart-remove"
-									title="Retirer du panier"
-									aria-label="Retirer du panier"
-									onclick={() => removeFromCart(item.id)}
-								>
-									<Icon name="trash" size={18} />
-								</button>
-							</div>
-						</article>
+						<CartLine
+							{item}
+							onquantitychange={changeQty}
+							onremove={(current) => removeFromCart(current.id)}
+						/>
 					{/each}
 				</div>
 
