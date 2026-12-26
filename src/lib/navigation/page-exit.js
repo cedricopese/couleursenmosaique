@@ -320,8 +320,12 @@ export function createPageExitController({ getTheme, isBlocked }) {
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
 		const target = new URL(state[PAGE_URL_KEY] || location.href, location.href);
-		// Même page (ancre, hash…) : SvelteKit gère seul, sans animation de sortie.
-		if (target.pathname === currentUrl.pathname && target.search === currentUrl.search) return;
+		// Même chemin (pagination ?page=…, filtres, ancre…) : SvelteKit gère
+		// seul la navigation interne, sans animation de sortie de page entière.
+		if (target.pathname === currentUrl.pathname) {
+			currentUrl = target;
+			return;
+		}
 		if (busy) {
 			event.stopImmediatePropagation();
 			pendingPopState = state;

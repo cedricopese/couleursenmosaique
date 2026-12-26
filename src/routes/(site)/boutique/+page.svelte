@@ -1,6 +1,7 @@
 <script>
 	import { tick } from 'svelte';
 	import gsap from 'gsap';
+	import { pushState } from '$app/navigation';
 	import { page as pageState } from '$app/state';
 	import { live } from '$lib/live/live.svelte.js';
 	import { editor, computePageEntrySchedule, computePageExitSchedule } from '$lib/edit/editor.svelte.js';
@@ -31,16 +32,80 @@
 		Math.max(1, Math.min(100, Math.round(Number(theme.shop_products_per_page) || 12)))
 	);
 	const totalPages = $derived(Math.max(1, Math.ceil(allProducts.length / perPage)));
-	const initialPage = Math.max(
-		1,
-		Math.floor(Number(pageState.url?.searchParams?.get('page')) || 1)
-	);
+	function pageFromSearch(search) {
+		const value = Math.floor(Number(new URLSearchParams(search || '').get('page')) || 1);
+		return Math.min(Math.max(1, value), totalPages);
+	}
+	const initialPage = pageFromSearch(pageState.url?.search || '');
 	let requestedPage = $state(initialPage);
+	let lastUrlSearch = pageState.url?.search || '';
 	const currentPage = $derived(Math.min(Math.max(1, requestedPage), totalPages));
 	const pagedProducts = $derived(
 		allProducts.slice((currentPage - 1) * perPage, currentPage * perPage)
 	);
 	const paginationEntries = $derived(buildPaginationEntries(currentPage, totalPages));
+
+	async function revealCards() {
+		if (typeof window === 'undefined' || !gridEl) {
+			paging = false;
+			return;
+		}
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			paging = false;
+			return;
+		}
+		const schedule = computePageEntrySchedule(theme, { navigation: true });
+		if (!schedule) {
+			paging = false;
+			return;
+		}
+		const cards = Array.from(gridEl.querySelectorAll('.cem-shop-card'));
+		if (!cards.length) {
+			paging = false;
+			return;
+		}
+		gsap.killTweensOf(cards);
+		gsap.set(cards, { y: 26, opacity: 0 });
+		const duration = Math.max(
+			0.05,
+			schedule.contentDuration ?? schedule.dynamic.duration / 1000
+		);
+		const stagger = Math.max(0, schedule.contentStagger ?? schedule.dynamic.stagger / 1000);
+		gsap.to(cards, {
+			y: 0,
+			opacity: 1,
+			duration,
+			stagger,
+			ease: schedule.dynamic.gsapEase,
+			clearProps: 'transform,opacity',
+			onComplete: () => {
+				paging = false;
+			}
+		});
+	}
+
+	async function syncPageFromHistory(target) {
+		// Retour/avance dans l'historique : SvelteKit met à jour l'URL (shallow routing).
+		if (paging) {
+			if (gridEl) gsap.killTweensOf(gridEl.querySelectorAll('.cem-shop-card'));
+			paging = false;
+		}
+		paging = true;
+		resetRollyScroll();
+		requestedPage = target;
+		await tick();
+		await revealCards();
+	}
+
+	$effect(() => {
+		const search = pageState.url?.search || '';
+		if (search === lastUrlSearch) return;
+		lastUrlSearch = search;
+		if (typeof window === 'undefined') return;
+		const target = pageFromSearch(search);
+		if (target === requestedPage) return;
+		void syncPageFromHistory(target);
+	});
 
 	async function goToPage(event, page) {
 		event?.preventDefault?.();
@@ -81,48 +146,24 @@
 				if (target > 1) url.searchParams.set('page', String(target));
 				else url.searchParams.delete('page');
 				const next = `${url.pathname}${url.search}${url.hash}`;
-				const state =
-					window.history.state && typeof window.history.state === 'object'
-						? { ...window.history.state, 'sveltekit:pageurl': next }
-						: window.history.state;
-				window.history.replaceState(state, '', next);
+				pushState(next, {});
+				// SvelteKit enregistre l'URL courante dans l'entrée créée : on la
+				// remplace par l'URL cible pour que les retours/avances dans
+				// l'historique restaurent bien la page demandée.
+				if (window.history.state && typeof window.history.state === 'object') {
+					window.history.replaceState(
+						{ ...window.history.state, 'sveltekit:pageurl': url.href },
+						'',
+						next
+					);
+				}
+				lastUrlSearch = url.search;
 			} catch {
-				// URL non modifiable : la pagination reste fonctionnelle
+				// navigation interne : la pagination reste fonctionnelle
 			}
 		}
 		await tick();
-		if (typeof window === 'undefined' || reduceMotion) {
-			paging = false;
-			return;
-		}
-		const schedule = computePageEntrySchedule(theme, { navigation: true });
-		if (!schedule || !gridEl) {
-			paging = false;
-			return;
-		}
-		const cards = Array.from(gridEl.querySelectorAll('.cem-shop-card'));
-		if (!cards.length) {
-			paging = false;
-			return;
-		}
-		gsap.killTweensOf(cards);
-		gsap.set(cards, { y: 26, opacity: 0 });
-		const duration = Math.max(
-			0.05,
-			schedule.contentDuration ?? schedule.dynamic.duration / 1000
-		);
-		const stagger = Math.max(0, schedule.contentStagger ?? schedule.dynamic.stagger / 1000);
-		gsap.to(cards, {
-			y: 0,
-			opacity: 1,
-			duration,
-			stagger,
-			ease: schedule.dynamic.gsapEase,
-			clearProps: 'transform,opacity',
-			onComplete: () => {
-				paging = false;
-			}
-		});
+		await revealCards();
 	}
 
 	function paginationLink(node, page) {

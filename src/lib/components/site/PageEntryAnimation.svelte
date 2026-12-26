@@ -14,24 +14,38 @@
 		if (!browser) return;
 		destroyed = false;
 		const html = document.documentElement;
+		// Navigation interne : le header, le footer et les objets de fond restent
+		// en place ; seuls les éléments du contenu de la nouvelle page sont animés.
+		// On évite ainsi un masque global qui donnerait l'impression d'un
+		// rechargement complet de la page.
+		const isInitialLoad = html.dataset.cemBooted !== '1';
 		html.dataset.cemBooted = '1';
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (reduce) {
 			html.classList.remove('cem-intro-pending', 'cem-intro-running');
 			return;
 		}
+		if (isInitialLoad) html.classList.add('cem-intro-pending');
+		else html.classList.remove('cem-intro-pending');
+		const main = document.querySelector('.cem-site main');
+		const initialItems = main ? collectContentItems(main) : [];
+		if (initialItems.length) {
+			gsap.killTweensOf(initialItems);
+			gsap.set(initialItems, { y: 26, opacity: 0 });
+		}
 		// Laisse le temps aux données dynamiques côté client (panier local,
 		// pagination, etc.) de se rendre avant de collecter les éléments à animer.
-		html.classList.add('cem-intro-pending');
 		const start = async () => {
 			await tick();
 			await new Promise((resolve) => requestAnimationFrame(resolve));
 			if (destroyed) return;
 			const theme = live.site?.theme || pageState.data?.site?.theme || {};
 			const schedule = computePageEntrySchedule(theme, { navigation: true });
-			const main = document.querySelector('.cem-site main');
 			const items = main ? collectContentItems(main) : [];
 			if (!schedule || !items.length) {
+				if (initialItems.length) {
+					gsap.set(initialItems, { clearProps: 'transform,opacity' });
+				}
 				html.classList.remove('cem-intro-pending', 'cem-intro-running');
 				return;
 			}
