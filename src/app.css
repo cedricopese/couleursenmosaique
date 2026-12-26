@@ -8000,6 +8000,16 @@ html.cem-panel-dragging .cem-email-site-preview {
 		background-color var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease),
 		transform var(--cem-anim-menu-duration, 250ms) var(--cem-anim-menu-easing, ease);
 }
+.cem-site .cem-cart-link.is-active-page.is-active-suppressed,
+.cem-site .cem-cart-link.is-active-page.is-active-suppressed:hover,
+.cem-site .cem-cart-link.is-active-page.is-active-suppressed:focus-visible {
+	color: var(
+		--cem-state-menu-normal-color,
+		var(--cem-cart-menu-color, var(--cem-menu-color, var(--cem-link-color, var(--cem-text))))
+	);
+	transform: none;
+	transition: none;
+}
 
 .cem-cart-link-icon {
 	display: inline-flex;

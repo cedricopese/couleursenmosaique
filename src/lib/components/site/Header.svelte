@@ -94,6 +94,7 @@
 			return result.tokens;
 		});
 	});
+	const cartLabelTokens = tokenizeLabel('Mon panier', 0).tokens;
 
 	let autoTimer = null;
 	let hoverActive = false;
@@ -196,7 +197,13 @@
 
 	function getActiveMenuLink() {
 		if (!browser) return null;
-		return document.querySelector('.cem-site > header .site-menu a.is-active-page');
+		const navLink = document.querySelector('.cem-site > header .site-menu a.is-active-page');
+		if (navLink) return navLink;
+		const cartLinks = Array.from(document.querySelectorAll('.cem-site .cem-cart-link.is-active-page'));
+		if (!cartLinks.length) return null;
+		// Le panier existe en version bureau (coin) et mobile (barre compacte) :
+		// on privilégie celui qui est réellement visible.
+		return cartLinks.find((link) => link.getClientRects().length > 0) || cartLinks[0];
 	}
 
 	function saveActiveMenuColors(link) {
@@ -298,7 +305,7 @@
 	function resetMenuActiveState() {
 		if (!browser) return;
 		for (const link of Array.from(
-			document.querySelectorAll('.cem-site > header .site-menu a')
+			document.querySelectorAll('.cem-site > header .site-menu a, .cem-site .cem-cart-link')
 		)) {
 			if (activeRuns.has(link)) stopRun(link, { reset: true, animate: false });
 			activeMenuColors.delete(link);
@@ -871,6 +878,17 @@
 		}
 	});
 
+	// Le lien « Mon panier » n'est rendu qu'une fois le panier local chargé :
+	// on applique ses couleurs de menu actif dès qu'il apparaît sur /panier.
+	$effect(() => {
+		if (!browser) return;
+		const count = cartItemsCount;
+		if (!isActiveNav('/panier') || count <= 0) return;
+		tick().then(() => {
+			if (!destroyed) primeActiveMenuColors();
+		});
+	});
+
 	// Header en superposition ouvert sur mobile : le scroll de la page sous-jacente
 	// (Rolly) est mis en pause et la poignée de scroll est masquée.
 	$effect(() => {
@@ -1053,11 +1071,14 @@
 				href="/panier"
 				class="cem-cart-link cem-cart-link-bar"
 				class:is-active-page={isActiveNav('/panier')}
+				class:is-active-suppressed={activeMenuSuppressed && isActiveNav('/panier')}
 				aria-current={isActiveNav('/panier') ? 'page' : undefined}
 				style={isActiveNav('/panier') ? activeMenuStyle('/panier') : undefined}
 				aria-label={`Mon panier : ${cartItemsCount} article${cartItemsCount > 1 ? 's' : ''}`}
+				onpointerenter={onMenuEnter}
+				onpointerleave={onMenuLeave}
 			>
-				<span class="cem-cart-link-icon"><Icon name="cart" size={22} stroke={1.7} /></span>
+				<span class="cem-cart-link-icon cem-anim-letter"><Icon name="cart" size={22} stroke={1.7} /></span>
 				<span class="cem-cart-badge">{cartItemsCount > 99 ? '99+' : cartItemsCount}</span>
 			</a>
 		{/if}
@@ -1267,12 +1288,27 @@
 		href="/panier"
 		class="cem-cart-link cem-cart-link-corner"
 		class:is-active-page={isActiveNav('/panier')}
+		class:is-active-suppressed={activeMenuSuppressed && isActiveNav('/panier')}
 		aria-current={isActiveNav('/panier') ? 'page' : undefined}
 		style={isActiveNav('/panier') ? activeMenuStyle('/panier') : undefined}
 		aria-label={`Mon panier : ${cartItemsCount} article${cartItemsCount > 1 ? 's' : ''}`}
+		onpointerenter={onMenuEnter}
+		onpointerleave={onMenuLeave}
 	>
-		<span class="cem-cart-link-icon"><Icon name="cart" size={22} stroke={1.7} /></span>
-		<span class="cem-cart-link-label">Mon panier</span>
+		<span class="cem-cart-link-icon cem-anim-letter"><Icon name="cart" size={22} stroke={1.7} /></span>
+		<span class="cem-cart-link-label">
+			{#each cartLabelTokens as token, tokenIndex (tokenIndex)}
+				{#if token.type === 'word'}
+					<span class="cem-menu-word">
+						{#each token.letters as letter (letter.index)}
+							<span class="cem-menu-letter cem-anim-letter" aria-hidden="true">{letter.char}</span>
+						{/each}
+					</span>
+				{:else}
+					<span class="cem-menu-letter cem-anim-letter is-space" aria-hidden="true">&#160;</span>
+				{/if}
+			{/each}
+		</span>
 		<span class="cem-cart-badge">{cartItemsCount > 99 ? '99+' : cartItemsCount}</span>
 	</a>
 {/if}
