@@ -132,6 +132,7 @@ const THEME_COLOR_KEYS = [
 	'menu_hover_color',
 	'menu_hover_bg',
 	'menu_item_bg',
+	'menu_disabled_color',
 	'button_bg',
 	'button_color',
 	'button_hover_bg',
@@ -141,7 +142,31 @@ const THEME_COLOR_KEYS = [
 	'input_bg',
 	'input_border_color',
 	'input_text_color',
-	'scrollbar_color'
+	'scrollbar_color',
+	'shop_title_color',
+	'shop_price_color',
+	'shop_desc_color',
+	'shop_pagination_color',
+	'shop_pagination_bg',
+	'shop_pagination_active_color',
+	'shop_pagination_active_bg',
+	'shop_pagination_border_color',
+	'product_title_color',
+	'product_price_color',
+	'cart_title_color',
+	'cart_price_color',
+	'cart_separator_color',
+	'cart_line_bg',
+	'cart_list_bg',
+	'cart_total_bg',
+	'cart_notice_border_color',
+	'cart_notice_bg',
+	'cart_menu_color',
+	'cart_menu_hover_color',
+	'cart_menu_bg',
+	'cart_menu_hover_bg',
+	'cart_menu_badge_bg',
+	'cart_menu_badge_color'
 ];
 
 const THEME_NUMBER_KEYS = {
@@ -249,7 +274,71 @@ const THEME_NUMBER_KEYS = {
 	menu_columns: [1, 6],
 	list_columns: [1, 6],
 	gallery_columns: [1, 6],
-	gallery_gap: [0, 80]
+	gallery_gap: [0, 80],
+	shop_title_size: [0, 150],
+	shop_title_weight: [100, 900],
+	shop_title_line_height: [0, 3],
+	shop_title_letter_spacing: [-10, 30],
+	shop_price_size: [0, 150],
+	shop_price_weight: [100, 900],
+	shop_price_line_height: [0, 3],
+	shop_price_letter_spacing: [-10, 30],
+	shop_desc_size: [0, 150],
+	shop_desc_weight: [100, 900],
+	shop_desc_line_height: [0, 3],
+	shop_desc_letter_spacing: [-10, 30],
+	shop_image_radius: [0, 300],
+	shop_grid_gap: [0, 120],
+	shop_grid_columns: [1, 4],
+	shop_products_per_page: [1, 100],
+	shop_pagination_size: [0, 80],
+	shop_pagination_weight: [100, 900],
+	shop_pagination_gap: [0, 100],
+	shop_pagination_radius: [0, 200],
+	shop_pagination_border_width: [0, 20],
+	product_title_size: [0, 200],
+	product_title_weight: [100, 900],
+	product_title_line_height: [0, 3],
+	product_title_letter_spacing: [-10, 30],
+	product_price_size: [0, 150],
+	product_price_weight: [100, 900],
+	product_price_line_height: [0, 3],
+	product_price_letter_spacing: [-10, 30],
+	product_image_radius: [0, 300],
+	product_image_size: [0, 800],
+	product_columns_gap: [0, 300],
+	cart_title_size: [0, 150],
+	cart_title_weight: [100, 900],
+	cart_title_line_height: [0, 3],
+	cart_title_letter_spacing: [-10, 30],
+	cart_price_size: [0, 150],
+	cart_price_weight: [100, 900],
+	cart_price_line_height: [0, 3],
+	cart_price_letter_spacing: [-10, 30],
+	cart_image_radius: [0, 300],
+	cart_image_width: [24, 300],
+	cart_image_height: [24, 300],
+	cart_separator_width: [0, 10],
+	cart_list_blur: [0, 60],
+	cart_list_radius: [0, 100],
+	cart_line_total_size: [0, 150],
+	cart_line_total_weight: [100, 900],
+	cart_remove_size: [8, 60],
+	cart_qty_btn_size: [18, 80],
+	cart_qty_btn_radius: [0, 100],
+	cart_notice_border_width: [0, 20],
+	cart_notice_font_size: [0, 80],
+	cart_total_size: [0, 150],
+	cart_total_weight: [100, 900],
+	cart_total_radius: [0, 100],
+	cart_menu_font_size: [0, 120],
+	cart_menu_font_weight: [100, 900],
+	cart_menu_line_height: [0, 3],
+	cart_menu_letter_spacing: [-10, 30],
+	cart_menu_radius: [0, 200],
+	cart_menu_icon_size: [8, 80],
+	cart_menu_badge_size: [12, 80],
+	cart_menu_gap: [0, 80]
 };
 
 const JUSTIFY_VALUES = ['flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly'];
@@ -277,7 +366,31 @@ const THEME_BOX_KEYS = {
 	form_field_padding: 80,
 	form_field_margin: 120,
 	form_label_margin: 120,
-	form_label_padding: 120
+	form_label_padding: 120,
+	cart_menu_margin: 200,
+	cart_menu_padding: 200,
+	cart_list_padding: 100,
+	cart_notice_padding: 200,
+	cart_total_margin: 200,
+	cart_total_padding: 100,
+	shop_page_margin: 400,
+	shop_page_padding: 400,
+	shop_card_footer_margin: 400,
+	shop_card_footer_padding: 400,
+	shop_pagination_padding: 200,
+	shop_pagination_margin: 300,
+	shop_image_margin: 200,
+	shop_image_padding: 200,
+	product_content_margin: 400,
+	product_content_padding: 400,
+	product_image_margin: 300,
+	product_image_padding: 300,
+	cart_image_margin: 200,
+	cart_image_padding: 200,
+	product_title_margin: 300,
+	product_title_padding: 300,
+	product_price_margin: 300,
+	product_price_padding: 300
 };
 for (let level = 1; level <= 6; level += 1) {
 	THEME_BOX_KEYS[`h${level}_margin`] = 300;
@@ -356,7 +469,70 @@ const MOBILE_NUMBER_BASES = [
 	'form_placeholder_weight',
 	'form_label_size',
 	'form_label_weight',
-	'form_label_letter_spacing'
+	'form_label_letter_spacing',
+	'shop_title_size',
+	'shop_title_weight',
+	'shop_title_line_height',
+	'shop_title_letter_spacing',
+	'shop_price_size',
+	'shop_price_weight',
+	'shop_price_line_height',
+	'shop_price_letter_spacing',
+	'shop_desc_size',
+	'shop_desc_weight',
+	'shop_desc_line_height',
+	'shop_desc_letter_spacing',
+	'shop_image_radius',
+	'shop_grid_gap',
+	'shop_grid_columns',
+	'shop_pagination_size',
+	'shop_pagination_weight',
+	'shop_pagination_gap',
+	'shop_pagination_radius',
+	'shop_pagination_border_width',
+	'product_title_size',
+	'product_title_weight',
+	'product_title_line_height',
+	'product_title_letter_spacing',
+	'product_price_size',
+	'product_price_weight',
+	'product_price_line_height',
+	'product_price_letter_spacing',
+	'product_image_radius',
+	'product_image_size',
+	'product_columns_gap',
+	'cart_title_size',
+	'cart_title_weight',
+	'cart_title_line_height',
+	'cart_title_letter_spacing',
+	'cart_price_size',
+	'cart_price_weight',
+	'cart_price_line_height',
+	'cart_price_letter_spacing',
+	'cart_image_radius',
+	'cart_image_width',
+	'cart_image_height',
+	'cart_separator_width',
+	'cart_list_blur',
+	'cart_list_radius',
+	'cart_line_total_size',
+	'cart_line_total_weight',
+	'cart_remove_size',
+	'cart_qty_btn_size',
+	'cart_qty_btn_radius',
+	'cart_notice_border_width',
+	'cart_notice_font_size',
+	'cart_total_size',
+	'cart_total_weight',
+	'cart_total_radius',
+	'cart_menu_font_size',
+	'cart_menu_font_weight',
+	'cart_menu_line_height',
+	'cart_menu_letter_spacing',
+	'cart_menu_radius',
+	'cart_menu_icon_size',
+	'cart_menu_badge_size',
+	'cart_menu_gap'
 ];
 // Paramètres typographiques propres à chaque niveau de titre H1 à H6 (bureau + mobile).
 for (let level = 1; level <= 6; level += 1) {
@@ -399,7 +575,31 @@ const MOBILE_BOX_BASES = [
 	'form_field_padding',
 	'form_field_margin',
 	'form_label_margin',
-	'form_label_padding'
+	'form_label_padding',
+	'cart_menu_margin',
+	'cart_menu_padding',
+	'cart_list_padding',
+	'cart_notice_padding',
+	'cart_total_margin',
+	'cart_total_padding',
+	'shop_page_margin',
+	'shop_page_padding',
+	'shop_image_margin',
+	'shop_image_padding',
+	'shop_card_footer_margin',
+	'shop_card_footer_padding',
+	'shop_pagination_padding',
+	'shop_pagination_margin',
+	'product_content_margin',
+	'product_content_padding',
+	'product_image_margin',
+	'product_image_padding',
+	'cart_image_margin',
+	'cart_image_padding',
+	'product_title_margin',
+	'product_title_padding',
+	'product_price_margin',
+	'product_price_padding'
 ];
 for (let level = 1; level <= 6; level += 1) {
 	MOBILE_BOX_BASES.push(`h${level}_margin`, `h${level}_padding`);
@@ -426,6 +626,7 @@ function cleanBox(value, min = 0, max = 500) {
 }
 
 const THEME_ENUM_KEYS = {
+	product_image_ratio: ['1 / 1', '4 / 3', '3 / 4', '16 / 9', '3 / 2', '2 / 3'],
 	editor_outlines: ['hover', 'always', 'never'],
 	site_width_mode: ['full', 'fixed'],
 	header_width_mode: ['auto', 'fixed'],
@@ -443,6 +644,8 @@ const THEME_ENUM_KEYS = {
 	list_align: ['auto', ...ALIGN_VALUES],
 	buttons_justify: ['auto', ...JUSTIFY_VALUES],
 	buttons_align: ['auto', ...ALIGN_VALUES],
+	shop_pagination_justify: [...JUSTIFY_VALUES],
+	shop_pagination_align: [...ALIGN_VALUES],
 	gallery_layout: ['row', 'grid', 'list'],
 	gallery_justify: ['auto', ...JUSTIFY_VALUES],
 	gallery_align: ['auto', ...ALIGN_VALUES],
@@ -470,13 +673,20 @@ const THEME_BOOL_KEYS = {
 	mobile_bar_show_fade: true,
 	mobile_bar_show_slide: true,
 	form_show_labels: true,
-	form_focus_random: false
+	form_focus_random: false,
+	shop_show_description: true,
+	shop_show_add_button: true,
+	product_show_background_objects: false,
+	shop_show_background_objects: true
 };
 for (let level = 1; level <= 6; level += 1) {
 	THEME_ENUM_KEYS[`h${level}_transform`] = ['', 'none', 'uppercase', 'lowercase', 'capitalize'];
 }
 
 const THEME_FONT_KEYS = ['font_display', 'font_body', 'font_accent'];
+
+import { sanitizeEmailSettings } from '$lib/email-settings.js';
+import { DEFAULT_FAQ_CTA, DEFAULT_FAQ_OUTRO } from '$lib/faq-defaults.js';
 
 function sanitizeThemeBoxes(input, theme) {
 	for (const [key, max] of Object.entries(THEME_BOX_KEYS)) {
@@ -907,7 +1117,17 @@ function cleanBlock(block) {
 				items: (Array.isArray(block.items) ? block.items : []).slice(0, 100).map((item) => ({
 					question: cleanString(item?.question, 1000),
 					answer: cleanString(item?.answer, 5000)
-				}))
+				})),
+				outro: block.outro === undefined ? DEFAULT_FAQ_OUTRO : cleanString(block.outro, 2000),
+				cta:
+					block.cta === undefined
+						? { ...DEFAULT_FAQ_CTA }
+						: block.cta && typeof block.cta === 'object'
+							? {
+									label: cleanString(block.cta.label, 120),
+									href: cleanUrl(block.cta.href, '#')
+								}
+							: null
 			};
 		case 'list':
 			return {
@@ -928,6 +1148,12 @@ function cleanBlock(block) {
 				...base,
 				heading: cleanString(block.heading, 300),
 				images: cleanImages(block.images, 60)
+			};
+		case 'slideshow':
+			return {
+				...base,
+				heading: cleanString(block.heading, 300),
+				gallery_id: cleanString(block.gallery_id, 80)
 			};
 		case 'profile':
 			return {
@@ -998,7 +1224,9 @@ export function sanitizeSite(site) {
 	if (Array.isArray(site.navigation)) {
 		out.navigation = site.navigation.slice(0, 20).map((item) => ({
 			label: cleanString(item?.label, 120),
-			href: cleanUrl(item?.href, '#')
+			href: cleanUrl(item?.href, '#'),
+			disabled: cleanBool(item?.disabled, false),
+			hidden: cleanBool(item?.hidden, false)
 		}));
 	}
 
@@ -1010,6 +1238,44 @@ export function sanitizeSite(site) {
 				1,
 				Math.min(20, Math.floor(Number(site.reservation.max_participants) || 5))
 			)
+		};
+	}
+
+	if (site.payment && typeof site.payment === 'object') {
+		const p = site.payment;
+		const price = Math.round(Number(p.price_cents));
+		const refundDays = Math.floor(Number(p.refund_days));
+		const giftRefundDays = Math.floor(Number(p.gift_refund_days));
+		const sanitizeProducts = (raw) => {
+			const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+			const map = {};
+			for (const [key, item] of Object.entries(source).slice(0, 200)) {
+				const id = cleanString(key, 80);
+				if (!id || !item || typeof item !== 'object') continue;
+				const productId = cleanString(item.product_id, 200);
+				const priceId = cleanString(item.price_id, 200);
+				if (!productId && !priceId) continue;
+				const priceCents = Math.round(Number(item.price_cents) || 0);
+				map[id] = {
+					product_id: productId,
+					price_id: priceId,
+					price_cents: Number.isFinite(priceCents) && priceCents > 0 ? priceCents : 0,
+					synced_at: cleanString(item.synced_at, 80)
+				};
+			}
+			return map;
+		};
+		out.payment = {
+			price_cents: Number.isFinite(price) ? Math.max(100, Math.min(1000000, price)) : 2800,
+			currency: 'eur',
+			refund_days: Number.isFinite(refundDays) ? Math.max(0, Math.min(365, refundDays)) : 7,
+			gift_refund_days: Number.isFinite(giftRefundDays)
+				? Math.max(0, Math.min(365, giftRefundDays))
+				: 14,
+			product_course_id: cleanString(p.product_course_id, 200),
+			product_gift_id: cleanString(p.product_gift_id, 200),
+			course_products: sanitizeProducts(p.course_products),
+			slot_products: sanitizeProducts(p.slot_products)
 		};
 	}
 
@@ -1041,6 +1307,10 @@ export function sanitizeSite(site) {
 			locale: cleanString(s.locale, 20),
 			author: cleanString(s.author, 120)
 		};
+	}
+
+	if (site.emails && typeof site.emails === 'object') {
+		out.emails = sanitizeEmailSettings(site.emails);
 	}
 
 	return out;

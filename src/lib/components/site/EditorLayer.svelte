@@ -14,15 +14,24 @@
 	} from '$lib/edit/editor.svelte.js';
 	import { live } from '$lib/live/live.svelte.js';
 	import { updateRollySettings } from '$lib/scroll/rolly-store.js';
+	import { BASE_PATH } from '$lib/base.js';
 	import SettingsPanel from './SettingsPanel.svelte';
 	import MediaPicker from './MediaPicker.svelte';
 
 	let { user = null, site } = $props();
 
 	const slug = $derived.by(() => {
-		const clean = page.url.pathname.replace(/^\/+|\/+$/g, '');
+		let pathname = page.url.pathname || '/';
+		if (BASE_PATH && (pathname === BASE_PATH || pathname.startsWith(`${BASE_PATH}/`))) {
+			pathname = pathname.slice(BASE_PATH.length) || '/';
+		}
+		const clean = pathname.replace(/^\/+|\/+$/g, '');
 		if (!clean || clean === 'atelier') return 'atelier';
-		return clean.split('/')[0];
+		const first = clean.split('/')[0];
+		// Pages fonctionnelles du parcours d'achat : pas de document dans
+		// `pages`, on s'appuie sur la page racine pour ouvrir l'éditeur.
+		if (['boutique', 'panier', 'paiement'].includes(first)) return 'atelier';
+		return first;
 	});
 
 	$effect(() => {

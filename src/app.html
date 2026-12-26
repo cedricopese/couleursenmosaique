@@ -2,13 +2,73 @@
 <html lang="fr">
 	<head>
 		<meta charset="utf-8" />
+		<script>
+			(function () {
+				var base = '%sveltekit.assets%';
+				if (base === '.' || base === './') base = '';
+				base = String(base || '').replace(/\/+$/, '');
+				if (!base) return;
+				function fixUrl(value) {
+					if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return value;
+					if (value === base || value.startsWith(base + '/') || value === '/pb' || value.startsWith('/pb/')) return value;
+					return base + value;
+				}
+				window.__cemFixUrl = fixUrl;
+				var nativeFetch = window.fetch;
+				if (nativeFetch) {
+					window.fetch = function (input, init) {
+						if (typeof input === 'string') input = fixUrl(input);
+						return nativeFetch.call(this, input, init);
+					};
+				}
+				var NativeEventSource = window.EventSource;
+				if (NativeEventSource) {
+					window.EventSource = function (url, config) {
+						return new NativeEventSource(fixUrl(url), config);
+					};
+					window.EventSource.prototype = NativeEventSource.prototype;
+				}
+				if (window.XMLHttpRequest && XMLHttpRequest.prototype.open) {
+					var nativeOpen = XMLHttpRequest.prototype.open;
+					XMLHttpRequest.prototype.open = function (method, url) {
+						var args = Array.prototype.slice.call(arguments);
+						args[1] = fixUrl(url);
+						return nativeOpen.apply(this, args);
+					};
+				}
+				window.addEventListener(
+					'click',
+					function (event) {
+						if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+						var target = event.target;
+						var link = target && target.closest ? target.closest('a[href]') : null;
+						if (!link) return;
+						var href = link.getAttribute('href');
+						var fixed = fixUrl(href);
+						if (fixed !== href) link.setAttribute('href', fixed);
+					},
+					true
+				);
+				document.addEventListener(
+					'submit',
+					function (event) {
+						var form = event.target;
+						if (!form || !form.getAttribute) return;
+						var action = form.getAttribute('action');
+						if (action) form.setAttribute('action', fixUrl(action));
+					},
+					true
+				);
+			})();
+		</script>
+		<!--cem-inline-css-->
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 		<meta name="color-scheme" content="light" />
 		<link rel="icon" href="%sveltekit.assets%/images/couleurs_mosaique_objets_1.png" />
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/images/couleurs_mosaique_objets_1.png" />
 		%sveltekit.head%
 	</head>
-	<body data-sveltekit-preload-data="hover">
+	<body data-sveltekit-preload-data="tap">
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

@@ -9,10 +9,13 @@
 		flushLive,
 		stopEditing,
 		startEditing,
+		reloadEditing,
 		ensureThemeFonts,
-		resolveColorValue
+		resolveColorValue,
+		openMedia
 	} from '$lib/edit/editor.svelte.js';
 	import { live } from '$lib/live/live.svelte.js';
+	import { withBase } from '$lib/base.js';
 	import {
 		siteIntro,
 		previewSiteIntro,
@@ -47,11 +50,46 @@
 	import SwitchField from './SwitchField.svelte';
 	import ColorField from './ColorField.svelte';
 	import FontField from './FontField.svelte';
+	import {
+		EMAIL_TEMPLATE_OPTIONS,
+		EMAIL_TEMPLATE_FIELDS,
+		EMAIL_LABEL_FIELDS,
+		EMAIL_STYLE_COLOR_GROUPS,
+		EMAIL_STYLE_TEXT_FIELDS,
+		EMAIL_STYLE_NUMBER_FIELDS,
+		EMAIL_STYLE_HEADER_NUMBER_FIELDS,
+		EMAIL_STYLE_BORDER_FIELDS,
+		EMAIL_STYLE_RADIUS_FIELDS,
+		EMAIL_PLACEHOLDERS,
+		DEFAULT_EMAIL_COLORS,
+		DEFAULT_EMAIL_SETTINGS,
+		normalizeEmailSettings
+	} from '$lib/email-settings.js';
+	import {
+		normalizeBrand,
+		adminContactTemplate,
+		visitorAckTemplate,
+		appointmentConfirmedTemplate,
+		appointmentCancelledTemplate,
+		appointmentUpdatedTemplate,
+		appointmentReminderTemplate,
+		appointmentPaymentRequestTemplate,
+		appointmentGiftNotificationTemplate,
+		appointmentRescheduleTemplate,
+		appointmentRefusedTemplate,
+		diffAppointment
+	} from '$lib/email-templates.js';
 
 	let { site = null } = $props();
 
 	let tab = $state('themes');
 	let panelView = $state('menu');
+	let aiChatOpen = $state(true);
+	let aiChatMessages = $state([]);
+	let aiChatInput = $state('');
+	let aiChatLoading = $state(false);
+	let aiChatError = $state('');
+	let aiChatListEl = $state(null);
 	let themeSection = $state('');
 	let buttonState = $state('normal');
 	let animSection = $state('');
@@ -182,6 +220,27 @@
 	]) {
 		MOBILE_NUMBER_KEYS.add(key);
 	}
+	for (const key of [
+		'shop_title_size', 'shop_title_weight', 'shop_title_line_height', 'shop_title_letter_spacing',
+		'shop_price_size', 'shop_price_weight', 'shop_price_line_height', 'shop_price_letter_spacing',
+		'shop_desc_size', 'shop_desc_weight', 'shop_desc_line_height', 'shop_desc_letter_spacing',
+		'shop_image_radius', 'shop_grid_gap', 'shop_grid_columns',
+		'shop_pagination_size', 'shop_pagination_weight', 'shop_pagination_gap',
+		'shop_pagination_radius', 'shop_pagination_border_width',
+		'product_title_size', 'product_title_weight', 'product_title_line_height', 'product_title_letter_spacing',
+		'product_price_size', 'product_price_weight', 'product_price_line_height', 'product_price_letter_spacing',
+		'product_image_radius', 'product_image_size', 'product_columns_gap',
+		'cart_title_size', 'cart_title_weight', 'cart_title_line_height', 'cart_title_letter_spacing',
+		'cart_price_size', 'cart_price_weight', 'cart_price_line_height', 'cart_price_letter_spacing',
+		'cart_image_radius', 'cart_image_width', 'cart_image_height', 'cart_separator_width', 'cart_list_blur', 'cart_list_radius',
+		'cart_line_total_size', 'cart_line_total_weight', 'cart_qty_btn_size', 'cart_qty_btn_radius',
+		'cart_notice_border_width', 'cart_notice_font_size',
+		'cart_total_size', 'cart_total_weight', 'cart_total_radius', 'cart_remove_size',
+		'cart_menu_font_size', 'cart_menu_font_weight', 'cart_menu_line_height', 'cart_menu_letter_spacing',
+		'cart_menu_radius', 'cart_menu_icon_size', 'cart_menu_badge_size', 'cart_menu_gap'
+	]) {
+		MOBILE_NUMBER_KEYS.add(key);
+	}
 	const MOBILE_BOX_KEYS = new Set([
 		'site_padding',
 		'header_padding',
@@ -203,6 +262,30 @@
 		'form_field_margin',
 		'form_label_margin',
 		'form_label_padding',
+		'cart_menu_margin',
+		'cart_menu_padding',
+		'cart_list_padding',
+		'cart_notice_padding',
+		'cart_total_margin',
+		'cart_total_padding',
+		'shop_page_margin',
+		'shop_page_padding',
+		'shop_image_margin',
+		'shop_image_padding',
+		'shop_card_footer_margin',
+		'shop_card_footer_padding',
+		'shop_pagination_padding',
+		'shop_pagination_margin',
+		'product_content_margin',
+		'product_content_padding',
+		'product_image_margin',
+		'product_image_padding',
+		'cart_image_margin',
+		'cart_image_padding',
+		'product_title_margin',
+		'product_title_padding',
+		'product_price_margin',
+		'product_price_padding',
 		...[1, 2, 3, 4, 5, 6].flatMap((level) => [`h${level}_margin`, `h${level}_padding`])
 	]);
 
@@ -251,6 +334,117 @@
 	const logoAnim = $derived(currentTheme.logo_animation || {});
 	const imageHalo = $derived(currentTheme.image_halo || {});
 	const siteSeo = $derived(editor.site?.seo || {});
+	const siteEmails = $derived(normalizeEmailSettings(editor.site?.emails));
+	const rawEmails = $derived(editor.site?.emails || DEFAULT_EMAIL_SETTINGS);
+	const emailTemplateValue = (key) =>
+		rawEmails.templates?.[emailTemplateId]?.[key] ??
+		DEFAULT_EMAIL_SETTINGS.templates[emailTemplateId][key];
+	const emailLabelValue = (key) => rawEmails.labels?.[key] ?? DEFAULT_EMAIL_SETTINGS.labels[key];
+	const emailColorValue = (key) => rawEmails.style?.colors?.[key] ?? DEFAULT_EMAIL_SETTINGS.style.colors[key];
+	const emailStyleValue = (key) => rawEmails.style?.[key] ?? DEFAULT_EMAIL_SETTINGS.style[key];
+	const emailStyleNumber = (key, fallback = 0) => {
+		const raw = rawEmails.style?.[key];
+		const n = Number(raw);
+		return raw === '' || raw === null || raw === undefined || !Number.isFinite(n) ? Number(fallback) : n;
+	};
+	const emailPreviewBrand = $derived.by(() => {
+		const base =
+			String(editor.site?.seo?.canonical_base || '').trim() ||
+			(browser ? window.location.origin : 'https://couleursenmosaique.fr');
+		return normalizeBrand(editor.site?.identity || {}, base);
+	});
+	const emailSitePreviewVisible = $derived(
+		Boolean(editor.site && editor.settingsOpen && panelView === 'content' && tab === 'emails')
+	);
+	const activeEmailTemplateLabel = $derived(
+		EMAIL_TEMPLATE_OPTIONS.find(([id]) => id === emailTemplateId)?.[1] || ''
+	);
+	const emailPreviewCatalog = $derived(editor.site?.catalog || null);
+	const emailPreview = $derived.by(() => {
+		const emails = siteEmails;
+		const brand = emailPreviewBrand;
+		const theme = currentTheme;
+		try {
+			switch (emailTemplateId) {
+				case 'contact_ack':
+					return visitorAckTemplate({ ...EMAIL_PREVIEW_CONTACT, brand, emails, theme, catalog: emailPreviewCatalog });
+				case 'booking_admin':
+					return adminContactTemplate({ ...EMAIL_PREVIEW_BOOKING, brand, emails, theme, catalog: emailPreviewCatalog });
+				case 'booking_ack':
+					return visitorAckTemplate({ ...EMAIL_PREVIEW_BOOKING, brand, emails, theme, catalog: emailPreviewCatalog });
+				case 'payment_request':
+					return appointmentPaymentRequestTemplate({
+						appointment: EMAIL_PREVIEW_APPOINTMENT,
+						brand,
+						emails,
+						theme,
+						catalog: emailPreviewCatalog
+					});
+				case 'gift_notification':
+					return appointmentGiftNotificationTemplate({
+						appointment: EMAIL_PREVIEW_GIFT,
+						brand,
+						emails,
+						theme,
+						catalog: emailPreviewCatalog
+					});
+				case 'reschedule':
+					return appointmentRescheduleTemplate({
+						appointment: EMAIL_PREVIEW_APPOINTMENT,
+						brand,
+						emails,
+						theme,
+						catalog: emailPreviewCatalog
+					});
+				case 'refused':
+					return appointmentRefusedTemplate({
+						appointment: EMAIL_PREVIEW_APPOINTMENT,
+						brand,
+						emails,
+						theme,
+						catalog: emailPreviewCatalog
+					});
+				case 'confirmed':
+					return appointmentConfirmedTemplate({
+						appointment: EMAIL_PREVIEW_APPOINTMENT,
+						brand,
+						emails,
+						theme,
+						catalog: emailPreviewCatalog
+					});
+				case 'cancelled':
+					return appointmentCancelledTemplate({
+						appointment: EMAIL_PREVIEW_APPOINTMENT,
+						brand,
+						emails,
+						theme,
+						catalog: emailPreviewCatalog
+					});
+				case 'updated':
+					return appointmentUpdatedTemplate({
+						appointment: EMAIL_PREVIEW_APPOINTMENT,
+						changes: EMAIL_PREVIEW_CHANGES,
+						brand,
+						emails,
+						theme,
+						catalog: emailPreviewCatalog
+					});
+				case 'reminder':
+					return appointmentReminderTemplate({
+						appointment: EMAIL_PREVIEW_APPOINTMENT,
+						brand,
+						emails,
+						theme,
+						catalog: emailPreviewCatalog
+					});
+				default:
+					return adminContactTemplate({ ...EMAIL_PREVIEW_CONTACT, brand, emails, theme, catalog: emailPreviewCatalog });
+			}
+		} catch (error) {
+			const message = String(error?.message || error).replace(/</g, '&lt;');
+			return { subject: 'Aperçu indisponible', html: `<pre>${message}</pre>` };
+		}
+	});
 	const currentElementState = $derived(
 		currentTheme.element_states?.[elementType]?.[stateName] || {}
 	);
@@ -266,6 +460,93 @@
 	let slugTouched = $state(false);
 	let newPage = $state({ title: '', slug: '', addToMenu: true });
 	let navCreating = $state('');
+
+	// Éditeur d'e-mails transactionnels
+	let emailTemplateId = $state('contact_admin');
+	let emailOpenSection = $state('');
+
+	function isoPlusDays(days) {
+		const d = new Date();
+		d.setDate(d.getDate() + days);
+		return d.toISOString().slice(0, 10);
+	}
+
+	const EMAIL_PREVIEW_APPOINTMENT = {
+		id: 'preview',
+		reference: 'RDV-2027-0042',
+		payment_token: 'preview-token',
+		name: 'Dupont',
+		firstname: 'Camille',
+		email: 'camille.dupont@example.fr',
+		phone: '06 12 34 56 78',
+		course: 'Cours duo / famille',
+		date: isoPlusDays(7),
+		slot: 'samedi_matin',
+		participants: 2,
+		unit_price_cents: 2800,
+		amount_cents: 5600,
+		currency: 'eur',
+		refund_deadline: isoPlusDays(0),
+		payment_status: 'unpaid',
+		message: 'Bonjour,\nNous souhaitons découvrir la mosaïque en duo.',
+		status: 'awaiting_payment'
+	};
+	const EMAIL_PREVIEW_GIFT = {
+		...EMAIL_PREVIEW_APPOINTMENT,
+		reference: 'CAD-20261221-AB12',
+		gift: true,
+		date: '',
+		slot: '',
+		recipient_name: 'Martin',
+		recipient_firstname: 'Léa',
+		recipient_email: 'lea.martin@example.fr',
+		recipient_phone: '06 98 76 54 32',
+		notify_recipient: true,
+		recipient_notify_date: isoPlusDays(0),
+		payment_status: 'paid',
+		status: 'confirmed',
+		refund_deadline: isoPlusDays(14)
+	};
+	const EMAIL_PREVIEW_PREVIOUS = {
+		...EMAIL_PREVIEW_APPOINTMENT,
+		date: isoPlusDays(5),
+		slot: 'matin',
+		participants: 1
+	};
+	const EMAIL_PREVIEW_CONTACT = {
+		name: 'Dupont',
+		firstname: 'Camille',
+		email: 'camille.dupont@example.fr',
+		phone: '06 12 34 56 78',
+		subject: "Demande d'informations",
+		message: 'Bonjour,\nEst-il possible de venir découvrir l’atelier avant de réserver un cours ?\nMerci !'
+	};
+	const EMAIL_PREVIEW_BOOKING = {
+		...EMAIL_PREVIEW_CONTACT,
+		subject: 'Réserver un cours',
+		message: 'Bonjour,\nNous souhaitons réserver un cours duo le samedi matin.',
+		appointment: EMAIL_PREVIEW_APPOINTMENT
+	};
+	const EMAIL_PREVIEW_CHANGES = diffAppointment(EMAIL_PREVIEW_PREVIOUS, EMAIL_PREVIEW_APPOINTMENT);
+	const EMAIL_LINK_KEYS = new Set([
+		'cta_label',
+		'cta_url',
+		'secondary1_label',
+		'secondary1_url',
+		'secondary2_label',
+		'secondary2_url'
+	]);
+	const emailTemplateContentFields = EMAIL_TEMPLATE_FIELDS.filter(
+		(field) => !EMAIL_LINK_KEYS.has(field.key)
+	);
+	const emailTemplateLinkFields = EMAIL_TEMPLATE_FIELDS.filter((field) =>
+		EMAIL_LINK_KEYS.has(field.key)
+	);
+	const EMAIL_SECTIONS = [
+		['variables', 'Variables disponibles'],
+		['labels', 'Libellés du récapitulatif'],
+		['style', 'Apparence & styles']
+	];
 
 	// Drag / retractable popover
 	let sheetEl = $state(null);
@@ -587,7 +868,7 @@
 		editor.settingsOpen = false;
 		stopEditing();
 		await invalidateAll();
-		await goto(slug === 'atelier' ? '/' : `/${slug}`);
+		await goto(withBase(slug === 'atelier' ? '/' : `/${slug}`));
 		await tick();
 		await startEditing(slug, latestSite);
 	}
@@ -681,6 +962,7 @@
 		['spacing', 'Espacements'],
 		['buttons', 'Boutons'],
 		['form', 'Formulaire de contact'],
+		['shop', 'Boutique & panier'],
 		['radius', 'Arrondis'],
 		['images', 'Images'],
 		['objects', 'Objets'],
@@ -751,6 +1033,126 @@
 		buttons_align: 'Boutons',
 		button_radius: 'Boutons',
 		image_radius: 'Images',
+		shop_page_padding: 'Boutique - Pages : marges',
+		shop_page_margin: 'Boutique - Pages : marges',
+		shop_title_size: 'Boutique - Titre du produit',
+		shop_title_weight: 'Boutique - Titre du produit',
+		shop_title_line_height: 'Boutique - Titre du produit',
+		shop_title_letter_spacing: 'Boutique - Titre du produit',
+		shop_title_color: 'Boutique - Titre du produit',
+		shop_price_size: 'Boutique - Prix',
+		shop_price_weight: 'Boutique - Prix',
+		shop_price_line_height: 'Boutique - Prix',
+		shop_price_letter_spacing: 'Boutique - Prix',
+		shop_price_color: 'Boutique - Prix',
+		shop_desc_size: 'Boutique - Description',
+		shop_desc_weight: 'Boutique - Description',
+		shop_desc_line_height: 'Boutique - Description',
+		shop_desc_letter_spacing: 'Boutique - Description',
+		shop_desc_color: 'Boutique - Description',
+		shop_image_radius: 'Boutique - Images & grille',
+		shop_image_margin: 'Boutique - Images & grille',
+		shop_image_padding: 'Boutique - Images & grille',
+		shop_card_footer_margin: 'Boutique - Pied de carte (prix)',
+		shop_card_footer_padding: 'Boutique - Pied de carte (prix)',
+		shop_products_per_page: 'Boutique - Pagination',
+		shop_pagination_size: 'Boutique - Pagination',
+		shop_pagination_weight: 'Boutique - Pagination',
+		shop_pagination_color: 'Boutique - Pagination',
+		shop_pagination_bg: 'Boutique - Pagination',
+		shop_pagination_active_color: 'Boutique - Pagination',
+		shop_pagination_active_bg: 'Boutique - Pagination',
+		shop_pagination_gap: 'Boutique - Pagination',
+		shop_pagination_padding: 'Boutique - Pagination',
+		shop_pagination_margin: 'Boutique - Pagination',
+		shop_pagination_radius: 'Boutique - Pagination',
+		shop_pagination_border_width: 'Boutique - Pagination',
+		shop_pagination_border_color: 'Boutique - Pagination',
+		shop_pagination_justify: 'Boutique - Pagination',
+		shop_pagination_align: 'Boutique - Pagination',
+		shop_grid_gap: 'Boutique - Images & grille',
+		shop_grid_columns: 'Boutique - Grille (colonnes)',
+		shop_show_description: 'Boutique - Affichage',
+		shop_show_add_button: 'Boutique - Affichage',
+		shop_show_background_objects: 'Boutique - Fond',
+		product_image_ratio: 'Images produit - Ratio',
+
+		product_content_padding: 'Page produit - Contenu (texte)',
+		product_content_margin: 'Page produit - Contenu (texte)',
+		product_columns_gap: 'Page produit - Colonnes',
+		product_title_size: 'Page produit - Titre',
+		product_title_weight: 'Page produit - Titre',
+		product_title_line_height: 'Page produit - Titre',
+		product_title_letter_spacing: 'Page produit - Titre',
+		product_title_color: 'Page produit - Titre',
+		product_title_margin: 'Page produit - Titre',
+		product_title_padding: 'Page produit - Titre',
+		product_price_size: 'Page produit - Prix',
+		product_price_weight: 'Page produit - Prix',
+		product_price_line_height: 'Page produit - Prix',
+		product_price_letter_spacing: 'Page produit - Prix',
+		product_price_color: 'Page produit - Prix',
+		product_price_margin: 'Page produit - Prix',
+		product_price_padding: 'Page produit - Prix',
+		product_image_radius: 'Page produit - Image',
+		product_image_margin: 'Page produit - Image',
+		product_image_padding: 'Page produit - Image',
+		product_image_size: 'Page produit - Image',
+		product_show_background_objects: 'Page produit - Fond',
+		cart_title_size: 'Panier - Titre du produit',
+		cart_title_weight: 'Panier - Titre du produit',
+		cart_title_line_height: 'Panier - Titre du produit',
+		cart_title_letter_spacing: 'Panier - Titre du produit',
+		cart_title_color: 'Panier - Titre du produit',
+		cart_price_size: 'Panier - Prix',
+		cart_price_weight: 'Panier - Prix',
+		cart_price_line_height: 'Panier - Prix',
+		cart_price_letter_spacing: 'Panier - Prix',
+		cart_price_color: 'Panier - Prix',
+		cart_remove_size: 'Panier - Bouton Retirer',
+		cart_image_radius: 'Panier - Liste & séparations',
+		cart_separator_color: 'Panier - Liste & séparations',
+		cart_separator_width: 'Panier - Liste & séparations',
+		cart_line_bg: 'Panier - Liste & séparations',
+		cart_list_bg: 'Panier - Conteneur liste',
+		cart_list_blur: 'Panier - Conteneur liste',
+		cart_list_radius: 'Panier - Conteneur liste',
+		cart_list_padding: 'Panier - Conteneur liste',
+		cart_notice_padding: 'Panier - Carte paiement annulé',
+		cart_notice_border_width: 'Panier - Carte paiement annulé',
+		cart_notice_border_color: 'Panier - Carte paiement annulé',
+		cart_notice_bg: 'Panier - Carte paiement annulé',
+		cart_notice_font_size: 'Panier - Carte paiement annulé',
+		cart_total_bg: 'Panier - Ligne Total',
+		cart_total_margin: 'Panier - Ligne Total',
+		cart_total_padding: 'Panier - Ligne Total',
+		cart_total_radius: 'Panier - Ligne Total',
+		cart_line_total_size: 'Panier - Total de la ligne (quantité x prix)',
+		cart_line_total_weight: 'Panier - Total de la ligne (quantité x prix)',
+		cart_image_width: 'Panier - Image produit',
+		cart_image_margin: 'Panier - Image produit',
+		cart_image_padding: 'Panier - Image produit',
+		cart_image_height: 'Panier - Image produit',
+		cart_qty_btn_size: 'Panier - Boutons quantité (- +)',
+		cart_qty_btn_radius: 'Panier - Boutons quantité (- +)',
+		cart_total_size: 'Panier - Prix total',
+		cart_total_weight: 'Panier - Prix total',
+		cart_menu_font_size: 'Menu « Mon panier » - Texte',
+		cart_menu_font_weight: 'Menu « Mon panier » - Texte',
+		cart_menu_line_height: 'Menu « Mon panier » - Texte',
+		cart_menu_letter_spacing: 'Menu « Mon panier » - Texte',
+		cart_menu_color: 'Menu « Mon panier » - Texte',
+		cart_menu_hover_color: 'Menu « Mon panier » - Texte',
+		cart_menu_bg: 'Menu « Mon panier » - Fond & forme',
+		cart_menu_hover_bg: 'Menu « Mon panier » - Fond & forme',
+		cart_menu_radius: 'Menu « Mon panier » - Fond & forme',
+		cart_menu_padding: 'Menu « Mon panier » - Espacements',
+		cart_menu_margin: 'Menu « Mon panier » - Espacements',
+		cart_menu_gap: 'Menu « Mon panier » - Espacements',
+		cart_menu_icon_size: 'Menu « Mon panier » - Icône & badge',
+		cart_menu_badge_size: 'Menu « Mon panier » - Icône & badge',
+		cart_menu_badge_bg: 'Menu « Mon panier » - Icône & badge',
+		cart_menu_badge_color: 'Menu « Mon panier » - Icône & badge',
 		gallery_layout: "Galeries d'images",
 		gallery_columns: "Galeries d'images",
 		gallery_justify: "Galeries d'images",
@@ -770,6 +1172,7 @@
 		menu_hover_color: "En-tête & menu",
 		menu_hover_bg: "En-tête & menu",
 		menu_item_bg: "En-tête & menu",
+		menu_disabled_color: "En-tête & menu",
 		footer_bg: 'Pied de page',
 		footer_color: 'Pied de page',
 		form_bg: 'Conteneur du formulaire',
@@ -940,7 +1343,8 @@
 		theme: 'Thème & mise en page',
 		animations: 'Animations',
 		seo: 'SEO',
-		reservation: 'Réservation'
+		reservation: 'Réservation',
+		emails: 'E-mails'
 	};
 
 	const JUSTIFY_OPTIONS = [
@@ -1323,6 +1727,7 @@
 		{ key: 'menu_hover_color', label: 'Liens du menu au survol', kind: 'color', allowAuto: true, fallback: 'text' },
 		{ key: 'menu_hover_bg', label: 'Fond des liens au survol', kind: 'color', allowAuto: true, fallback: 'transparent' },
 		{ key: 'menu_item_bg', label: 'Fond des liens du menu', kind: 'color', allowAuto: true, fallback: 'transparent' },
+		{ key: 'menu_disabled_color', label: 'Lien du menu grisé', kind: 'color', allowAuto: true, fallback: '#9ca3af' },
 		{ key: 'footer_bg', label: 'Fond du pied de page', kind: 'color', allowAuto: true, fallback: 'transparent' },
 		{ key: 'footer_color', label: 'Texte du pied de page', kind: 'color', allowAuto: true, fallback: 'text' }
 	];
@@ -1449,6 +1854,135 @@
 		// Focus
 		{ key: 'form_focus_random', label: 'Couleur de focus aléatoire (harmonie du logo)', kind: 'choice', options: [[true, 'Oui'], [false, 'Non']], default: false },
 		{ key: 'form_focus_color', label: 'Couleur de focus par défaut', kind: 'color', fallback: '#32373c' }
+	];
+
+	const shopFields = [
+		// Marges générales des pages de la boutique (boutique, fiche produit, panier)
+		{ key: 'shop_page_padding', label: 'Marges intérieures des pages boutique (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px', default: [32, 32, 32, 32] },
+		{ key: 'shop_page_margin', label: 'Marges extérieures des pages boutique (margin)', kind: 'box', min: -200, max: 300, step: 1, unit: 'px', default: [8, 0, 8, 0] },
+		// Page Boutique
+		{ key: 'shop_title_size', label: 'Taille du titre du produit', kind: 'number', min: 0, max: 150, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'shop_title_weight', label: 'Graisse du titre du produit', kind: 'number', min: 100, max: 900, step: 10, default: 600 },
+		{ key: 'shop_title_line_height', label: 'Interligne du titre du produit', kind: 'number', min: 0, max: 3, step: 0.05, default: 0, help: '0 = interligne par défaut' },
+		{ key: 'shop_title_letter_spacing', label: 'Interlettrage du titre du produit', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		{ key: 'shop_title_color', label: 'Couleur du titre du produit', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'shop_price_size', label: 'Taille du prix', kind: 'number', min: 0, max: 150, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'shop_price_weight', label: 'Graisse du prix', kind: 'number', min: 100, max: 900, step: 10, default: 700, help: 'Gras par défaut (700)' },
+		{ key: 'shop_price_line_height', label: 'Interligne du prix', kind: 'number', min: 0, max: 3, step: 0.05, default: 0, help: '0 = interligne par défaut' },
+		{ key: 'shop_price_letter_spacing', label: 'Interlettrage du prix', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		{ key: 'shop_price_color', label: 'Couleur du prix', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'shop_desc_size', label: 'Taille de la description', kind: 'number', min: 0, max: 150, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'shop_desc_weight', label: 'Graisse de la description', kind: 'number', min: 100, max: 900, step: 10, default: 400 },
+		{ key: 'shop_desc_line_height', label: 'Interligne de la description', kind: 'number', min: 0, max: 3, step: 0.05, default: 0, help: '0 = interligne par défaut' },
+		{ key: 'shop_desc_letter_spacing', label: 'Interlettrage de la description', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		{ key: 'shop_desc_color', label: 'Couleur de la description', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'shop_image_radius', label: 'Arrondi des images des produits', kind: 'number', min: 0, max: 300, step: 1, unit: 'px', default: 0, help: 'Non réglé = arrondi global des images ; 0 = coins carrés' },
+		{ key: 'shop_image_margin', label: 'Marges extérieures des images (margin)', kind: 'box', min: -80, max: 200, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'shop_image_padding', label: 'Marges intérieures des images (padding)', kind: 'box', min: 0, max: 200, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'shop_grid_gap', label: 'Espace entre les produits', kind: 'number', min: 0, max: 120, step: 2, unit: 'px', default: 26, help: '0 = espace par défaut (26 px)' },
+		{ key: 'shop_grid_columns', label: 'Nombre de colonnes des produits', kind: 'number', min: 1, max: 4, step: 1, default: 2 },
+		{ key: 'shop_card_footer_margin', label: 'Pied de carte (prix) — marges extérieures (margin)', kind: 'box', min: -200, max: 300, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'shop_card_footer_padding', label: 'Pied de carte (prix) — marges intérieures (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px', default: [4, 0, 0, 0] },
+		// Pagination de la boutique
+		{ key: 'shop_products_per_page', label: 'Nombre de produits par page', kind: 'number', min: 1, max: 100, step: 1, default: 12 },
+		{ key: 'shop_pagination_size', label: 'Pagination — taille du texte', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'shop_pagination_weight', label: 'Pagination — graisse du texte', kind: 'number', min: 100, max: 900, step: 10, default: 600 },
+		{ key: 'shop_pagination_color', label: 'Pagination — couleur du texte', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'shop_pagination_bg', label: 'Pagination — fond des boutons', kind: 'color', allowAuto: true, fallback: 'transparent' },
+		{ key: 'shop_pagination_active_color', label: 'Pagination — couleur du bouton actif', kind: 'color', allowAuto: true, fallback: '#ffffff' },
+		{ key: 'shop_pagination_active_bg', label: 'Pagination — fond du bouton actif', kind: 'color', allowAuto: true, fallback: 'button' },
+		{ key: 'shop_pagination_gap', label: 'Pagination — espace entre les éléments (gap)', kind: 'number', min: 0, max: 100, step: 2, unit: 'px', default: 10, help: '0 = éléments collés' },
+		{ key: 'shop_pagination_padding', label: 'Pagination — marges intérieures des boutons (padding)', kind: 'box', min: 0, max: 200, step: 1, unit: 'px', default: [8, 12, 8, 12] },
+		{ key: 'shop_pagination_margin', label: 'Pagination — marges extérieures du bloc (margin)', kind: 'box', min: -200, max: 300, step: 1, unit: 'px', default: [24, 0, 0, 0] },
+		{ key: 'shop_pagination_radius', label: 'Pagination — arrondi des boutons', kind: 'number', min: 0, max: 200, step: 1, unit: 'px', default: 8, help: '0 = coins carrés' },
+		{ key: 'shop_pagination_border_width', label: 'Pagination — épaisseur de la bordure', kind: 'number', min: 0, max: 20, step: 1, unit: 'px', default: 0, help: '0 = sans bordure' },
+		{ key: 'shop_pagination_border_color', label: 'Pagination — couleur de la bordure', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'shop_pagination_justify', label: 'Pagination — justification horizontale', kind: 'choice', options: JUSTIFY_OPTIONS.filter(([value]) => value !== 'auto'), default: 'center' },
+		{ key: 'shop_pagination_align', label: 'Pagination — alignement vertical', kind: 'choice', options: ALIGN_OPTIONS.filter(([value]) => value !== 'auto'), default: 'center' },
+		{ key: 'shop_show_description', label: 'Afficher la description des produits sur la page Boutique', kind: 'choice', options: [[true, 'Oui (affichée)'], [false, 'Non (masquée)']], default: true },
+		{ key: 'shop_show_add_button', label: 'Afficher le bouton « Ajouter au panier » sur la page Boutique', kind: 'choice', options: [[true, 'Oui (affiché)'], [false, 'Non (masqué)']], default: true },
+		{ key: 'shop_show_background_objects', label: 'Afficher les images de fond sur la page Boutique', kind: 'choice', options: [[true, 'Oui (visibles)'], [false, 'Non (masquées)']], default: true },
+		{ key: 'product_image_ratio', label: 'Ratio des images produit', kind: 'choice', options: [['1 / 1', '1:1 (carré)'], ['4 / 3', '4:3 (paysage)'], ['3 / 4', '3:4 (portrait)'], ['16 / 9', '16:9'], ['3 / 2', '3:2'], ['2 / 3', '2:3']], default: '1 / 1' },
+		// Page produit
+		{ key: 'product_content_padding', label: 'Marges intérieures du contenu texte (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'product_content_margin', label: 'Marges extérieures du contenu texte (margin)', kind: 'box', min: -300, max: 300, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'product_columns_gap', label: 'Espacement entre les colonnes image / texte (gap)', kind: 'number', min: 0, max: 300, step: 2, unit: 'px', default: 28, help: '0 = colonnes collées' },
+		{ key: 'product_title_size', label: 'Taille du titre du produit', kind: 'number', min: 0, max: 200, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'product_title_weight', label: 'Graisse du titre du produit', kind: 'number', min: 100, max: 900, step: 10, default: 600 },
+		{ key: 'product_title_line_height', label: 'Interligne du titre du produit', kind: 'number', min: 0, max: 3, step: 0.05, default: 0, help: '0 = interligne par défaut' },
+		{ key: 'product_title_letter_spacing', label: 'Interlettrage du titre du produit', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		{ key: 'product_title_color', label: 'Couleur du titre du produit', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'product_title_margin', label: 'Marges extérieures du titre (margin)', kind: 'box', min: -300, max: 300, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'product_title_padding', label: 'Marges intérieures du titre (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'product_price_size', label: 'Taille du prix', kind: 'number', min: 0, max: 150, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'product_price_weight', label: 'Graisse du prix', kind: 'number', min: 100, max: 900, step: 10, default: 700, help: 'Gras par défaut (700)' },
+		{ key: 'product_price_line_height', label: 'Interligne du prix', kind: 'number', min: 0, max: 3, step: 0.05, default: 0, help: '0 = interligne par défaut' },
+		{ key: 'product_price_letter_spacing', label: 'Interlettrage du prix', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		{ key: 'product_price_color', label: 'Couleur du prix', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'product_price_margin', label: 'Marges extérieures du prix (margin)', kind: 'box', min: -300, max: 300, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'product_price_padding', label: 'Marges intérieures du prix (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'product_image_radius', label: "Arrondi image du produit", kind: 'number', min: 0, max: 300, step: 1, unit: 'px', default: 0, help: 'Non réglé = arrondi global des images ; 0 = coins carrés' },
+		{ key: 'product_image_size', label: "Taille de l'image du produit (largeur)", kind: 'number', min: 0, max: 800, step: 10, unit: 'px', default: 0, help: '0 = 440 px par défaut ; la colonne image s’adapte à cette largeur et le texte occupe l’espace restant' },
+		{ key: 'product_image_margin', label: 'Marges extérieures de l image (margin)', kind: 'box', min: -100, max: 300, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'product_image_padding', label: 'Marges intérieures de l image (padding)', kind: 'box', min: 0, max: 300, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'product_show_background_objects', label: 'Afficher les images de fond sur la fiche produit', kind: 'choice', options: [[false, 'Non (masquées)'], [true, 'Oui (visibles)']], default: false },
+		// Page panier
+		{ key: 'cart_title_size', label: 'Taille du titre du produit', kind: 'number', min: 0, max: 150, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'cart_title_weight', label: 'Graisse du titre du produit', kind: 'number', min: 100, max: 900, step: 10, default: 600 },
+		{ key: 'cart_title_line_height', label: 'Interligne du titre du produit', kind: 'number', min: 0, max: 3, step: 0.05, default: 0, help: '0 = interligne par défaut' },
+		{ key: 'cart_title_letter_spacing', label: 'Interlettrage du titre du produit', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		{ key: 'cart_title_color', label: 'Couleur du titre du produit', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'cart_price_size', label: 'Taille du prix', kind: 'number', min: 0, max: 150, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'cart_price_weight', label: 'Graisse du prix', kind: 'number', min: 100, max: 900, step: 10, default: 600 },
+		{ key: 'cart_price_line_height', label: 'Interligne du prix', kind: 'number', min: 0, max: 3, step: 0.05, default: 0, help: '0 = interligne par défaut' },
+		{ key: 'cart_price_letter_spacing', label: 'Interlettrage du prix', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		{ key: 'cart_price_color', label: 'Couleur du prix', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'cart_remove_size', label: 'Taille du bouton Retirer', kind: 'number', min: 8, max: 60, step: 1, unit: 'px', default: 14 },
+		{ key: 'cart_image_radius', label: 'Arrondi des images du panier', kind: 'number', min: 0, max: 300, step: 1, unit: 'px', default: 0, help: 'Non réglé = arrondi global des images ; 0 = coins carrés' },
+		{ key: 'cart_separator_color', label: 'Couleur des séparateurs', kind: 'color', allowAuto: true, fallback: '#e9e4dc' },
+		{ key: 'cart_separator_width', label: 'Epaisseur des séparateurs', kind: 'number', min: 0, max: 10, step: 1, unit: 'px', default: 1, help: '0 = masquer les séparateurs' },
+		{ key: 'cart_line_bg', label: 'Fond de chaque ligne produit', kind: 'color', allowAuto: true, fallback: 'transparent' },
+		{ key: 'cart_list_bg', label: 'Fond du conteneur de la liste', kind: 'color', allowAuto: true, fallback: 'transparent' },
+		{ key: 'cart_list_blur', label: 'Flou d arrière-plan (backdrop blur)', kind: 'number', min: 0, max: 60, step: 1, unit: 'px', default: 0, help: '0 = aucun flou' },
+		{ key: 'cart_list_radius', label: 'Arrondi du conteneur', kind: 'number', min: 0, max: 100, step: 1, unit: 'px', default: 0 },
+		{ key: 'cart_list_padding', label: 'Marges intérieures du conteneur (padding)', kind: 'box', min: 0, max: 100, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		// Carte « paiement annulé »
+		{ key: 'cart_notice_padding', label: 'Marges intérieures de la carte (padding)', kind: 'box', min: 0, max: 200, step: 1, unit: 'px', default: [12, 14, 12, 14] },
+		{ key: 'cart_notice_border_width', label: 'Épaisseur de la bordure', kind: 'number', min: 0, max: 20, step: 1, unit: 'px', default: 1, help: '0 = sans bordure' },
+		{ key: 'cart_notice_border_color', label: 'Couleur de la bordure', kind: 'color', allowAuto: true, fallback: 'text', help: 'Auto = bordure discrète du thème' },
+		{ key: 'cart_notice_bg', label: 'Fond de la carte', kind: 'color', allowAuto: true, fallback: 'transparent', help: 'Auto = fond discret du thème' },
+		{ key: 'cart_notice_font_size', label: 'Taille du texte', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'cart_line_total_size', label: 'Taille du total de la ligne', kind: 'number', min: 0, max: 150, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'cart_line_total_weight', label: 'Graisse du total de la ligne', kind: 'number', min: 100, max: 900, step: 10, default: 700 },
+		{ key: 'cart_image_width', label: "Largeur de l'image produit", kind: 'number', min: 24, max: 300, step: 2, unit: 'px', default: 96 },
+		{ key: 'cart_image_height', label: "Hauteur de l'image produit", kind: 'number', min: 24, max: 300, step: 2, unit: 'px', default: 76 },
+		{ key: 'cart_image_margin', label: 'Marges extérieures de l image (margin)', kind: 'box', min: -100, max: 200, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'cart_image_padding', label: 'Marges intérieures de l image (padding)', kind: 'box', min: 0, max: 150, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'cart_qty_btn_size', label: 'Taille des boutons - et +', kind: 'number', min: 18, max: 80, step: 1, unit: 'px', default: 30 },
+		{ key: 'cart_qty_btn_radius', label: 'Arrondi des boutons - et +', kind: 'number', min: 0, max: 100, step: 1, unit: 'px', default: 15, help: '15 px = cercle pour un bouton de 30 px' },
+		{ key: 'cart_total_size', label: 'Taille du prix total', kind: 'number', min: 0, max: 150, step: 1, unit: 'px', default: 0, help: '0 = taille par défaut' },
+		{ key: 'cart_total_weight', label: 'Graisse du prix total', kind: 'number', min: 100, max: 900, step: 10, default: 700 },
+		{ key: 'cart_total_bg', label: 'Fond de la ligne Total', kind: 'color', allowAuto: true, fallback: 'transparent' },
+		{ key: 'cart_total_radius', label: 'Arrondi de la ligne Total', kind: 'number', min: 0, max: 100, step: 1, unit: 'px', default: 0 },
+		{ key: 'cart_total_margin', label: 'Marges extérieures de la ligne Total (margin)', kind: 'box', min: -100, max: 200, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'cart_total_padding', label: 'Marges intérieures de la ligne Total (padding)', kind: 'box', min: 0, max: 100, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		// Menu Mon panier
+		{ key: 'cart_menu_font_size', label: 'Taille du texte', kind: 'number', min: 0, max: 120, step: 1, unit: 'px', default: 0, help: '0 = taille du menu principal' },
+		{ key: 'cart_menu_font_weight', label: 'Graisse du texte', kind: 'number', min: 100, max: 900, step: 10, default: 700 },
+		{ key: 'cart_menu_line_height', label: 'Interligne', kind: 'number', min: 0, max: 3, step: 0.05, default: 0, help: '0 = interligne par défaut' },
+		{ key: 'cart_menu_letter_spacing', label: 'Interlettrage', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', default: 0, help: '0 = normal' },
+		{ key: 'cart_menu_color', label: 'Couleur du texte', kind: 'color', allowAuto: true, fallback: 'text' },
+		{ key: 'cart_menu_hover_color', label: 'Couleur du texte au survol', kind: 'color', allowAuto: true, fallback: 'link' },
+		{ key: 'cart_menu_bg', label: 'Fond', kind: 'color', allowAuto: true, fallback: 'transparent' },
+		{ key: 'cart_menu_hover_bg', label: 'Fond au survol', kind: 'color', allowAuto: true, fallback: 'transparent' },
+		{ key: 'cart_menu_radius', label: 'Arrondi', kind: 'number', min: 0, max: 200, step: 1, unit: 'px', default: 8 },
+		{ key: 'cart_menu_margin', label: 'Décalage supplémentaire (marge)', kind: 'box', min: -200, max: 200, step: 1, unit: 'px', default: [0, 0, 0, 0] },
+		{ key: 'cart_menu_padding', label: 'Marges intérieures (padding)', kind: 'box', min: 0, max: 80, step: 1, unit: 'px', default: [6, 10, 6, 10] },
+		{ key: 'cart_menu_gap', label: 'Espace entre icône, texte et badge', kind: 'number', min: 0, max: 80, step: 1, unit: 'px', default: 8 },
+		{ key: 'cart_menu_icon_size', label: 'Taille icone panier', kind: 'number', min: 8, max: 80, step: 1, unit: 'px', default: 22 },
+		{ key: 'cart_menu_badge_size', label: 'Taille du badge (nombre)', kind: 'number', min: 12, max: 80, step: 1, unit: 'px', default: 22 },
+		{ key: 'cart_menu_badge_bg', label: 'Fond du badge', kind: 'color', allowAuto: true, fallback: 'button' },
+		{ key: 'cart_menu_badge_color', label: 'Couleur du texte du badge', kind: 'color', allowAuto: true, fallback: '#ffffff' }
 	];
 
 	const imageFields = [
@@ -1681,7 +2215,6 @@
 		{ key: 'scale', label: 'Échelle', kind: 'number', min: 0.5, max: 2, step: 0.02 },
 		{ key: 'rotate', label: 'Rotation', kind: 'number', min: -180, max: 180, step: 1, unit: '°' },
 		{ key: 'opacity', label: 'Opacité', kind: 'number', min: 0, max: 1, step: 0.05 },
-		{ key: 'letter_spacing', label: 'Interlettrage', kind: 'number', min: -10, max: 30, step: 0.5, unit: 'px', help: '0 = normal' }
 	];
 
 	const pageAnimationFields = [
@@ -2069,6 +2602,97 @@
 		if (!editor.site) return;
 		editor.site[group][key] = value;
 		touch();
+	}
+
+	function ensureEmailSettings() {
+		if (!editor.site) return null;
+		if (!editor.site.emails || typeof editor.site.emails !== 'object') {
+			editor.site.emails = structuredClone(DEFAULT_EMAIL_SETTINGS);
+		}
+		const emails = editor.site.emails;
+		if (!emails.style || typeof emails.style !== 'object') {
+			emails.style = structuredClone(DEFAULT_EMAIL_SETTINGS.style);
+		}
+		if (!emails.style.colors || typeof emails.style.colors !== 'object') {
+			emails.style.colors = structuredClone(DEFAULT_EMAIL_SETTINGS.style.colors);
+		}
+		if (!emails.labels || typeof emails.labels !== 'object') {
+			emails.labels = structuredClone(DEFAULT_EMAIL_SETTINGS.labels);
+		}
+		if (!emails.templates || typeof emails.templates !== 'object') {
+			emails.templates = structuredClone(DEFAULT_EMAIL_SETTINGS.templates);
+		}
+		if (!emails.templates[emailTemplateId] || typeof emails.templates[emailTemplateId] !== 'object') {
+			emails.templates[emailTemplateId] = structuredClone(
+				DEFAULT_EMAIL_SETTINGS.templates[emailTemplateId]
+			);
+		}
+		return emails;
+	}
+
+	function setEmailTemplateField(key, value) {
+		const emails = ensureEmailSettings();
+		if (!emails) return;
+		emails.templates[emailTemplateId][key] = value;
+		touch();
+	}
+
+	function setEmailLabel(key, value) {
+		const emails = ensureEmailSettings();
+		if (!emails) return;
+		emails.labels[key] = value;
+		touch();
+	}
+
+	function setEmailStyle(key, value) {
+		const emails = ensureEmailSettings();
+		if (!emails) return;
+		emails.style[key] = value;
+		touch();
+	}
+
+	function setEmailStyleColor(key, value) {
+		const emails = ensureEmailSettings();
+		if (!emails) return;
+		emails.style.colors[key] = value;
+		touch();
+	}
+
+	function resetEmailTemplate() {
+		const emails = ensureEmailSettings();
+		if (!emails) return;
+		emails.templates[emailTemplateId] = structuredClone(
+			DEFAULT_EMAIL_SETTINGS.templates[emailTemplateId]
+		);
+		touch();
+	}
+
+	function resetEmailSettings() {
+		if (!editor.site) return;
+		editor.site.emails = structuredClone(DEFAULT_EMAIL_SETTINGS);
+		touch();
+	}
+
+	function toggleEmailSection(id) {
+		emailOpenSection = emailOpenSection === id ? '' : id;
+	}
+
+	function resetEmailStyleColor(key) {
+		const emails = ensureEmailSettings();
+		if (!emails) return;
+		emails.style.colors[key] = DEFAULT_EMAIL_COLORS[key];
+		touch();
+	}
+
+	function resetEmailStyleKey(key) {
+		const emails = ensureEmailSettings();
+		if (!emails) return;
+		emails.style[key] = DEFAULT_EMAIL_SETTINGS.style[key];
+		touch();
+	}
+
+	function mediaItemUrl(item) {
+		return item?.url || (item?.file ? `/pb/api/files/${item.collectionId}/${item.id}/${item.file}` : '');
 	}
 
 	function setTheme(key, value) {
@@ -2498,6 +3122,75 @@
 		}
 		panelView = 'menu';
 	}
+
+	async function scrollAiChatToBottom() {
+		await tick();
+		if (aiChatListEl) aiChatListEl.scrollTop = aiChatListEl.scrollHeight;
+	}
+
+	function clearAiChat() {
+		if (aiChatLoading) return;
+		// Vide l'affichage local : l'historique serveur est conservé en base
+		// pour le contexte de l'assistant. La conversation n'est pas rechargée
+		// à l'ouverture, donc l'affichage reste vide après reconnexion.
+		aiChatMessages = [];
+		aiChatError = '';
+		aiChatInput = '';
+	}
+
+	function onAiChatKeydown(event) {
+		if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+			event.preventDefault();
+			void sendEditorAiMessage(event);
+		}
+	}
+
+	async function sendEditorAiMessage(event) {
+		if (event?.preventDefault) event.preventDefault();
+		const message = aiChatInput.trim();
+		if (!message || aiChatLoading) return;
+		const history = aiChatMessages.slice(-12).map((item) => ({
+			role: item.role,
+			content: item.content
+		}));
+		aiChatError = '';
+		aiChatMessages = [...aiChatMessages, { role: 'user', content: message }];
+		aiChatInput = '';
+		aiChatLoading = true;
+		await scrollAiChatToBottom();
+		try {
+			const flushed = await flushLive();
+			if (!flushed) {
+				throw new Error('La dernière modification n’a pas pu être enregistrée avant l’envoi.');
+			}
+			const res = await fetch('/api/edit/ai', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ message, history, slug: editor.slug })
+			});
+			const result = await res.json().catch(() => null);
+			if (!res.ok) throw new Error(result?.message || 'L’assistant IA n’a pas pu répondre.');
+			let reply = String(result?.message || '').trim() || 'C’est fait.';
+			const warnings = Array.isArray(result?.warnings) ? result.warnings : [];
+			if (warnings.length) {
+				reply += `\n\n${warnings.map((warning) => `⚠ ${warning}`).join('\n')}`;
+			}
+			aiChatMessages = [...aiChatMessages, { role: 'assistant', content: reply }];
+			if (
+				result?.changedPages?.length ||
+				result?.changedSiteKeys?.length ||
+				result?.changedAdminKeys?.length
+			) {
+				const reloaded = await reloadEditing();
+				if (!reloaded) await invalidateAll();
+			}
+		} catch (error) {
+			aiChatError = error?.message || 'L’assistant IA n’a pas pu répondre.';
+		} finally {
+			aiChatLoading = false;
+			await scrollAiChatToBottom();
+		}
+	}
 </script>
 
 {#snippet renderFieldControl(field, currentValue, onSet, nested)}
@@ -2649,6 +3342,40 @@
 		</div>
 	{/each}
 {/snippet}
+
+{#snippet renderEmailTemplateField(field)}
+	{#if field.kind === 'textarea'}
+		<label class="cem-form-field cem-form-field-wide">
+			<span class="cem-form-label">{field.label}</span>
+			<textarea
+				class="cem-input cem-textarea"
+				rows={field.rows || 3}
+				placeholder={field.placeholder || ''}
+				value={emailTemplateValue(field.key)}
+				oninput={(event) => setEmailTemplateField(field.key, event.currentTarget.value)}
+			></textarea>
+		</label>
+	{:else if field.kind === 'select'}
+		<ChoiceSlider
+			label={field.label}
+			value={emailTemplateValue(field.key)}
+			options={field.options || []}
+			oninput={(value) => setEmailTemplateField(field.key, value)}
+		/>
+	{:else}
+		<label class="cem-form-field cem-form-field-wide">
+			<span class="cem-form-label">{field.label}</span>
+			<input
+				class="cem-input"
+				type="text"
+				placeholder={field.placeholder || ''}
+				value={emailTemplateValue(field.key)}
+				oninput={(event) => setEmailTemplateField(field.key, event.currentTarget.value)}
+			/>
+		</label>
+	{/if}
+{/snippet}
+
 
 {#if editor.site}
 	<div
@@ -2873,6 +3600,9 @@
 					<div class="cem-section-stack">
 						<p class="cem-settings-note">
 							Ajoutez un lien interne (ex. <code>/nouvelle-page</code>) puis créez la page correspondante.
+							Vous pouvez griser un lien pour l’afficher désactivé dans le menu (non cliquable) :
+							sa route devient alors inaccessible aux visiteurs (404), sauf pour les administrateurs
+							connectés.
 						</p>
 						{#each editor.site.navigation || [] as item, index}
 							{@const slug = hrefToSlug(item.href)}
@@ -2922,6 +3652,36 @@
 										>
 									</div>
 								</div>
+								<label class="cem-check-row cem-nav-dim-row">
+									<input
+										type="checkbox"
+										checked={Boolean(item.disabled)}
+										onchange={(event) => {
+											if (event.currentTarget.checked) {
+												item.disabled = true;
+											} else {
+												delete item.disabled;
+												delete item.hidden;
+											}
+											touch();
+										}}
+									/>
+									<span>Griser ce lien dans le menu (désactivé)</span>
+								</label>
+								{#if item.disabled}
+									<label class="cem-check-row cem-nav-dim-row">
+										<input
+											type="checkbox"
+											checked={Boolean(item.hidden)}
+											onchange={(event) => {
+												if (event.currentTarget.checked) item.hidden = true;
+												else delete item.hidden;
+												touch();
+											}}
+										/>
+										<span>Cacher ce lien du menu</span>
+									</label>
+								{/if}
 								{#if slug}
 									<div class="cem-nav-page-state">
 										{#if exists}
@@ -3218,6 +3978,14 @@
 							surcharge, la valeur bureau est utilisée.
 						</p>
 						{@render renderFields(formFields)}
+					{:else if themeSection === 'shop'}
+						<p class="cem-settings-note">
+							Apparence de la boutique, de la fiche produit, du panier et du menu
+							<strong>Mon panier</strong> (icône + nombre d'articles). Les produits et le panier
+							sont présentés sans vue carte, avec des séparateurs par bordure dans le panier.
+							Le bouton <strong>Mobile</strong> permet de régler une valeur propre au mobile.
+						</p>
+						{@render renderFields(shopFields)}
 					{:else if themeSection === 'radius'}
 						<p class="cem-settings-note">
 							Arrondi des boutons : 0 = coins carrés. Arrondi des images : 0 = arrondi automatique
@@ -3709,6 +4477,215 @@
 							onreset={() => resetGroupKey('reservation', 'max_participants', 5)}
 						/>
 					</div>
+								{:else if tab === 'emails'}
+					<div class="cem-section-stack cem-email-editor">
+						<p class="cem-settings-note">
+							Chaque e-mail est un modèle HTML + texte. Modifiez l’objet, les textes, les liens,
+							les libellés du récapitulatif et l’apparence : l’aperçu se met à jour en direct dans
+							la vue du site. Les éléments d’identité (logo, accroche, adresse, téléphone, e-mail)
+							proviennent de l’onglet <strong>Identité</strong>.
+						</p>
+						<label class="cem-form-field cem-form-field-wide">
+							<span class="cem-form-label">Modèle d’e-mail</span>
+							<select class="cem-input cem-select" bind:value={emailTemplateId}>
+								{#each EMAIL_TEMPLATE_OPTIONS as [id, label] (id)}
+									<option value={id}>{label}</option>
+								{/each}
+							</select>
+						</label>
+
+						<div class="cem-setting-group">
+							<h4 class="cem-group-title">Contenu de l’e-mail</h4>
+							{#each emailTemplateContentFields as field (field.key)}
+								{@render renderEmailTemplateField(field)}
+							{/each}
+						</div>
+
+						<div class="cem-setting-group">
+							<h4 class="cem-group-title">Boutons &amp; liens</h4>
+							{#each emailTemplateLinkFields as field (field.key)}
+								{@render renderEmailTemplateField(field)}
+							{/each}
+						</div>
+
+						<div class="cem-email-reset-row">
+							<button
+								type="button"
+								class="cem-btn cem-btn-danger cem-btn-small"
+								onclick={resetEmailTemplate}
+							>
+								Réinitialiser ce modèle
+							</button>
+						</div>
+
+						<div class="cem-dynamic-list">
+							{#each EMAIL_SECTIONS as [id, label] (id)}
+								{@const isOpen = emailOpenSection === id}
+								<div class="cem-dynamic-accordion" class:is-open={isOpen}>
+									<div class="cem-dynamic-accordion-head">
+										<button
+											type="button"
+											class="cem-dynamic-toggle"
+											aria-expanded={isOpen}
+											onclick={() => toggleEmailSection(id)}
+										>
+											<span class="cem-dynamic-chevron" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+											<span class="cem-dynamic-title">{label}</span>
+										</button>
+									</div>
+									{#if isOpen}
+										<div class="cem-dynamic-panel" transition:slide={{ duration: 220 }}>
+											{#if id === 'variables'}
+												<p class="cem-settings-note">
+													À insérer dans les champs texte, l’objet, les titres, les libellés ou les liens :
+												</p>
+												<dl class="cem-email-placeholders">
+													{#each EMAIL_PLACEHOLDERS as [token, description] (token)}
+														<div>
+															<dt><code>{token}</code></dt>
+															<dd>{description}</dd>
+														</div>
+													{/each}
+												</dl>
+											{:else if id === 'labels'}
+												<div class="cem-form-grid">
+													{#each EMAIL_LABEL_FIELDS as field (field.key)}
+														<label class="cem-form-field">
+															<span class="cem-form-label">{field.label}</span>
+															<input
+																class="cem-input"
+																type="text"
+																value={emailLabelValue(field.key)}
+																oninput={(event) => setEmailLabel(field.key, event.currentTarget.value)}
+															/>
+														</label>
+													{/each}
+												</div>
+											{:else if id === 'style'}
+												{#each EMAIL_STYLE_COLOR_GROUPS as group (group.title)}
+													<div class="cem-setting-group">
+														<h4 class="cem-group-title">{group.title}</h4>
+														{#each group.fields as field (field.key)}
+															<ColorField
+																label={field.label}
+																value={emailColorValue(field.key)}
+																allowAuto={false}
+																fallback={DEFAULT_EMAIL_COLORS[field.key] || '#000000'}
+																palette={palette}
+																oninput={(value) => setEmailStyleColor(field.key, value)}
+																onreset={() => resetEmailStyleColor(field.key)}
+															/>
+														{/each}
+													</div>
+												{/each}
+												<div class="cem-setting-group">
+													<h4 class="cem-group-title">Typographie &amp; dimensions</h4>
+													{#each EMAIL_STYLE_TEXT_FIELDS as field (field.key)}
+														<label class="cem-form-field cem-form-field-wide">
+															<span class="cem-form-label">{field.label}</span>
+															<input
+																class="cem-input"
+																type="text"
+																placeholder={field.placeholder || ''}
+																value={emailStyleValue(field.key)}
+																oninput={(event) => setEmailStyle(field.key, event.currentTarget.value)}
+															/>
+														</label>
+													{/each}
+													{#each EMAIL_STYLE_NUMBER_FIELDS as field (field.key)}
+														<ParamSlider
+															label={field.label}
+															value={emailStyleNumber(field.key, DEFAULT_EMAIL_SETTINGS.style[field.key])}
+															min={field.min}
+															max={field.max}
+															step={field.step}
+															unit={field.unit || ''}
+															oninput={(value) => setEmailStyle(field.key, value)}
+															onreset={() => resetEmailStyleKey(field.key)}
+														/>
+													{/each}
+												</div>
+												<div class="cem-setting-group">
+													<h4 class="cem-group-title">En-tête</h4>
+													<div class="cem-form-field cem-form-field-wide">
+														<span class="cem-form-label">Logo image (GIF animé — vide = logo texte)</span>
+														<div class="cem-email-logo-row">
+															<input
+																class="cem-input"
+																type="text"
+																placeholder="/pb/api/files/… ou https://…"
+																value={emailStyleValue('logo_image')}
+																oninput={(event) => setEmailStyle('logo_image', event.currentTarget.value)}
+															/>
+															<button
+																type="button"
+																class="cem-btn cem-btn-primary cem-btn-small"
+																onclick={() =>
+																	openMedia((item) => setEmailStyle('logo_image', mediaItemUrl(item)))}
+															>
+																Médiathèque
+															</button>
+														</div>
+													</div>
+													{#each EMAIL_STYLE_HEADER_NUMBER_FIELDS as field (field.key)}
+														<ParamSlider
+															label={field.label}
+															value={emailStyleNumber(field.key, DEFAULT_EMAIL_SETTINGS.style[field.key])}
+															min={field.min}
+															max={field.max}
+															step={field.step}
+															unit={field.unit || ''}
+															oninput={(value) => setEmailStyle(field.key, value)}
+															onreset={() => resetEmailStyleKey(field.key)}
+														/>
+													{/each}
+												</div>
+												<div class="cem-setting-group">
+													<h4 class="cem-group-title">Bordures</h4>
+													{#each EMAIL_STYLE_BORDER_FIELDS as field (field.key)}
+														<ParamSlider
+															label={field.label}
+															value={emailStyleNumber(field.key, DEFAULT_EMAIL_SETTINGS.style[field.key])}
+															min={field.min}
+															max={field.max}
+															step={field.step}
+															unit={field.unit || ''}
+															oninput={(value) => setEmailStyle(field.key, value)}
+															onreset={() => resetEmailStyleKey(field.key)}
+														/>
+													{/each}
+												</div>
+												<div class="cem-setting-group">
+													<h4 class="cem-group-title">Arrondis</h4>
+													{#each EMAIL_STYLE_RADIUS_FIELDS as field (field.key)}
+														<ParamSlider
+															label={field.label}
+															value={emailStyleNumber(field.key, DEFAULT_EMAIL_SETTINGS.style[field.key])}
+															min={field.min}
+															max={field.max}
+															step={field.step}
+															unit={field.unit || ''}
+															oninput={(value) => setEmailStyle(field.key, value)}
+															onreset={() => resetEmailStyleKey(field.key)}
+														/>
+													{/each}
+												</div>
+												<div class="cem-email-reset-row">
+													<button
+														type="button"
+														class="cem-btn cem-btn-danger cem-btn-small"
+														onclick={resetEmailSettings}
+													>
+														Réinitialiser tous les e-mails
+													</button>
+												</div>
+											{/if}
+										</div>
+									{/if}
+								</div>
+							{/each}
+						</div>
+					</div>
 				{/if}
 							</div>
 						</div>
@@ -3722,6 +4699,96 @@
 					Fermer
 				</button>
 			</footer>
+
+			<section class="cem-ai-editor" aria-label="Assistant IA de l’éditeur">
+				<header class="cem-ai-editor-head">
+					<div>
+						<p class="cem-ai-editor-eyebrow">Assistant IA</p>
+						<h3 class="cem-ai-editor-title">Modifier le site par conversation</h3>
+					</div>
+					<div class="cem-ai-editor-head-actions">
+						{#if aiChatMessages.length > 0}
+							<button
+								type="button"
+								class="cem-ai-editor-toggle"
+								disabled={aiChatLoading}
+								title="Effacer la conversation affichée"
+								onclick={clearAiChat}
+							>
+								Effacer
+							</button>
+						{/if}
+						<button
+							type="button"
+							class="cem-ai-editor-toggle"
+							aria-expanded={aiChatOpen}
+							onclick={() => (aiChatOpen = !aiChatOpen)}
+						>
+							{aiChatOpen ? 'Réduire' : 'Ouvrir'}
+						</button>
+					</div>
+				</header>
+				{#if aiChatOpen}
+					<div class="cem-ai-editor-messages" bind:this={aiChatListEl} aria-live="polite">
+						{#each aiChatMessages as item, index (index)}
+							<div class="cem-ai-editor-msg is-{item.role}">
+								<span class="cem-ai-editor-msg-role">
+									{item.role === 'user' ? 'Vous' : 'Assistant IA'}
+								</span>
+								<div class="cem-ai-editor-msg-body">{item.content}</div>
+							</div>
+						{/each}
+						{#if aiChatLoading}
+							<div class="cem-ai-editor-typing">L’assistant IA analyse votre demande…</div>
+						{/if}
+					</div>
+					{#if aiChatError}
+						<p class="cem-ai-editor-error" role="alert">{aiChatError}</p>
+					{/if}
+					<form class="cem-ai-editor-form" onsubmit={sendEditorAiMessage}>
+						<textarea
+							rows="5"
+							placeholder="Ex. : Rends le titre plus court et ajoute une phrase sur les cours du samedi."
+							aria-label="Votre demande à l’assistant IA"
+							disabled={aiChatLoading}
+							bind:value={aiChatInput}
+							onkeydown={onAiChatKeydown}
+						></textarea>
+						<div class="cem-ai-editor-actions">
+							<button
+								type="submit"
+								class="cem-btn cem-btn-dark cem-btn-small"
+								disabled={aiChatLoading || !aiChatInput.trim()}
+							>
+								{aiChatLoading ? '…' : 'Envoyer'}
+							</button>
+						</div>
+					</form>
+				{/if}
+			</section>
 		</aside>
 	</div>
+
+	{#if emailSitePreviewVisible}
+		<div
+			class="cem-email-site-preview"
+			data-mosa-chrome
+			aria-label="Aperçu en direct de l’e-mail"
+		>
+			<div class="cem-email-site-preview-head">
+				<span class="cem-email-site-preview-eyebrow">
+					Aperçu en direct — {activeEmailTemplateLabel}
+				</span>
+				<span class="cem-email-site-preview-subject" title={emailPreview.subject}>
+					{emailPreview.subject}
+				</span>
+			</div>
+			<iframe
+				class="cem-email-site-preview-frame"
+				title="Aperçu de l’e-mail"
+				sandbox=""
+				srcdoc={emailPreview.html}
+			></iframe>
+		</div>
+	{/if}
 {/if}

@@ -1,12 +1,14 @@
 import { json } from '@sveltejs/kit';
 import {
 	clientIp,
+	createMfaChallenge,
 	hitRateLimit,
 	rateLimit,
 	resetRateLimit,
 	setSession,
-	verifyAdminCredentials
+	verifyAdminAccount
 } from '$server/auth.js';
+import { getMfaConfig } from '$server/mfa.js';
 
 export async function POST({ request, cookies, getClientAddress }) {
 	const body = await request.json().catch(() => null);
@@ -28,20 +30,34 @@ export async function POST({ request, cookies, getClientAddress }) {
 		);
 	}
 
-	if (!verifyAdminCredentials(identity, password)) {
+	let account;
+	try {
+		account = await verifyAdminAccount(identity, password);
+	} catch (error) {
+		console.warn('[auth] vérification du compte impossible :', error?.message || error);
+		return json(
+			{ message: 'Service de connexion momentanément indisponible. Réessayez dans un instant.' },
+			{ status: 503 }
+		);
+	}
+	if (!account) {
 		hitRateLimit(key);
 		return json({ message: 'Identifiants incorrects.' }, { status: 401 });
 	}
 
 	resetRateLimit(key);
-	const displayName = String(body.name || 'Administrateur');
-	setSession(
-		cookies,
-		{ id: 'admin', email: identity.toLowerCase(), name: displayName },
-		{ secure: process.env.NODE_ENV === 'production' }
-	);
-
 	let next = String(body.next || '/admin');
 	if (!next.startsWith('/') || next.startsWith('//')) next = '/admin';
+
+	const mfa = await getMfaConfig(account.email);
+	if (mfa.enabled) {
+		const challenge = createMfaChallenge(account, next, 'login');
+		return json({ ok: true, mfaRequired: true, challenge, next });
+	}
+
+	// La MFA est facultative par compte : un administrateur qui ne l'a pas
+	// activée se connecte directement, puis peut l'activer dans l'onglet Sécurité.
+	setSession(cookies, account, { secure: process.env.NODE_ENV === 'production' });
+
 	return json({ ok: true, next });
 }

@@ -1,6 +1,9 @@
 import { pbList, pbCreate, pbUpdate, pbDelete } from './pb.js';
 import { PAGES } from '../../../scripts/content-data.mjs';
 import { DEFAULT_SETTINGS, mergeSettings } from '$lib/settings-defaults.js';
+import { DEFAULT_AI_SETTINGS, sanitizeAiSettings } from '$lib/ai-settings.js';
+import { normalizeCatalog } from '$lib/catalog.js';
+import { normalizeGalleries } from '$lib/galleries.js';
 
 const PAGES_FALLBACK = new Map(PAGES.map((page) => [page.slug, page.doc]));
 
@@ -39,6 +42,12 @@ function deepMerge(base, patch) {
  */
 export function effectiveSiteValue(key, value) {
 	const base = DEFAULT_SETTINGS[key];
+	if (key === 'catalog') {
+		return normalizeCatalog(value === null || value === undefined ? base : value);
+	}
+	if (key === 'galleries') {
+		return normalizeGalleries(value === null || value === undefined ? base : value);
+	}
 	if (value === null || value === undefined) {
 		return base === undefined ? null : structuredClone(base);
 	}
@@ -66,6 +75,7 @@ async function loadAllData() {
 
 	const result = {
 		site: structuredClone(DEFAULT_SETTINGS),
+		ai: structuredClone(DEFAULT_AI_SETTINGS),
 		pages: new Map(),
 		pageRecords: []
 	};
@@ -78,6 +88,22 @@ async function loadAllData() {
 
 		for (const row of siteRows.items) {
 			recordIds.site.set(row.key, row.id);
+			// La configuration de l'IA, la sécurité, les comptes administrateurs et
+			// la mémoire de l'assistant de l'éditeur restent privés.
+			if (
+				row.key === 'admin_mfa' ||
+				row.key === 'admin_users' ||
+				row.key === 'editor_ai_history'
+			) {
+				continue;
+			}
+			if (row.key === 'ai') {
+				const value = row.published ?? null;
+				if (value !== null && value !== undefined) {
+					result.ai = sanitizeAiSettings(value);
+				}
+				continue;
+			}
 			const value = row.published ?? null;
 			if (value !== null && value !== undefined) {
 				result.site[row.key] = effectiveSiteValue(row.key, value);
@@ -118,7 +144,25 @@ async function loadAllData() {
 
 export async function getSiteSettings() {
 	const data = await loadAllData();
-	return mergeSettings(DEFAULT_SETTINGS, data.site);
+	const settings = mergeSettings(DEFAULT_SETTINGS, data.site);
+	settings.catalog = normalizeCatalog(settings.catalog);
+	settings.galleries = normalizeGalleries(settings.galleries);
+	return settings;
+}
+
+export async function getCatalog() {
+	const settings = await getSiteSettings();
+	return settings.catalog;
+}
+
+export async function getGalleries() {
+	const settings = await getSiteSettings();
+	return settings.galleries;
+}
+
+export async function getAiSettings() {
+	const data = await loadAllData();
+	return structuredClone(data.ai || DEFAULT_AI_SETTINGS);
 }
 
 export async function getPage(slug) {
@@ -153,6 +197,14 @@ export async function getEditorState(slug) {
 	const site = {};
 	for (const item of siteRows.items) {
 		recordIds.site.set(item.key, item.id);
+		if (
+			item.key === 'ai' ||
+			item.key === 'admin_mfa' ||
+			item.key === 'admin_users' ||
+			item.key === 'editor_ai_history'
+		) {
+			continue;
+		}
 		site[item.key] = effectiveSiteValue(item.key, item.published ?? null);
 	}
 	return {

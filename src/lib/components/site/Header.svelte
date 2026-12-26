@@ -21,6 +21,8 @@
 	} from '$lib/edit/harmony.js';
 	import { whenInitialPageImagesReady } from '$lib/navigation/image-preload.js';
 	import { siteIntro } from '$lib/intro/site-intro.svelte.js';
+	import { cart, cartCount } from '$lib/shop/cart.svelte.js';
+	import Icon from '$lib/components/ui/Icon.svelte';
 	import EditableText from './EditableText.svelte';
 
 	let { site, user = null, isHome = false } = $props();
@@ -31,6 +33,7 @@
 	let barLogoEl = $state(null);
 	let mobileHeaderOpen = $state(false);
 	let mobileBarHidden = $state(false);
+	const cartItemsCount = $derived(cartCount(cart.items));
 	let isMobileViewport = $state(false);
 	let headerTween = null;
 	let mobileContinuousActive = false;
@@ -41,7 +44,14 @@
 	const currentTheme = $derived((editor.active && editor.site?.theme) || site?.theme || {});
 	const editable = $derived(Boolean(editor.active && !editor.settingsOpen));
 	const identity = $derived(currentSite.identity || {});
-	const navigation = $derived(currentSite.navigation || []);
+	const allNavigation = $derived(currentSite.navigation || []);
+	// Un lien caché reste dans les réglages de navigation mais n'est pas rendu
+	// dans le menu (on conserve son index d'origine pour l'édition en place).
+	const navigation = $derived(
+		allNavigation
+			.map((item, sourceIndex) => ({ item, sourceIndex }))
+			.filter(({ item }) => !item.hidden)
+	);
 
 	const logoLines = $derived([identity.logo_line1 || '', identity.logo_line2 || '']);
 	function tokenizeLabel(text, startIndex = 0) {
@@ -78,7 +88,7 @@
 	});
 	const menuTokens = $derived.by(() => {
 		let index = 0;
-		return navigation.map((item) => {
+		return navigation.map(({ item }) => {
 			const result = tokenizeLabel(item.label || '', index);
 			index = result.nextIndex;
 			return result.tokens;
@@ -1031,19 +1041,31 @@
 			{/each}
 		</span>
 	</a>
-	<button
-		type="button"
-		class="cem-mobile-burger"
-		class:is-open={mobileHeaderOpen}
-		aria-label={mobileHeaderOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-		aria-expanded={mobileHeaderOpen}
-		aria-controls="cem-site-header"
-		onclick={toggleMobileHeader}
-	>
-		<span></span>
-		<span></span>
-		<span></span>
-	</button>
+	<div class="cem-mobile-bar-actions">
+		{#if cartItemsCount > 0 && !editable}
+			<a
+				href="/panier"
+				class="cem-cart-link cem-cart-link-bar"
+				aria-label={`Mon panier : ${cartItemsCount} article${cartItemsCount > 1 ? 's' : ''}`}
+			>
+				<span class="cem-cart-link-icon"><Icon name="cart" size={22} stroke={1.7} /></span>
+				<span class="cem-cart-badge">{cartItemsCount > 99 ? '99+' : cartItemsCount}</span>
+			</a>
+		{/if}
+		<button
+			type="button"
+			class="cem-mobile-burger"
+			class:is-open={mobileHeaderOpen}
+			aria-label={mobileHeaderOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+			aria-expanded={mobileHeaderOpen}
+			aria-controls="cem-site-header"
+			onclick={toggleMobileHeader}
+		>
+			<span></span>
+			<span></span>
+			<span></span>
+		</button>
+	</div>
 </div>
 
 <header
@@ -1175,11 +1197,13 @@
 		</div>
 	</div>
 	<ul class="site-menu" data-menu-layout={currentTheme.menu_layout || 'list'}>
-		{#each navigation as item, index (index)}
-			<li style={`--cem-menu-item-index:${index}`}>
+		{#each navigation as { item, sourceIndex }, index (sourceIndex)}
+			<li style={`--cem-menu-item-index:${index}`} class:is-disabled={Boolean(item.disabled)}>
 				{#if editable}
 					<a
 						href={item.href}
+						class:is-disabled={Boolean(item.disabled)}
+						aria-disabled={item.disabled ? 'true' : undefined}
 						onclick={(event) => {
 							if (editor.active) event.preventDefault();
 						}}
@@ -1188,20 +1212,29 @@
 							as="span"
 							value={item.label}
 							placeholder="Lien"
-							oninput={(v) => updateNavLabel(index, v)}
+							oninput={(v) => updateNavLabel(sourceIndex, v)}
 						/>
 					</a>
 				{:else}
 					<a
 						href={item.href}
 						aria-label={item.label}
-						aria-current={isActiveNav(item.href) ? 'page' : undefined}
-						class:is-active-page={isActiveNav(item.href)}
+						aria-disabled={item.disabled ? 'true' : undefined}
+						tabindex={item.disabled ? -1 : undefined}
+						aria-current={!item.disabled && isActiveNav(item.href) ? 'page' : undefined}
+						class:is-active-page={!item.disabled && isActiveNav(item.href)}
 						class:is-active-suppressed={activeMenuSuppressed && isActiveNav(item.href)}
-						style={activeMenuStyle(item.href)}
-						onpointerenter={onMenuEnter}
-						onpointerleave={onMenuLeave}
-						onclick={onMobileMenuClick}
+						class:is-disabled={Boolean(item.disabled)}
+						style={item.disabled ? undefined : activeMenuStyle(item.href)}
+						onpointerenter={item.disabled ? undefined : onMenuEnter}
+						onpointerleave={item.disabled ? undefined : onMenuLeave}
+						onclick={(event) => {
+							if (item.disabled) {
+								event.preventDefault();
+								return;
+							}
+							onMobileMenuClick(event);
+						}}
 					>
 						{#each menuTokens[index] || [] as token, tokenIndex (tokenIndex)}
 							{#if token.type === 'word'}
@@ -1220,3 +1253,14 @@
 		{/each}
 	</ul>
 </header>
+{#if cartItemsCount > 0 && !editable}
+	<a
+		href="/panier"
+		class="cem-cart-link cem-cart-link-corner"
+		aria-label={`Mon panier : ${cartItemsCount} article${cartItemsCount > 1 ? 's' : ''}`}
+	>
+		<span class="cem-cart-link-icon"><Icon name="cart" size={22} stroke={1.7} /></span>
+		<span class="cem-cart-link-label">Mon panier</span>
+		<span class="cem-cart-badge">{cartItemsCount > 99 ? '99+' : cartItemsCount}</span>
+	</a>
+{/if}

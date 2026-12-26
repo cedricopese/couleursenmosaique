@@ -14,6 +14,7 @@ export const live = $state({
 	themesVersion: 0,
 	mediaVersion: 0,
 	appointmentsVersion: 0,
+	messagesVersion: 0,
 	lastEventAt: 0,
 	resyncCount: 0
 });
@@ -88,6 +89,11 @@ function handleLiveEvent(event) {
 
 	if (event.type === 'appointments') {
 		live.appointmentsVersion += 1;
+		return;
+	}
+
+	if (event.type === 'messages') {
+		live.messagesVersion += 1;
 		return;
 	}
 

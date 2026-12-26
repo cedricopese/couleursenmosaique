@@ -9,6 +9,7 @@
  */
 
 const http = require('node:http');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -27,6 +28,45 @@ const PROXY_KEY = (() => {
 		return '';
 	}
 })();
+const ADMIN_KEY = (() => {
+	if (process.env.PB_ADMIN_KEY) return String(process.env.PB_ADMIN_KEY).trim();
+	try {
+		return fs.readFileSync(path.join(APP_DIR, 'admin.key'), 'utf8').trim();
+	} catch {
+		return '';
+	}
+})();
+const ADMIN_COOKIE = 'cem_pb_admin';
+
+function safeEqual(a, b) {
+	const ba = Buffer.from(String(a ?? ''));
+	const bb = Buffer.from(String(b ?? ''));
+	if (!ba.length || ba.length !== bb.length) return false;
+	return crypto.timingSafeEqual(ba, bb);
+}
+
+function adminCookieValue() {
+	if (!ADMIN_KEY) return '';
+	return crypto.createHmac('sha256', ADMIN_KEY).update('cem-pb-admin-v1').digest('hex');
+}
+
+function parseCookies(header) {
+	const out = {};
+	for (const part of String(header || '').split(';')) {
+		const idx = part.indexOf('=');
+		if (idx === -1) continue;
+		const key = part.slice(0, idx).trim();
+		const value = part.slice(idx + 1).trim();
+		if (key) out[key] = decodeURIComponent(value);
+	}
+	return out;
+}
+
+function hasAdminCookie(req) {
+	if (!ADMIN_KEY) return false;
+	const cookies = parseCookies(req.headers.cookie || '');
+	return safeEqual(cookies[ADMIN_COOKIE], adminCookieValue());
+}
 
 let starting = null;
 let lastHealthOk = 0;
@@ -183,18 +223,40 @@ function cleanHeaders(headers) {
 
 async function handle(req, res) {
 	const url = stripBase(req.url || '/');
+	const parsed = new URL(url, 'http://localhost');
+	const pathname = parsed.pathname;
 
-	// L'admin PocketBase n'est pas exposé.
-	if (url === '/_/' || url.startsWith('/_/')) {
-		res.writeHead(404, { 'content-type': 'application/json; charset=utf-8' });
-		res.end(JSON.stringify({ message: 'Not found', status: 404 }));
-		return;
+	// Admin PocketBase : accès via URL secrète (?key=...) puis cookie signé.
+	// Les assets /_/ et l'auth superuser restent protégés.
+	if (pathname === '/_' || pathname.startsWith('/_/')) {
+		if (!ADMIN_KEY) {
+			res.writeHead(404, { 'content-type': 'application/json; charset=utf-8' });
+			res.end(JSON.stringify({ message: 'Not found', status: 404 }));
+			return;
+		}
+		const provided = parsed.searchParams.get('key') || '';
+		if (provided && safeEqual(provided, ADMIN_KEY)) {
+			res.writeHead(302, {
+				'cache-control': 'no-store',
+				location: '/pb/_/',
+				'set-cookie': `${ADMIN_COOKIE}=${adminCookieValue()}; Path=/pb; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`
+			});
+			res.end();
+			return;
+		}
+		if (!hasAdminCookie(req)) {
+			res.writeHead(404, { 'content-type': 'application/json; charset=utf-8' });
+			res.end(JSON.stringify({ message: 'Not found', status: 404 }));
+			return;
+		}
 	}
 
-	// L'authentification superuser est réservée au serveur du site.
-	if (url.startsWith('/api/collections/_superusers')) {
+	// L'authentification superuser est réservée au serveur du site ou à
+	// l'admin PocketBase ouverte avec le cookie d'accès.
+	if (pathname.startsWith('/api/collections/_superusers')) {
 		const provided = req.headers['x-cem-pb-key'] || '';
-		if (!PROXY_KEY || provided !== PROXY_KEY) {
+		const serverAllowed = Boolean(PROXY_KEY) && safeEqual(provided, PROXY_KEY);
+		if (!serverAllowed && !hasAdminCookie(req)) {
 			res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' });
 			res.end(JSON.stringify({ message: 'Forbidden', status: 403 }));
 			return;

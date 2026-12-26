@@ -8,13 +8,20 @@
 	import ContactForm from './ContactForm.svelte';
 	import ReservationForm from './ReservationForm.svelte';
 	import FaqAccordion from './FaqAccordion.svelte';
+	import GallerySlideshow from './GallerySlideshow.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
+	import { DEFAULT_FAQ_CTA, DEFAULT_FAQ_OUTRO } from '$lib/faq-defaults.js';
+	import { getGalleryById, normalizeGalleries } from '$lib/galleries.js';
 
 	let { doc } = $props();
 
 	const currentTheme = $derived(
 		(editor.active && editor.site?.theme) || live.site?.theme || pageState.data?.site?.theme || {}
 	);
+	const currentSite = $derived(
+		editor.active && editor.site ? editor.site : live.site || pageState.data?.site || {}
+	);
+	const galleries = $derived(normalizeGalleries(currentSite.galleries || []));
 
 	// Nombre de colonnes visibles d'une galerie (1 à 3) pour appliquer la hauteur
 	// d'image correspondante ; au-delà de 3 colonnes, la hauteur générale s'applique.
@@ -88,6 +95,19 @@
 		touch();
 	}
 
+	function faqOutro(block) {
+		return block.outro ?? DEFAULT_FAQ_OUTRO;
+	}
+
+	function faqCta(block) {
+		return block.cta === undefined ? DEFAULT_FAQ_CTA : block.cta;
+	}
+
+	function ensureFaqCta(block) {
+		if (!block.cta || typeof block.cta !== 'object') block.cta = { ...DEFAULT_FAQ_CTA };
+		return block.cta;
+	}
+
 	function addListItem(block) {
 		if (!block.items) block.items = [];
 		block.items.push('');
@@ -144,7 +164,9 @@
 				id,
 				type: 'faq',
 				heading: 'Questions Fréquentes',
-				items: [{ question: 'Nouvelle question?', answer: 'Votre réponse.' }]
+				items: [{ question: 'Nouvelle question?', answer: 'Votre réponse.' }],
+				outro: DEFAULT_FAQ_OUTRO,
+				cta: { ...DEFAULT_FAQ_CTA }
 			}),
 			list: () => ({
 				id,
@@ -158,6 +180,12 @@
 				type: 'gallery',
 				heading: 'Galerie',
 				images: []
+			}),
+			slideshow: () => ({
+				id,
+				type: 'slideshow',
+				heading: 'Galerie',
+				gallery_id: galleries[0]?.id || ''
 			}),
 			profile: () => ({
 				id,
@@ -299,9 +327,77 @@
 				{:else}
 					<FaqAccordion items={block.items || []} blockId={`faq-${block.id || index}`} />
 				{/if}
+				{#if editor.active && !editor.settingsOpen}
+					<EditableText
+						as="p"
+						class="wp-block-paragraph cem-faq-outro"
+						value={faqOutro(block)}
+						oninput={(value) => (block.outro = value)}
+						placeholder="Texte après les questions"
+						multiline
+					/>
+				{:else if faqOutro(block)}
+					<p class="wp-block-paragraph cem-faq-outro">{faqOutro(block)}</p>
+				{/if}
 				{#if editor.active}
 					<div class="cem-edit-controls">
 						<button type="button" onclick={() => addFaqItem(block)}>+ Question</button>
+						{#if !faqCta(block)}
+							<button
+								type="button"
+								onclick={() => {
+									block.cta = { ...DEFAULT_FAQ_CTA };
+									touch();
+								}}>+ Bouton</button
+							>
+						{:else}
+							<label class="cem-inline-label">
+								Lien du bouton
+								<input
+									class="cem-inline-input"
+									value={faqCta(block).href}
+									oninput={(event) => {
+										ensureFaqCta(block).href = event.currentTarget.value;
+										touch();
+									}}
+								/>
+							</label>
+							<button
+								type="button"
+								class="danger"
+								onclick={() => {
+									block.cta = null;
+									touch();
+								}}>Supprimer le bouton</button
+							>
+						{/if}
+					</div>
+				{/if}
+				{#if faqCta(block)}
+					<div class="wp-block-buttons is-layout-flex wp-block-buttons-is-layout-flex cem-faq-cta">
+						<div class="wp-block-button has-custom-font-size has-small-font-size">
+							<a
+								class="wp-block-button__link wp-element-button cem-btn-with-icon"
+								href={editor.active ? '#' : faqCta(block).href}
+								onclick={(event) => {
+									if (editor.active) event.preventDefault();
+								}}
+							>
+								<Icon name={ctaIconData(faqCta(block))} size={18} stroke={1.7} />
+								{#if editor.active && !editor.settingsOpen}
+									<EditableText
+										as="span"
+										value={faqCta(block).label}
+										oninput={(value) => {
+											ensureFaqCta(block).label = value;
+										}}
+										placeholder="Libellé"
+									/>
+								{:else}
+									<span>{faqCta(block).label}</span>
+								{/if}
+							</a>
+						</div>
 					</div>
 				{/if}
 			</div>
@@ -406,8 +502,8 @@
 									if (editor.active) event.preventDefault();
 								}}
 							>
-								<EditableText as="span" bind:value={block.cta.label} placeholder="Libellé" />
 								<Icon name={ctaIconData(block.cta)} size={18} stroke={1.7} />
+								<EditableText as="span" bind:value={block.cta.label} placeholder="Libellé" />
 							</a>
 						</div>
 					</div>
@@ -448,6 +544,43 @@
 				{#if editor.active}
 					<div class="cem-edit-controls">
 						<button type="button" onclick={() => addImage(block)}>+ Image</button>
+					</div>
+				{/if}
+			</div>
+		</div>
+	{:else if block.type === 'slideshow'}
+		{@const gallery = getGalleryById(galleries, block.gallery_id)}
+		<div class="wp-block-group cem-slideshow-block">
+			<div class="wp-block-group__inner-container is-layout-constrained wp-block-group-is-layout-constrained">
+				{#if block.heading || editor.active}
+					<EditableText
+						as="h2"
+						class="wp-block-heading has-large-font-size"
+						bind:value={block.heading}
+						placeholder="Titre du diaporama"
+					/>
+				{/if}
+				<GallerySlideshow {gallery} editable={editor.active} />
+				{#if gallery?.description}
+					<p class="wp-block-paragraph cem-slideshow-description">{gallery.description}</p>
+				{/if}
+				{#if editor.active}
+					<div class="cem-edit-controls cem-slideshow-controls">
+						<label>
+							Galerie
+							<select
+								value={block.gallery_id}
+								onchange={(event) => {
+									block.gallery_id = event.currentTarget.value;
+									touch();
+								}}
+							>
+								<option value="">— Choisir une galerie —</option>
+								{#each galleries as item (item.id)}
+									<option value={item.id}>{item.title} ({item.images.length})</option>
+								{/each}
+							</select>
+						</label>
 					</div>
 				{/if}
 			</div>
@@ -615,5 +748,6 @@
 		<button type="button" onclick={() => addBlock('faq')}>+ Bloc FAQ</button>
 		<button type="button" onclick={() => addBlock('list')}>+ Bloc liste</button>
 		<button type="button" onclick={() => addBlock('gallery')}>+ Bloc galerie</button>
+		<button type="button" onclick={() => addBlock('slideshow')}>+ Bloc diaporama</button>
 	</div>
 {/if}

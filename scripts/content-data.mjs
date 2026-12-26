@@ -1,15 +1,13 @@
-export const SLOTS = [
-	{ value: 'matin', label: 'Matin en semaine (9h30 – 12h)' },
-	{ value: 'samedi_matin', label: 'Samedi matin (9h30 – 12h)' },
-	{ value: 'samedi_apresmidi', label: 'Samedi après-midi (14h – 17h)' }
-];
+import { DEFAULT_EMAIL_SETTINGS } from '../src/lib/email-settings.js';
+import { DEFAULT_CATALOG } from '../src/lib/catalog.js';
+import { DEFAULT_FAQ_CTA, DEFAULT_FAQ_OUTRO } from '../src/lib/faq-defaults.js';
 
-export const COURSES = [
-	'Cours adulte',
-	'Cours enfant (à partir de 7 ans)',
-	'Cours duo / famille',
-	'Groupe (sur demande)'
-];
+export const SLOTS = DEFAULT_CATALOG.slots.map((slot) => ({
+	value: slot.id,
+	label: slot.label
+}));
+
+export const COURSES = DEFAULT_CATALOG.courses.map((course) => course.label);
 
 export const FAQ_ITEMS = [
 	{
@@ -96,6 +94,17 @@ export const DEFAULT_SITE_DATA = {
 		site_padding_mobile: [0, 0, 0, 0],
 		main_gap: 0,
 		content_gap: 0,
+		// Pages de la boutique : marges extérieures / intérieures paramétrables
+		shop_page_margin: [8, 0, 8, 0],
+		shop_page_padding: [32, 32, 32, 32],
+		product_content_margin: [0, 0, 0, 0],
+		product_content_padding: [0, 0, 0, 0],
+		product_columns_gap: 28,
+		shop_products_per_page: 12,
+		shop_show_description: true,
+		shop_show_add_button: true,
+		shop_card_footer_margin: [0, 0, 0, 0],
+		shop_card_footer_padding: [4, 0, 0, 0],
 		// Répartition des listes et galeries
 		list_layout: 'list',
 		list_columns: 2,
@@ -136,6 +145,7 @@ export const DEFAULT_SITE_DATA = {
 		menu_hover_color: '',
 		menu_hover_bg: '',
 		menu_item_bg: '',
+		menu_disabled_color: '#9ca3af',
 		menu_item_padding: [0, 0, 0, 0],
 		menu_item_radius: 0,
 		// Identité de l'atelier (bloc sous le logo : accroche, auteure, adresse, téléphone)
@@ -329,16 +339,18 @@ export const DEFAULT_SITE_DATA = {
 	navigation: [
 		{ label: 'Atelier', href: '/atelier' },
 		{ label: 'Cours & Stages', href: '/cours-stages' },
-		{ label: 'Boutique', href: '#' },
+		{ label: 'Boutique', href: '/boutique' },
 		{ label: 'Contact', href: '/contact' }
 	],
 	reservation: {
 		intro:
 			'Réservez votre cours ou stage de mosaïque en choisissant une date et un créneau. Nous vous confirmons le rendez-vous par e-mail ou par téléphone.',
 		note:
-			'Réservation préalable les matins en semaine de 9h30 à 12h et les samedis. Maximum 5 personnes par atelier.',
+			'Réservation préalable les matins en semaine de 9h30 à 12h et les samedis.\nMaximum 5 personnes par atelier.',
 		max_participants: 5
 	},
+	catalog: structuredClone(DEFAULT_CATALOG),
+	galleries: [],
 	seo: {
 		site_name: 'Couleurs En Mosaïque',
 		title_template: '%s — Couleurs En Mosaïque',
@@ -366,7 +378,18 @@ export const DEFAULT_SITE_DATA = {
 		same_as: '',
 		locale: 'fr_FR',
 		author: 'Florence Sagnard'
-	}
+	},
+	payment: {
+		price_cents: 2800,
+		currency: 'eur',
+		refund_days: 7,
+		gift_refund_days: 14,
+		product_course_id: '',
+		product_gift_id: '',
+		course_products: {},
+		slot_products: {}
+	},
+	emails: structuredClone(DEFAULT_EMAIL_SETTINGS)
 };
 
 
@@ -400,7 +423,9 @@ export const PAGES = [
 					id: 'faq',
 					type: 'faq',
 					heading: 'Questions Fréquentes',
-					items: FAQ_ITEMS
+					items: FAQ_ITEMS,
+					outro: DEFAULT_FAQ_OUTRO,
+					cta: { ...DEFAULT_FAQ_CTA }
 				}
 			]
 		}
@@ -453,7 +478,9 @@ export const PAGES = [
 					id: 'faq',
 					type: 'faq',
 					heading: 'Questions Fréquentes',
-					items: FAQ_ITEMS
+					items: FAQ_ITEMS,
+					outro: DEFAULT_FAQ_OUTRO,
+					cta: { ...DEFAULT_FAQ_CTA }
 				}
 			]
 		}
@@ -488,7 +515,7 @@ export const PAGES = [
 					text:
 						'Réservez votre cours ou stage de mosaïque en choisissant une date et un créneau. Nous vous confirmons le rendez-vous par e-mail ou par téléphone.',
 					note:
-						'Réservation préalable les matins en semaine de 9h30 à 12h et les samedis. Maximum 5 personnes par atelier.'
+						'Réservation préalable les matins en semaine de 9h30 à 12h et les samedis.\nMaximum 5 personnes par atelier.'
 				}
 			]
 		}
@@ -546,8 +573,7 @@ export const PAGES = [
 					type: 'section',
 					heading: 'Éditeur du site',
 					paragraphs: [
-						'Le site couleursenmosaique.fr est édité par l’atelier Couleurs En Mosaïque, activité de Florence Sagnard, artiste mosaïste.',
-						'Adresse : 103 rue Pasteur, 59110 La Madeleine, France\nTéléphone : [06 52 24 15 73](tel:+33652241573)\nE-mail : [contact@couleursenmosaique.fr](mailto:contact@couleursenmosaique.fr)'
+						'Le site couleursenmosaique.fr est édité par Florence Sagnard, artiste mosaïste exerçant sous le nom Couleurs En Mosaïque. Elle exerce en tant qu’entrepreneur individuel et son entreprise est immatriculée sous le SIRET 891 299 059 00016.'
 					],
 					images: []
 				},

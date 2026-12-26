@@ -1,0 +1,258 @@
+.cem-payment-page {
+	width: min(100%, 760px);
+	margin: 0 auto;
+	padding: 8px 0 48px;
+	color: var(--cem-text, #14110e);
+	font-family: var(--cem-font-body, Poppins, sans-serif);
+}
+
+.cem-payment-page .cem-payment-title {
+	display: block;
+	margin: 0 0 12px;
+	font-size: clamp(2rem, 5vw, 3.2rem);
+	line-height: 1.05;
+	letter-spacing: -0.03em;
+}
+
+.cem-payment-secured {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--cem-success-color, #1b7a3d);
+	margin-bottom: clamp(30px, 6vh, 56px);
+}
+
+.cem-payment-alert {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin: 0 0 18px;
+	padding: 13px 16px;
+	border-radius: 12px;
+	font-size: 0.86rem;
+	line-height: 1.55;
+	border: 1px solid transparent;
+}
+
+.cem-payment-alert.is-success {
+	background: #eaf7ee;
+	border-color: #b8e2c5;
+	color: #1d6b38;
+}
+
+.cem-payment-alert.is-danger {
+	background: #fdeeee;
+	border-color: #f0c0c0;
+	color: #992d2d;
+}
+
+.cem-payment-alert.is-neutral {
+	background: #faf7f2;
+	border-color: #e7dfd3;
+	color: #5f574d;
+}
+
+.cem-payment-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 16px;
+	margin: 0 0 clamp(24px, 4vh, 38px);
+}
+
+.cem-payment-status-line {
+	display: flex;
+	align-items: center;
+	margin: 0;
+}
+
+.cem-payment-badge {
+	display: inline-flex;
+	align-items: center;
+	border-radius: 999px;
+	padding: 6px 12px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+	border: 1px solid transparent;
+}
+
+.cem-payment-badge.is-paid {
+	background: #e7f5ec;
+	color: #1f7a3d;
+	border-color: #b9e1c6;
+}
+
+.cem-payment-badge.is-waiting {
+	background: #fff3dd;
+	color: #8a5300;
+	border-color: #f0d7a6;
+}
+
+.cem-payment-badge.is-cancelled {
+	background: #fbeaea;
+	color: #a83232;
+	border-color: #efc3c3;
+}
+
+.cem-payment-badge.is-neutral {
+	background: #f3f1ec;
+	color: #575149;
+	border-color: #e3ded5;
+}
+
+.cem-payment-reference {
+	margin: 0;
+	font-size: 0.85rem;
+	line-height: 1.4;
+	color: var(--cem-form-help-color, #575757);
+}
+
+.cem-payment-reference span {
+	font-weight: 600;
+}
+
+.cem-payment-details {
+	display: grid;
+	gap: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+}
+
+.cem-payment-detail {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	margin: 0;
+	padding: 24px 0;
+	border: 0;
+	border-bottom: 1px dashed #e9e4dc;
+	background: none;
+	box-shadow: none;
+	text-align: left;
+}
+
+.cem-payment-detail:first-child {
+	padding-top: 0;
+}
+
+.cem-payment-detail:last-child {
+	border-bottom: 0;
+	padding-bottom: 0;
+}
+
+.cem-payment-detail dt {
+	margin: 0;
+	padding: 0;
+	font-size: var(--cem-paragraph-font-size, 1rem);
+	font-weight: 600;
+	line-height: 1.45;
+	color: var(--cem-paragraph-color, var(--cem-text, #14110e));
+}
+
+.cem-payment-detail dd {
+	margin: 0;
+	padding: 0;
+	font-size: var(--cem-paragraph-font-size, 1rem);
+	font-weight: 400;
+	line-height: 1.45;
+	color: var(--cem-paragraph-color, var(--cem-text, #14110e));
+}
+
+.cem-payment-sub {
+	display: block;
+	margin-top: 2px;
+	font-size: 0.8rem;
+	color: var(--cem-form-help-color, #6b655d);
+}
+
+.cem-payment-total-card {
+	margin-top: 28px;
+	padding: 0;
+	border: 0;
+	border-top: 3px solid #e9e4dc;
+	border-bottom: 3px solid #e9e4dc;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.cem-payment-total-row {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+	margin: 16px 0;
+}
+
+.cem-payment-total-label {
+	font-size: var(--cem-paragraph-font-size, 1rem);
+	font-weight: 600;
+	line-height: 1.45;
+	color: var(--cem-paragraph-color, var(--cem-text, #14110e));
+}
+
+.cem-payment-total-price {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4px;
+	text-align: right;
+}
+
+.cem-payment-total-price strong {
+	font-size: 1.65rem;
+	line-height: 1.1;
+	font-weight: 700;
+}
+
+.cem-payment-total-detail {
+	margin: 0;
+	font-size: 0.8rem;
+	line-height: 1.4;
+	color: var(--cem-form-help-color, #6b655d);
+}
+
+.cem-payment-actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 22px;
+}
+
+.cem-payment-pay {
+	width: auto;
+	max-width: 100%;
+	margin: 0;
+}
+
+.cem-payment-info {
+	margin: 0;
+	font-family: var(--cem-font-body, Poppins, sans-serif);
+	font-size: 0.8rem;
+	font-weight: 400;
+	line-height: 1.55;
+	color: var(--cem-form-help-color, #6b655d);
+	text-align: right;
+}
+
+.cem-payment-refund {
+	margin-top: 20px;
+}
+
+.cem-payment-note {
+	margin-top: 10px;
+}
+
+.cem-nowrap {
+	white-space: nowrap;
+}

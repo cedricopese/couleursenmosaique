@@ -1,0 +1,25 @@
+# Couleurs En Mosaique - application SvelteKit (base /cem) sur demos.attractives.fr
+# A placer dans /home/hrgp5158/demos.attractives.fr/.htaccess
+PassengerEnabled On
+PassengerAppRoot "/home/hrgp5158/cem-attractives-app"
+PassengerBaseURI "/"
+PassengerNodejs "/opt/alt/alt-nodejs22/root/usr/bin/node"
+PassengerAppType node
+PassengerStartupFile "server.cjs"
+PassengerFriendlyErrorPages off
+
+RewriteEngine On
+
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+RewriteRule ^$ /cem/ [R=302,L]
+RewriteRule ^cem$ /cem/ [R=301,L]
+
+RewriteCond %{REQUEST_URI} ^/pb(?:/|$)
+RewriteRule ^ - [L]
+
+RewriteCond %{REQUEST_URI} !^/cem(?:/|$)
+RewriteRule ^(.*)$ /cem/$1 [L]
+
+Options -Indexes

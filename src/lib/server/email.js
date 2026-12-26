@@ -1,84 +1,63 @@
-import nodemailer from 'nodemailer';
 import { env } from '$env/dynamic/private';
+import { getSiteSettings } from './content.js';
+import { createMailer } from './email-core.js';
 
-function esc(value) {
-	return String(value ?? '')
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;');
-}
+export { diffAppointment as buildAppointmentChanges } from '$lib/email-templates.js';
 
-function transport() {
-	const host = env.SMTP_HOST;
-	if (!host) return null;
-	const port = Number(env.SMTP_PORT || 465);
-	const secure = String(env.SMTP_SECURE || 'true') !== 'false';
-	return nodemailer.createTransport({
-		host,
-		port,
-		secure,
-		auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS || '' } : undefined
-	});
-}
-
-export async function sendContactNotification({ name, firstname, email, phone, subject, message, appointment = null }) {
-	const t = transport();
-	if (!t) {
-		console.info('[mail] SMTP non configuré — notification non envoyée.');
-		return { sent: false };
-	}
-	const from = env.MAIL_FROM || 'Couleurs En Mosaïque <contact@couleursenmosaique.fr>';
-	const to = env.MAIL_TO || 'contact@couleursenmosaique.fr';
-	const fullName = `${firstname || ''} ${name || ''}`.trim();
-
-	const rows = [
-		`<p><strong>Nom :</strong> ${esc(fullName)}</p>`,
-		`<p><strong>E-mail :</strong> ${esc(email)}</p>`,
-		`<p><strong>Téléphone :</strong> ${esc(phone)}</p>`,
-		`<p><strong>Objet :</strong> ${esc(subject)}</p>`
-	];
-	if (appointment) {
-		rows.push(
-			`<p><strong>Rendez-vous demandé :</strong> ${esc(appointment.dateLabel)} — ${esc(appointment.slotLabel)}</p>`,
-			`<p><strong>Cours :</strong> ${esc(appointment.course)} (${esc(appointment.participants)} personne(s))</p>`,
-			`<p><strong>Référence :</strong> ${esc(appointment.reference)}</p>`
-		);
-	}
-	rows.push(`<p><strong>Message :</strong></p><p>${esc(message).replace(/\n/g, '<br>')}</p>`);
-
-	const html = `<html><head><meta charset="utf-8"></head><body>${rows.join('')}</body></html>`;
-	const subjectLine = appointment
-		? `[Couleurs En Mosaïque] Demande de rendez-vous — ${fullName}`
-		: `[Couleurs En Mosaïque] ${subject}`;
-
+async function getMailerSettings() {
 	try {
-		await t.sendMail({
-			from,
-			to,
-			replyTo: email,
-			subject: subjectLine,
-			html
-		});
-		if (email) {
-			const copyHtml = `<html><head><meta charset="utf-8"></head><body>
-				<p>Bonjour ${esc(firstname || name)},</p>
-				<p>Nous avons bien reçu votre message et vous répondrons dans les plus brefs délais.</p>
-				${appointment ? `<p>Votre demande de rendez-vous du <strong>${esc(appointment.dateLabel)}</strong> (${esc(appointment.slotLabel)}) est enregistrée sous la référence <strong>${esc(appointment.reference)}</strong>. Nous vous confirmerons le créneau rapidement.</p>` : ''}
-				<p><strong>Votre message :</strong><br>${esc(message).replace(/\n/g, '<br>')}</p>
-				<p>Cordialement,<br>Couleurs En Mosaïque<br>103 rue Pasteur, 59110 La Madeleine<br>06 52 24 15 73</p>
-			</body></html>`;
-			await t.sendMail({
-				from,
-				to: email,
-				replyTo: to,
-				subject: 'Votre message — Couleurs En Mosaïque',
-				html: copyHtml
-			});
-		}
-		return { sent: true };
+		const settings = await getSiteSettings();
+		return {
+			identity: settings?.identity || {},
+			emails: settings?.emails || null,
+			theme: settings?.theme || null,
+			catalog: settings?.catalog || null
+		};
 	} catch (error) {
-		console.error('[mail] échec envoi :', error?.message || error);
-		return { sent: false, error: error?.message };
+		console.warn('[mail] réglages du site indisponibles, valeurs par défaut utilisées :', error?.message || error);
+		return { identity: {}, emails: null, theme: null, catalog: null };
 	}
+}
+
+async function getMailer() {
+	const { identity, emails, theme, catalog } = await getMailerSettings();
+	return createMailer({ env, identity, emails, theme, catalog });
+}
+
+export async function sendContactNotification(payload = {}) {
+	try {
+		const mailer = await getMailer();
+		return await mailer.sendContactNotification(payload);
+	} catch (error) {
+		console.error('[mail] échec notification contact :', error?.message || error);
+		return { sent: false, error: error?.message || String(error) };
+	}
+}
+
+export async function sendAppointmentEmail(type, appointment = {}, changes = []) {
+	try {
+		const mailer = await getMailer();
+		return await mailer.sendAppointmentStatus(type, appointment, changes);
+	} catch (error) {
+		console.error(`[mail] échec e-mail rendez-vous (${type}) :`, error?.message || error);
+		return { sent: false, error: error?.message || String(error) };
+	}
+}
+
+export async function sendAppointmentReminder(appointment = {}) {
+	return sendAppointmentEmail('reminder', appointment);
+}
+
+export async function sendContactReply(payload = {}) {
+	try {
+		const mailer = await getMailer();
+		return await mailer.sendContactReply(payload);
+	} catch (error) {
+		console.error('[mail] échec réponse contact :', error?.message || error);
+		return { sent: false, error: error?.message || String(error) };
+	}
+}
+
+export async function sendGiftNotification(appointment = {}) {
+	return sendAppointmentEmail('gift_notification', appointment);
 }

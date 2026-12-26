@@ -13,14 +13,8 @@ RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-# L'interface admin PocketBase et l'authentification superuser ne sont
-# accessibles qu'au serveur lui-même.
-RewriteCond %{REMOTE_ADDR} !^127\.0\.0\.1$
-RewriteCond %{REMOTE_ADDR} !^109\.234\.165\.101$
-RewriteRule ^_/ - [F]
-RewriteCond %{REMOTE_ADDR} !^127\.0\.0\.1$
-RewriteCond %{REMOTE_ADDR} !^109\.234\.165\.101$
-RewriteRule ^api/collections/_superusers - [F]
+# L'interface admin PocketBase et l'authentification superuser sont
+# protégées par le proxy Node (clé d'accès puis cookie signé).
 
 ErrorDocument 403 "Acces refuse"
 Options -Indexes

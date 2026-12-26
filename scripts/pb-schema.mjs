@@ -7,7 +7,7 @@ import 'dotenv/config';
 
 const BASE = (process.env.PB_URL || 'http://127.0.0.1:8090').replace(/\/$/, '');
 const EMAIL = process.env.PB_ADMIN_EMAIL || 'admin@couleursenmosaique.local';
-const PASSWORD = process.env.PB_ADMIN_PASSWORD || 'change-me';
+const PASSWORD = process.env.PB_ADMIN_PASSWORD_PB || process.env.PB_ADMIN_PASSWORD || 'change-me';
 const PROXY_KEY = String(process.env.PB_PROXY_KEY || '').trim();
 const proxyHeaders = PROXY_KEY ? { 'x-cem-pb-key': PROXY_KEY } : {};
 
@@ -94,7 +94,30 @@ export const COLLECTIONS = [
 			text('subject'),
 			text('message', { required: true }),
 			select('status', ['new', 'read', 'replied', 'archived']),
-			select('source', ['contact', 'reservation'])
+			select('source', ['contact', 'reservation']),
+			json('replies')
+		],
+		rules: { list: S, view: S, create: S, update: S, delete: S }
+	},
+	{
+		name: 'contact_limits',
+		type: 'base',
+		fields: [text('key', { required: true }), num('count'), num('expires_at')],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: ['CREATE UNIQUE INDEX `idx_contact_limits_key` ON `contact_limits` (`key`)']
+	},
+	{
+		name: 'client_creations',
+		type: 'base',
+		fields: [
+			email('email', { required: true }),
+			text('title', { required: true }),
+			text('description'),
+			file('image', {
+				mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'],
+				maxSize: 20 * 1024 * 1024,
+				thumbs: ['400x0', '1200x0']
+			})
 		],
 		rules: { list: S, view: S, create: S, update: S, delete: S }
 	},
@@ -115,17 +138,171 @@ export const COLLECTIONS = [
 			email('email', { required: true }),
 			text('phone'),
 			text('course'),
-			date('date', { required: true }),
+			date('date'),
 			select('slot', ['matin', 'samedi_matin', 'samedi_apresmidi']),
+			text('slot_key'),
 			num('participants'),
 			text('message'),
-			select('status', ['pending', 'confirmed', 'cancelled', 'completed']),
+			select('status', ['pending', 'awaiting_payment', 'confirmed', 'cancelled', 'completed', 'reschedule']),
 			text('admin_notes'),
+			text('reminder_sent_at'),
 			select('source', ['contact', 'reservation', 'admin']),
-			rel('contact_message', 'contact_messages')
+			rel('contact_message', 'contact_messages'),
+			bool('gift'),
+			text('recipient_name'),
+			text('recipient_firstname'),
+			text('recipient_email'),
+			text('recipient_phone'),
+			bool('notify_recipient'),
+			text('recipient_notify_date'),
+			text('recipient_notified_at'),
+			select('payment_status', ['unpaid', 'paid', 'refunded', 'not_required']),
+			num('base_price_cents'),
+			num('slot_surcharge_cents'),
+			num('unit_price_cents'),
+			num('amount_cents'),
+			text('currency'),
+			text('refund_deadline'),
+			text('payment_token'),
+			text('stripe_session_id'),
+			text('stripe_payment_intent_id'),
+			text('paid_at'),
+			text('payment_request_sent_at'),
+			select('ai_decision', ['confirm', 'reschedule', 'refuse']),
+			select('ai_outcome', ['auto_confirmed', 'reschedule_sent', 'refusal_pending', 'refused', 'proposed', 'error']),
+			text('ai_reason'),
+			text('ai_message'),
+			text('ai_model'),
+			text('ai_analyzed_at'),
+			json('replies')
 		],
 		rules: { list: S, view: S, create: S, update: S, delete: S },
 		indexes: ['CREATE INDEX `idx_appointments_date` ON `appointments` (`date`)']
+	},
+	{
+		name: 'shop_products',
+		type: 'base',
+		fields: [
+			text('title', { required: true }),
+			text('slug', { required: true }),
+			text('description', { max: 20000 }),
+			num('price_cents'),
+			text('currency'),
+			text('image_url'),
+			bool('active'),
+			num('sort_order'),
+			text('stripe_product_id'),
+			text('stripe_price_id'),
+			text('stripe_synced_at')
+		],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: ['CREATE UNIQUE INDEX `idx_shop_products_slug` ON `shop_products` (`slug`)']
+	},
+	{
+		name: 'shop_orders',
+		type: 'base',
+		fields: [
+			text('reference'),
+			text('email'),
+			text('customer_name'),
+			json('items'),
+			num('amount_cents'),
+			text('currency'),
+			select('status', ['pending', 'paid', 'cancelled', 'refunded']),
+			text('stripe_session_id'),
+			text('stripe_payment_intent_id'),
+			text('paid_at'),
+			text('payment_token')
+		],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: [
+			'CREATE UNIQUE INDEX `idx_shop_orders_reference` ON `shop_orders` (`reference`)',
+			'CREATE INDEX `idx_shop_orders_session` ON `shop_orders` (`stripe_session_id`)'
+		]
+	},
+	{
+		name: 'mail_threads',
+		type: 'base',
+		fields: [
+			text('subject'),
+			text('normalized_subject'),
+			json('participants'),
+			text('last_message_at'),
+			text('last_snippet'),
+			num('unread_count'),
+			num('message_count'),
+			rel('contact_message', 'contact_messages'),
+			rel('appointment', 'appointments')
+		],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: ['CREATE INDEX `idx_mail_threads_norm_subject` ON `mail_threads` (`normalized_subject`)']
+	},
+	{
+		name: 'mail_messages',
+		type: 'base',
+		fields: [
+			rel('thread', 'mail_threads', { required: true }),
+			rel('contact_message', 'contact_messages'),
+			rel('appointment', 'appointments'),
+			select('direction', ['in', 'out']),
+			select('source', ['form', 'imap_inbox', 'imap_sent', 'admin_reply', 'system']),
+			text('folder'),
+			num('imap_uid'),
+			text('uid_validity'),
+			text('message_id'),
+			text('in_reply_to'),
+			text('references'),
+			text('from_name'),
+			text('from_email'),
+			text('to_emails'),
+			text('cc_emails'),
+			text('subject'),
+			text('body_text', { max: 100000 }),
+			text('snippet', { max: 600 }),
+			text('sent_at'),
+			text('received_at'),
+			bool('is_read'),
+			bool('has_attachments'),
+			json('attachments')
+		],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: [
+			'CREATE INDEX `idx_mail_messages_message_id` ON `mail_messages` (`message_id`)',
+			'CREATE INDEX `idx_mail_messages_thread` ON `mail_messages` (`thread`)'
+		]
+	},
+	{
+		name: 'mail_sync_state',
+		type: 'base',
+		fields: [
+			text('key', { required: true }),
+			text('folder'),
+			text('uid_validity'),
+			num('last_uid'),
+			text('last_sync_at'),
+			text('error')
+		],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: ['CREATE UNIQUE INDEX `idx_mail_sync_state_key` ON `mail_sync_state` (`key`)']
+	},
+	{
+		name: 'scheduled_replies',
+		type: 'base',
+		fields: [
+			rel('thread', 'mail_threads', { required: true }),
+			text('subject', { required: true }),
+			text('body', { required: true, max: 20000 }),
+			text('send_at', { required: true }),
+			select('status', ['pending', 'sending', 'sent', 'error', 'cancelled']),
+			text('sent_at'),
+			text('error'),
+			text('created_by')
+		],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: [
+			'CREATE INDEX `idx_scheduled_replies_status` ON `scheduled_replies` (`status`)',
+			'CREATE INDEX `idx_scheduled_replies_send_at` ON `scheduled_replies` (`send_at`)'
+		]
 	}
 ];
 

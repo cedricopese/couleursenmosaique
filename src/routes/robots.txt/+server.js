@@ -16,6 +16,7 @@ export async function GET({ url }) {
 			'Disallow: /admin',
 			'Disallow: /auth/',
 			'Disallow: /api/',
+			'Disallow: /espace-client',
 			'',
 			`Sitemap: ${base}/sitemap.xml`,
 			''

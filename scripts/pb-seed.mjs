@@ -10,7 +10,7 @@ import { COLLECTIONS } from './pb-schema.mjs';
 
 const BASE = (process.env.PB_URL || 'http://127.0.0.1:8090').replace(/\/$/, '');
 const EMAIL = process.env.PB_ADMIN_EMAIL || 'admin@couleursenmosaique.local';
-const PASSWORD = process.env.PB_ADMIN_PASSWORD || 'change-me';
+const PASSWORD = process.env.PB_ADMIN_PASSWORD_PB || process.env.PB_ADMIN_PASSWORD || 'change-me';
 const PROXY_KEY = String(process.env.PB_PROXY_KEY || '').trim();
 const proxyHeaders = PROXY_KEY ? { 'x-cem-pb-key': PROXY_KEY } : {};
 

@@ -19,7 +19,8 @@ const SUBSCRIPTIONS = [
 	'site_data/*',
 	'site_themes/*',
 	'media/*',
-	'appointments/*'
+	'appointments/*',
+	'contact_messages/*'
 ];
 
 function state() {
@@ -193,6 +194,15 @@ function handleTopicEvent(eventName, payload) {
 	if (collection === 'site_data') {
 		const key = record.key;
 		if (!key) return;
+		// Réglages privés : jamais diffusés aux visiteurs du site.
+		if (
+			key === 'ai' ||
+			key === 'admin_mfa' ||
+			key === 'admin_users' ||
+			key === 'editor_ai_history'
+		) {
+			return;
+		}
 		const value = effectiveSiteValue(key, action === 'delete' ? null : record.published ?? null);
 		broadcastLive({ type: 'site', key, value });
 		if (key === 'theme' && value && typeof value === 'object') publishThemeFonts(value);
@@ -211,6 +221,11 @@ function handleTopicEvent(eventName, payload) {
 
 	if (collection === 'appointments') {
 		broadcastLive({ type: 'appointments' });
+		return;
+	}
+
+	if (collection === 'contact_messages') {
+		broadcastLive({ type: 'messages' });
 	}
 }
 

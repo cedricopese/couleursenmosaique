@@ -5,8 +5,8 @@ import { getThemeFontAssets } from '$server/fonts.js';
 export async function load({ cookies }) {
 	const site = await getSiteSettings();
 	const session = getSessionUser(cookies);
-	const themeFonts = await getThemeFontAssets(site.theme).catch((error) => {
-		console.warn('[fonts] typographies indisponibles :', error?.message || error);
+	const themeFonts = await getThemeFontAssets(site.theme).catch((err) => {
+		console.warn('[fonts] typographies indisponibles :', err?.message || err);
 		return { cssUrls: [], preloads: [], local: false };
 	});
 	return {

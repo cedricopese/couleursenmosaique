@@ -60,6 +60,7 @@ const paths = {
 	globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM2 12h20M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20Z',
 	play: 'M5 3l14 9-14 9V3Z',
 	grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+	mosaic: 'M3 3h6v6H3zM11 3h4v4h-4zM17 3h4v6h-4zM3 11h4v4H3zM9 9h6v6H9zM17 11h4v4h-4zM3 17h6v4H3zM11 18h4v3h-4zM17 17h4v4h-4z',
 	list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
 	'eye': 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
 	'eye-off': 'M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M9.9 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17.5 17.5 0 0 1-3.2 4.1M6.2 6.2C3.5 8.3 2 12 2 12s3.5 7 10 7a10.6 10.6 0 0 0 4.1-.8',
@@ -77,7 +78,9 @@ const paths = {
 	'calendar-check': 'M3 9.5h18M7 3v2M17 3v2M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM8.5 14l2 2 4-4',
 	'user-plus': 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6M16 11h6',
 	'send-arrow': 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z',
-	'arrow-up-right-square': 'M21 3H3v18h18V3ZM9 15l6-6M10 9h5v5'
+	'arrow-up-right-square': 'M21 3H3v18h18V3ZM9 15l6-6M10 9h5v5',
+	'cart': 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4H6ZM3 6h18M16 10a4 4 0 0 1-8 0',
+	'chart': 'M3 3v18h18M8 17V9M13 17V5M18 17v-7'
 };
 
 export default paths;

@@ -16,3 +16,6 @@ data/
 # Sauvegardes complètes du site
 sauvegarde_*.zip
 sauvegarde_*.tar.gz
+
+# Document local temporaire (ne pas publier)
+/mail-florence-noel.html

@@ -19,8 +19,9 @@ function absoluteUrl(src) {
 }
 
 /** Extrait récursivement les URLs d'images d'un document de page (blocs). */
-export function collectDocImageUrls(doc) {
+export function collectDocImageUrls(doc, site = null) {
 	const urls = new Set();
+	const galleries = Array.isArray(site?.galleries) ? site.galleries : [];
 	const visit = (node, depth = 0) => {
 		if (!node || depth > 8) return;
 		if (Array.isArray(node)) {
@@ -29,6 +30,12 @@ export function collectDocImageUrls(doc) {
 		}
 		if (typeof node !== 'object') return;
 		if (typeof node.src === 'string' && node.src.trim()) urls.add(node.src.trim());
+		if (node.type === 'slideshow' && node.gallery_id) {
+			const gallery = galleries.find((item) => item?.id === node.gallery_id);
+			for (const image of gallery?.images || []) {
+				if (typeof image?.src === 'string' && image.src.trim()) urls.add(image.src.trim());
+			}
+		}
 		for (const value of Object.values(node)) visit(value, depth + 1);
 	};
 	visit(doc?.blocks);

@@ -10,7 +10,7 @@
 		randomHarmonyColor
 	} from '$lib/edit/harmony.js';
 
-	let { value = '', theme = {} } = $props();
+	let { value = '', theme = {}, class: className = '', as = 'h1' } = $props();
 
 	let titleEl = $state(null);
 	let timelines = [];
@@ -147,7 +147,7 @@
 	});
 </script>
 
-<h1 bind:this={titleEl} aria-label={value} onpointerenter={onHover}>
+<svelte:element this={as} class={className} bind:this={titleEl} aria-label={value} onpointerenter={onHover}>
 	{#each tokens as token, tokenIndex (tokenIndex)}
 		{#if token.type === 'word'}
 			<span class="cem-h1-word"
@@ -162,4 +162,4 @@
 			<br />
 		{/if}
 	{/each}
-</h1>
+</svelte:element>

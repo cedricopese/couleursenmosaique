@@ -14,15 +14,16 @@
 	import Header from '$lib/components/site/Header.svelte';
 	import Footer from '$lib/components/site/Footer.svelte';
 	import BackgroundObjects from '$lib/components/site/BackgroundObjects.svelte';
-	import EditorLayer from '$lib/components/site/EditorLayer.svelte';
 	import { rollyScene } from '$lib/actions/rolly.js';
 	import { refreshRolly, resetRollyScroll, updateRollySettings } from '$lib/scroll/rolly-store.js';
 	import { refreshMotion } from '$lib/scroll/motion.js';
 	import { page as pageState } from '$app/state';
 	import { live, syncLiveSite } from '$lib/live/live.svelte.js';
+	import { loadCart } from '$lib/shop/cart.svelte.js';
 	import { siteIntro, initSiteIntro } from '$lib/intro/site-intro.svelte.js';
 	import SiteIntro from '$lib/components/site/SiteIntro.svelte';
 	import MosaicLogoView from '$lib/components/site/MosaicLogoView.svelte';
+	import { BASE_PATH } from '$lib/base.js';
 
 	let { data, children } = $props();
 
@@ -163,7 +164,15 @@
 		});
 	});
 
-	afterNavigate(() => {
+	let stopLinkFx = null;
+	let stopFormFocusFx = null;
+	let pageExit = null;
+	// L'éditeur (et ses panneaux) n'est chargé que pour un administrateur
+	// connecté : les visiteurs publics n'ont pas à télécharger ces modules.
+	let EditorLayer = $state(null);
+
+	afterNavigate((navigation) => {
+		pageExit?.onAfterNavigate(navigation?.to?.url?.href || location.href);
 		resetRollyScroll();
 		requestAnimationFrame(() => {
 			refreshRolly();
@@ -176,11 +185,26 @@
 	// Sur mobile, la page d'accueil (/) affiche le header complet ; les autres
 	// pages affichent une barre compacte (logo + hamburger) et masquent le header.
 	const isHomeRoute = $derived((pageState.url?.pathname || '/') === '/');
+	const appPathname = $derived.by(() => {
+		let path = pageState.url?.pathname || '/';
+		if (BASE_PATH && (path === BASE_PATH || path.startsWith(`${BASE_PATH}/`))) {
+			path = path.slice(BASE_PATH.length) || '/';
+		}
+		return path;
+	});
+	const isBoutiqueWide = $derived(appPathname === '/boutique' || appPathname.startsWith('/boutique/'));
 
-	let stopLinkFx = null;
-	let stopFormFocusFx = null;
-	let pageExit = null;
 	onMount(() => {
+		loadCart();
+		if (data.user) {
+			import('$lib/components/site/EditorLayer.svelte')
+				.then((mod) => {
+					EditorLayer = mod.default;
+				})
+				.catch((error) => {
+					console.warn('[editeur] chargement impossible :', error?.message || error);
+				});
+		}
 		stopLinkFx = initLinkFx({
 			getTheme: liveTheme,
 			canPreview: () => true
@@ -224,6 +248,7 @@
 		class="cem-site"
 		class:cem-mobile-content={!isHomeRoute}
 		class:cem-mobile-home={isHomeRoute}
+		class:cem-boutique-wide={isBoutiqueWide}
 		data-rolly-scene
 	>
 		<Header site={currentSite} user={data.user} isHome={isHomeRoute} />
@@ -236,4 +261,6 @@
 
 <SiteIntro site={introSite} />
 <MosaicLogoView site={introSite} />
-<EditorLayer user={data.user} site={currentSite} />
+{#if EditorLayer}
+	<EditorLayer user={data.user} site={currentSite} />
+{/if}

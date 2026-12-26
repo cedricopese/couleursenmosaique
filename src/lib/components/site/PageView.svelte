@@ -5,6 +5,7 @@
 	import gsap from 'gsap';
 	import { editor, computePageEntrySchedule } from '$lib/edit/editor.svelte.js';
 	import { setupContentParallax } from '$lib/scroll/content-parallax.js';
+	import { collectContentItems } from '$lib/navigation/content-items.js';
 	import {
 		collectDocImageUrls,
 		preloadImages,
@@ -87,7 +88,7 @@
 		editor.active && editor.site ? editor.site : live.site || pageState.data?.site || {}
 	);
 	// Images de la page préchargées dès le HTML SSR (links rel=preload) puis en JS.
-	const pageImageUrls = $derived(collectDocImageUrls(doc));
+	const pageImageUrls = $derived(collectDocImageUrls(doc, site));
 	const siteSeo = $derived(site.seo || {});
 	const identity = $derived(site.identity || {});
 	const pageSeo = $derived(doc?.seo || {});
@@ -141,22 +142,6 @@
 		if (editor.active && editor.page && editor.page.slug === page.slug) {
 			editor.page.doc.title = value;
 		}
-	}
-
-	function collectContentItems(main) {
-		if (!main) return [];
-		// Les champs de formulaire (p / blocs boutons du formulaire) sont inclus
-		// dans le flux et animés un par un, rapidement, dans l'ordre du DOM.
-		const selector =
-			'h1, h2, h3, h4, p, figure.wp-block-image, .wp-block-gallery, ul.wp-block-list, ol.wp-block-list, .wp-block-buttons';
-		return Array.from(main.querySelectorAll(selector)).filter((el) => {
-			if (el.closest('.cem-edit-controls, .cem-block-tools, .cem-editor-toolbar')) return false;
-			if (el.matches('p') && el.closest('.wp-block-button')) return false;
-			if (el.matches('figure.wp-block-image') && el.closest('.wp-block-gallery')) return false;
-			if (el.matches('.wp-block-gallery') && el.closest('figure.wp-block-image')) return false;
-			if (el.matches('p') && el.closest('.wpcf7-response-output')) return false;
-			return true;
-		});
 	}
 
 	function animateContentItems(items, schedule) {
@@ -297,15 +282,16 @@
 				animateContentItems(items, schedule);
 			}
 			enterFrame = requestAnimationFrame(() => {
+				// Déclenche l'entrée des objets de fond, au même moment que le contenu
+				// (première visite comme navigation interne).
+				window.dispatchEvent(
+					new CustomEvent('cem:page-enter', {
+						detail: { schedule }
+					})
+				);
 				if (isInitialLoad) {
 					// Première visite : laisse le temps aux objets de fond et à l'en-tête
-					// d'appliquer leur état initial, retire le masque anti-flash et déclenche
-					// la séquence des objets de fond, presque simultanée avec le contenu.
-					window.dispatchEvent(
-						new CustomEvent('cem:page-enter', {
-							detail: { schedule }
-						})
-					);
+					// d'appliquer leur état initial, retire le masque anti-flash.
 					if (items.length) {
 						const root = document.documentElement;
 						if (root._cemIntroOwner === introOwner) {
@@ -322,8 +308,8 @@
 					}
 					return;
 				}
-				// Navigation interne : ni header ni objets de fond rejoués ; si la page
-				// n'a aucun élément animable, on rend la main immédiatement.
+				// Navigation interne : le header n'est pas rejoué ; si la page n'a
+				// aucun élément animable, on rend la main immédiatement.
 				if (!items.length) finishIntro();
 			});
 		};

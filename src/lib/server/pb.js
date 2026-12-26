@@ -2,7 +2,7 @@ import { env } from '$env/dynamic/private';
 
 const BASE = (env.PB_URL || 'http://127.0.0.1:8090').replace(/\/$/, '');
 const EMAIL = env.PB_ADMIN_EMAIL || '';
-const PASSWORD = env.PB_ADMIN_PASSWORD || '';
+const PASSWORD = env.PB_ADMIN_PASSWORD_PB || env.PB_ADMIN_PASSWORD || '';
 
 export class PbError extends Error {
 	constructor(message, status = 500, data = null) {
@@ -59,6 +59,43 @@ export async function adminToken(force = false) {
 		});
 	}
 	return s.pending;
+}
+
+/**
+ * Vérifie les identifiants d'un superutilisateur PocketBase (compte
+ * administrateur secondaire). Retourne le compte ou null si les identifiants
+ * sont refusés. Le mot de passe n'est jamais conservé ni journalisé.
+ */
+export async function authenticateSuperuser(identity, password) {
+	const email = String(identity || '').trim().toLowerCase();
+	const secret = String(password || '');
+	if (!email || !secret) return null;
+	const proxyKey = env.PB_PROXY_KEY ? String(env.PB_PROXY_KEY).trim() : '';
+	let res;
+	try {
+		res = await fetch(`${BASE}/api/collections/_superusers/auth-with-password`, {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json',
+				...(proxyKey ? { 'x-cem-pb-key': proxyKey } : {})
+			},
+			body: JSON.stringify({ identity: email, password: secret })
+		});
+	} catch (error) {
+		throw new PbError('Service de connexion momentanément indisponible.', 503);
+	}
+	if (res.status === 400 || res.status === 401 || res.status === 403) return null;
+	const data = await res.json().catch(() => null);
+	if (!res.ok) {
+		throw new PbError('Service de connexion momentanément indisponible.', 503, data);
+	}
+	const record = data?.record;
+	if (!record?.id || !record?.email) return null;
+	return {
+		id: String(record.id),
+		email: String(record.email).trim().toLowerCase(),
+		name: typeof record.name === 'string' ? record.name : ''
+	};
 }
 
 export async function pbRequest(path, options = {}) {

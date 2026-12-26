@@ -4,6 +4,9 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
 	plugins: [tailwindcss(), sveltekit()],
+	ssr: {
+		noExternal: ['imapflow', 'mailparser', 'nodemailer']
+	},
 	server: {
 		port: 5200,
 		strictPort: false,

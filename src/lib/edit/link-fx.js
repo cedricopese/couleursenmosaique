@@ -97,6 +97,13 @@ function letterizeAnchor(anchor) {
 		}
 		if (node.nodeType !== Node.ELEMENT_NODE) return;
 		const tag = node.tagName;
+		// La pastille du nombre d'articles reste statique.
+		if (node.classList?.contains('cem-cart-badge')) return;
+		// L'icone panier fait partie des elements animes (couleur + mouvement).
+		if (node.classList?.contains('cem-cart-link-icon')) {
+			letters.push(node);
+			return;
+		}
 		if (tag === 'BR' || tag === 'IMG' || tag === 'SVG' || tag === 'INPUT') return;
 		for (const child of Array.from(node.childNodes)) walk(child);
 	};
@@ -121,9 +128,45 @@ export function initLinkFx({ getTheme, canPreview }) {
 	const states = new WeakMap();
 	const activeButtons = new WeakSet();
 	const activeThumbs = new WeakSet();
+	const activeCheckboxes = new WeakSet();
 
 	function findScrollThumb(target) {
 		return target instanceof Element ? target.closest('.rolly-scroll-bar-thumb') : null;
+	}
+
+	function findCheckboxLabel(target) {
+		if (!(target instanceof Element)) return null;
+		const label = target.closest('.cem-checkbox-label');
+		if (!label || !label.closest('.cem-site')) return null;
+		if (label.closest(CHROME_SELECTOR)) return null;
+		return label;
+	}
+
+	function randomizeCheckboxColor(label) {
+		if (!label) return;
+		label.style.setProperty(
+			'--cem-checkbox-checked-color',
+			randomHarmonyColorForTheme(getTheme() || {})
+		);
+	}
+
+	function enterCheckbox(label) {
+		if (!canPreview() || activeCheckboxes.has(label)) return;
+		activeCheckboxes.add(label);
+		randomizeCheckboxColor(label);
+	}
+
+	function leaveCheckbox(label) {
+		activeCheckboxes.delete(label);
+	}
+
+	function onChange(event) {
+		const input = event.target;
+		if (!(input instanceof HTMLInputElement) || input.type !== 'checkbox') return;
+		if (!canPreview()) return;
+		const label = input.closest('.cem-checkbox-label');
+		if (!label || !label.closest('.cem-site') || label.closest(CHROME_SELECTOR)) return;
+		if (input.checked) randomizeCheckboxColor(label);
 	}
 
 	function enterThumb(thumb) {
@@ -323,6 +366,12 @@ export function initLinkFx({ getTheme, canPreview }) {
 			enterThumb(thumb);
 			return;
 		}
+		const checkbox = findCheckboxLabel(event.target);
+		if (checkbox) {
+			if (event.relatedTarget && checkbox.contains(event.relatedTarget)) return;
+			enterCheckbox(checkbox);
+			return;
+		}
 		const button = findButton(event.target);
 		if (button) {
 			if (event.relatedTarget && button.contains(event.relatedTarget)) return;
@@ -342,6 +391,12 @@ export function initLinkFx({ getTheme, canPreview }) {
 			leaveThumb(thumb);
 			return;
 		}
+		const checkbox = findCheckboxLabel(event.target);
+		if (checkbox) {
+			if (event.relatedTarget && checkbox.contains(event.relatedTarget)) return;
+			leaveCheckbox(checkbox);
+			return;
+		}
 		const button = findButton(event.target);
 		if (button) {
 			if (event.relatedTarget && button.contains(event.relatedTarget)) return;
@@ -356,10 +411,12 @@ export function initLinkFx({ getTheme, canPreview }) {
 
 	document.addEventListener('pointerover', onPointerOver, true);
 	document.addEventListener('pointerout', onPointerOut, true);
+	document.addEventListener('change', onChange, true);
 
 	return () => {
 		document.removeEventListener('pointerover', onPointerOver, true);
 		document.removeEventListener('pointerout', onPointerOut, true);
+		document.removeEventListener('change', onChange, true);
 		for (const anchor of document.querySelectorAll('.cem-site a[href]')) {
 			const state = getState(anchor);
 			if (state) {
@@ -382,6 +439,10 @@ export function initLinkFx({ getTheme, canPreview }) {
 		for (const thumb of document.querySelectorAll('.rolly-scroll-bar-thumb')) {
 			activeThumbs.delete(thumb);
 			thumb.style.removeProperty('--cem-scrollbar-color');
+		}
+		for (const label of document.querySelectorAll('.cem-site .cem-checkbox-label')) {
+			activeCheckboxes.delete(label);
+			label.style.removeProperty('--cem-checkbox-checked-color');
 		}
 	};
 }

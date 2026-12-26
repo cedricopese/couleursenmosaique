@@ -1,7 +1,7 @@
 <script>
-	import '../app.css';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
+	import { page } from '$app/state';
 	import ToastHost from '$lib/components/ui/ToastHost.svelte';
 	import { startLive } from '$lib/live/live.svelte.js';
 
@@ -14,7 +14,7 @@
 	}
 
 	onMount(() => {
-		if (browser) startLive();
+		if (browser && !page.url.pathname.startsWith('/demo-access')) startLive();
 	});
 </script>
 

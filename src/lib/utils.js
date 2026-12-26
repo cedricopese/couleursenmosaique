@@ -55,6 +55,14 @@ export function formatDateTime(value) {
 	return formatDate(value, { hour: '2-digit', minute: '2-digit' });
 }
 
+export function formatPrice(cents, currency = 'EUR') {
+	const amount = (Number(cents) || 0) / 100;
+	return new Intl.NumberFormat('fr-FR', {
+		style: 'currency',
+		currency: String(currency || 'EUR').toUpperCase()
+	}).format(amount);
+}
+
 export function slugify(value = '') {
 	return value
 		.normalize('NFD')

@@ -6,6 +6,7 @@
 		value = $bindable(''),
 		min = '',
 		id = '',
+		name = 'date',
 		invalid = false,
 		ariaLabel = 'Date souhaitée'
 	} = $props();
@@ -146,7 +147,7 @@
 </script>
 
 <div class="cem-date-picker" class:is-open={open} class:is-invalid={invalid} bind:this={pickerEl}>
-	<input type="hidden" name="date" value={value} />
+	<input type="hidden" {name} value={value} />
 	<input
 		{id}
 		class="cem-date-input"

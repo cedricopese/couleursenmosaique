@@ -83,6 +83,7 @@ export function initSiteIntro(pathname, theme = null) {
 	if (!browser || initialized) return;
 	initialized = true;
 	const current = normalizePath(pathname || window.location.pathname);
+	if (current === '/paiement' || current.startsWith('/paiement/')) return;
 	const bootRaw = window.__cemBootPath;
 	// Si l'entrée initiale de l'application n'était pas cette page (ex. navigation
 	// interne depuis /admin vers le site), ce n'est pas une arrivée directe.

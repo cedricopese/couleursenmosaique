@@ -1,0 +1,21 @@
+# Couleurs En Mosaïque - PocketBase ISOLÉ de la DÉMONSTRATION, monté sur /pb
+# À placer dans /home/hrgp5158/demos.attractives.fr/pb/.htaccess
+PassengerEnabled On
+PassengerAppRoot "/home/hrgp5158/cem-attractives-pb"
+PassengerBaseURI "/pb"
+PassengerNodejs "/home/hrgp5158/.bun/bin/bun"
+PassengerAppType node
+PassengerStartupFile "app.js"
+PassengerFriendlyErrorPages off
+
+RewriteEngine On
+
+# Forcer HTTPS
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# L'interface admin PocketBase et l'authentification superuser sont
+# protégées par le proxy Node (clé d'accès puis cookie signé).
+
+ErrorDocument 403 "Acces refuse"
+Options -Indexes

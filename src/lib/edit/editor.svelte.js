@@ -25,7 +25,7 @@ let mediaCallback = null;
 // Chaque modification est envoyée à PocketBase après un très court délai (100 ms)
 // puis rediffusée en temps réel à tous les visiteurs. Seules les sections
 // réellement modifiées (page et/ou clés du site) sont transmises.
-const LIVE_SITE_KEYS = ['identity', 'theme', 'navigation', 'reservation', 'seo'];
+const LIVE_SITE_KEYS = ['identity', 'theme', 'navigation', 'reservation', 'seo', 'emails'];
 const LIVE_SAVE_DELAY = 100;
 let liveTimer = null;
 let liveInFlight = null;
@@ -113,6 +113,7 @@ const COLOR_VARS = {
 	menu_hover_color: '--cem-menu-hover-color',
 	menu_hover_bg: '--cem-menu-hover-bg',
 	menu_item_bg: '--cem-menu-item-bg',
+	menu_disabled_color: '--cem-menu-disabled-color',
 	footer_bg: '--cem-footer-bg',
 	footer_color: '--cem-footer-color',
 	button_bg: '--cem-button-bg',
@@ -139,7 +140,31 @@ const COLOR_VARS = {
 	input_bg_mobile: '--cem-input-bg-mobile',
 	input_border_color_mobile: '--cem-input-border-color-mobile',
 	input_text_color_mobile: '--cem-input-text-color-mobile',
-	scrollbar_color: '--cem-scrollbar-color'
+	scrollbar_color: '--cem-scrollbar-color',
+	shop_title_color: '--cem-shop-title-color',
+	shop_price_color: '--cem-shop-price-color',
+	shop_desc_color: '--cem-shop-desc-color',
+	shop_pagination_color: '--cem-shop-pagination-color',
+	shop_pagination_bg: '--cem-shop-pagination-bg',
+	shop_pagination_active_color: '--cem-shop-pagination-active-color',
+	shop_pagination_active_bg: '--cem-shop-pagination-active-bg',
+	shop_pagination_border_color: '--cem-shop-pagination-border-color',
+	product_title_color: '--cem-product-title-color',
+	product_price_color: '--cem-product-price-color',
+	cart_title_color: '--cem-cart-title-color',
+	cart_price_color: '--cem-cart-price-color',
+	cart_separator_color: '--cem-cart-separator-color',
+	cart_line_bg: '--cem-cart-line-bg',
+	cart_list_bg: '--cem-cart-list-bg',
+	cart_total_bg: '--cem-cart-total-bg',
+	cart_notice_border_color: '--cem-cart-notice-border-color',
+	cart_notice_bg: '--cem-cart-notice-bg',
+	cart_menu_color: '--cem-cart-menu-color',
+	cart_menu_hover_color: '--cem-cart-menu-hover-color',
+	cart_menu_bg: '--cem-cart-menu-bg',
+	cart_menu_hover_bg: '--cem-cart-menu-hover-bg',
+	cart_menu_badge_bg: '--cem-cart-menu-badge-bg',
+	cart_menu_badge_color: '--cem-cart-menu-badge-color'
 };
 
 const AUTO_PX_VARS = {
@@ -225,7 +250,31 @@ export const BOX_VAR_BASES = {
 	form_field_padding: '--cem-form-field-padding',
 	form_field_margin: '--cem-form-field-margin',
 	form_label_margin: '--cem-form-label-margin',
-	form_label_padding: '--cem-form-label-padding'
+	form_label_padding: '--cem-form-label-padding',
+	cart_menu_margin: '--cem-cart-menu-margin',
+	cart_menu_padding: '--cem-cart-menu-padding',
+	cart_list_padding: '--cem-cart-list-padding',
+	cart_notice_padding: '--cem-cart-notice-padding',
+	cart_total_margin: '--cem-cart-total-margin',
+	cart_total_padding: '--cem-cart-total-padding',
+	shop_page_margin: '--cem-shop-page-margin',
+	shop_page_padding: '--cem-shop-page-padding',
+	shop_image_margin: '--cem-shop-image-margin',
+	shop_image_padding: '--cem-shop-image-padding',
+	shop_card_footer_margin: '--cem-shop-card-footer-margin',
+	shop_card_footer_padding: '--cem-shop-card-footer-padding',
+	shop_pagination_padding: '--cem-shop-pagination-padding',
+	shop_pagination_margin: '--cem-shop-pagination-margin',
+	product_content_margin: '--cem-product-content-margin',
+	product_content_padding: '--cem-product-content-padding',
+	product_image_margin: '--cem-product-image-margin',
+	product_image_padding: '--cem-product-image-padding',
+	cart_image_margin: '--cem-cart-image-margin',
+	cart_image_padding: '--cem-cart-image-padding',
+	product_title_margin: '--cem-product-title-margin',
+	product_title_padding: '--cem-product-title-padding',
+	product_price_margin: '--cem-product-price-margin',
+	product_price_padding: '--cem-product-price-padding'
 };
 const BOX_SIDES = ['top', 'right', 'bottom', 'left'];
 
@@ -348,6 +397,111 @@ const MOBILE_NUMBER_UNITLESS = new Set([
 	'form_placeholder_weight',
 	'form_label_weight'
 ]);
+
+// Paramètres typographiques et de mise en page de la boutique, des fiches
+// produit et du panier (bureau + surcharges mobile via *_mobile).
+const SHOP_NUMBER_VAR_BASES = {
+	shop_title_size: '--cem-shop-title-size',
+	shop_title_weight: '--cem-shop-title-weight',
+	shop_title_line_height: '--cem-shop-title-line-height',
+	shop_title_letter_spacing: '--cem-shop-title-letter-spacing',
+	shop_price_size: '--cem-shop-price-size',
+	shop_price_weight: '--cem-shop-price-weight',
+	shop_price_line_height: '--cem-shop-price-line-height',
+	shop_price_letter_spacing: '--cem-shop-price-letter-spacing',
+	shop_desc_size: '--cem-shop-desc-size',
+	shop_desc_weight: '--cem-shop-desc-weight',
+	shop_desc_line_height: '--cem-shop-desc-line-height',
+	shop_desc_letter_spacing: '--cem-shop-desc-letter-spacing',
+	shop_image_radius: '--cem-shop-image-radius',
+	shop_grid_gap: '--cem-shop-grid-gap',
+	shop_grid_columns: '--cem-shop-grid-columns',
+	shop_pagination_size: '--cem-shop-pagination-size',
+	shop_pagination_weight: '--cem-shop-pagination-weight',
+	shop_pagination_gap: '--cem-shop-pagination-gap',
+	shop_pagination_radius: '--cem-shop-pagination-radius',
+	shop_pagination_border_width: '--cem-shop-pagination-border-width',
+	product_title_size: '--cem-product-title-size',
+	product_title_weight: '--cem-product-title-weight',
+	product_title_line_height: '--cem-product-title-line-height',
+	product_title_letter_spacing: '--cem-product-title-letter-spacing',
+	product_price_size: '--cem-product-price-size',
+	product_price_weight: '--cem-product-price-weight',
+	product_price_line_height: '--cem-product-price-line-height',
+	product_price_letter_spacing: '--cem-product-price-letter-spacing',
+	product_image_radius: '--cem-product-image-radius',
+	product_image_size: '--cem-product-image-size',
+	product_columns_gap: '--cem-product-columns-gap',
+	cart_title_size: '--cem-cart-title-size',
+	cart_title_weight: '--cem-cart-title-weight',
+	cart_title_line_height: '--cem-cart-title-line-height',
+	cart_title_letter_spacing: '--cem-cart-title-letter-spacing',
+	cart_price_size: '--cem-cart-price-size',
+	cart_price_weight: '--cem-cart-price-weight',
+	cart_price_line_height: '--cem-cart-price-line-height',
+	cart_price_letter_spacing: '--cem-cart-price-letter-spacing',
+	cart_image_radius: '--cem-cart-image-radius',
+	cart_image_width: '--cem-cart-image-width',
+	cart_image_height: '--cem-cart-image-height',
+	cart_separator_width: '--cem-cart-separator-width',
+	cart_list_blur: '--cem-cart-list-blur',
+	cart_list_radius: '--cem-cart-list-radius',
+	cart_line_total_size: '--cem-cart-line-total-size',
+	cart_line_total_weight: '--cem-cart-line-total-weight',
+	cart_remove_size: '--cem-cart-remove-size',
+	cart_qty_btn_size: '--cem-cart-qty-btn-size',
+	cart_qty_btn_radius: '--cem-cart-qty-btn-radius',
+	cart_notice_border_width: '--cem-cart-notice-border-width',
+	cart_notice_font_size: '--cem-cart-notice-font-size',
+	cart_total_size: '--cem-cart-total-size',
+	cart_total_weight: '--cem-cart-total-weight',
+	cart_total_radius: '--cem-cart-total-radius',
+	cart_menu_font_size: '--cem-cart-menu-font-size',
+	cart_menu_font_weight: '--cem-cart-menu-font-weight',
+	cart_menu_line_height: '--cem-cart-menu-line-height',
+	cart_menu_letter_spacing: '--cem-cart-menu-letter-spacing',
+	cart_menu_radius: '--cem-cart-menu-radius',
+	cart_menu_icon_size: '--cem-cart-menu-icon-size',
+	cart_menu_badge_size: '--cem-cart-menu-badge-size',
+	cart_menu_gap: '--cem-cart-menu-gap'
+};
+const SHOP_NUMBER_UNITLESS = new Set([
+	'shop_title_weight',
+	'shop_title_line_height',
+	'shop_price_weight',
+	'shop_price_line_height',
+	'shop_desc_weight',
+	'shop_desc_line_height',
+	'shop_grid_columns',
+	'shop_pagination_weight',
+	'product_title_weight',
+	'product_title_line_height',
+	'product_price_weight',
+	'product_price_line_height',
+	'cart_title_weight',
+	'cart_title_line_height',
+	'cart_price_weight',
+	'cart_price_line_height',
+	'cart_line_total_weight',
+	'cart_total_weight',
+	'cart_menu_font_weight',
+	'cart_menu_line_height'
+]);
+const SHOP_NUMBER_EXPLICIT_ZERO = new Set([
+	'shop_image_radius',
+	'shop_pagination_gap',
+	'shop_pagination_radius',
+	'shop_pagination_border_width',
+	'product_image_radius',
+	'product_columns_gap',
+	'cart_image_radius',
+	'cart_separator_width',
+	'cart_qty_btn_radius',
+	'cart_notice_border_width',
+	'cart_menu_radius'
+]);
+for (const key of SHOP_NUMBER_UNITLESS) MOBILE_NUMBER_UNITLESS.add(key);
+Object.assign(MOBILE_NUMBER_VAR_BASES, SHOP_NUMBER_VAR_BASES);
 const MOBILE_NUMBER_MS = new Set(['button_transition']);
 
 export const MOBILE_MEDIA_QUERY = '(max-width: 1023px), (max-height: 767px)';
@@ -398,7 +552,31 @@ export const MOBILE_BOX_VAR_BASES = {
 	form_field_padding: '--cem-form-field-padding',
 	form_field_margin: '--cem-form-field-margin',
 	form_label_margin: '--cem-form-label-margin',
-	form_label_padding: '--cem-form-label-padding'
+	form_label_padding: '--cem-form-label-padding',
+	cart_menu_margin: '--cem-cart-menu-margin',
+	cart_menu_padding: '--cem-cart-menu-padding',
+	cart_list_padding: '--cem-cart-list-padding',
+	cart_notice_padding: '--cem-cart-notice-padding',
+	cart_total_margin: '--cem-cart-total-margin',
+	cart_total_padding: '--cem-cart-total-padding',
+	shop_page_margin: '--cem-shop-page-margin',
+	shop_page_padding: '--cem-shop-page-padding',
+	shop_image_margin: '--cem-shop-image-margin',
+	shop_image_padding: '--cem-shop-image-padding',
+	shop_card_footer_margin: '--cem-shop-card-footer-margin',
+	shop_card_footer_padding: '--cem-shop-card-footer-padding',
+	shop_pagination_padding: '--cem-shop-pagination-padding',
+	shop_pagination_margin: '--cem-shop-pagination-margin',
+	product_content_margin: '--cem-product-content-margin',
+	product_content_padding: '--cem-product-content-padding',
+	product_image_margin: '--cem-product-image-margin',
+	product_image_padding: '--cem-product-image-padding',
+	cart_image_margin: '--cem-cart-image-margin',
+	cart_image_padding: '--cem-cart-image-padding',
+	product_title_margin: '--cem-product-title-margin',
+	product_title_padding: '--cem-product-title-padding',
+	product_price_margin: '--cem-product-price-margin',
+	product_price_padding: '--cem-product-price-padding'
 };
 // Marges / paddings distincts pour chaque niveau de titre H1 à H6 (bureau + mobile).
 for (let level = 1; level <= 6; level += 1) {
@@ -447,6 +625,8 @@ const ALL_THEME_VARS = [
 	...Object.values(COLOR_VARS),
 	...Object.values(AUTO_PX_VARS),
 	...Object.values(FORM_NUMBER_VAR_BASES),
+	...Object.values(SHOP_NUMBER_VAR_BASES),
+	'--cem-product-image-ratio',
 	'--cem-paragraph-shadow',
 	'--cem-paragraph-shadow-mobile',
 	'--cem-heading-shadow',
@@ -771,6 +951,11 @@ export function buildThemeVars(theme = {}) {
 		if (Number.isFinite(value) && value > 0) set(cssVar, `${value}px`);
 	}
 
+	const productImageRatio = String(theme.product_image_ratio || '').trim();
+	if (/^\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?$/.test(productImageRatio)) {
+		set('--cem-product-image-ratio', productImageRatio);
+	}
+
 	const radius = String(theme.radius ?? '').trim();
 	if (radius) set('--cem-radius', radius);
 	// Arrondi des boutons : 0 est une valeur explicite (coins carrés).
@@ -953,6 +1138,18 @@ export function buildThemeVars(theme = {}) {
 	if (theme.gallery_align && theme.gallery_align !== 'auto') {
 		set('--cem-gallery-align', theme.gallery_align);
 	}
+	const paginationJustify = String(theme.shop_pagination_justify || '').trim();
+	if (
+		['flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly'].includes(
+			paginationJustify
+		)
+	) {
+		set('--cem-shop-pagination-justify', paginationJustify);
+	}
+	const paginationAlign = String(theme.shop_pagination_align || '').trim();
+	if (['flex-start', 'center', 'flex-end', 'stretch'].includes(paginationAlign)) {
+		set('--cem-shop-pagination-align', paginationAlign);
+	}
 	const galleryGap = Number(theme.gallery_gap);
 	if (Number.isFinite(galleryGap) && galleryGap > 0) set('--cem-gallery-gap', `${galleryGap}px`);
 
@@ -979,7 +1176,31 @@ export function buildThemeVars(theme = {}) {
 		'form_field_padding',
 		'form_field_margin',
 		'form_label_margin',
-		'form_label_padding'
+		'form_label_padding',
+		'cart_menu_margin',
+		'cart_menu_padding',
+		'cart_list_padding',
+		'cart_notice_padding',
+		'cart_total_margin',
+		'cart_total_padding',
+		'shop_page_margin',
+		'shop_page_padding',
+		'shop_image_margin',
+		'shop_image_padding',
+		'shop_card_footer_margin',
+		'shop_card_footer_padding',
+		'shop_pagination_padding',
+		'shop_pagination_margin',
+		'product_content_margin',
+		'product_content_padding',
+		'product_image_margin',
+		'product_image_padding',
+		'cart_image_margin',
+		'cart_image_padding',
+		'product_title_margin',
+		'product_title_padding',
+		'product_price_margin',
+		'product_price_padding'
 	]);
 	for (const [key, base] of Object.entries(BOX_VAR_BASES)) {
 		const values = boxValues(theme[key]);
@@ -998,6 +1219,15 @@ export function buildThemeVars(theme = {}) {
 		set(base, FORM_NUMBER_UNITLESS.has(key) ? String(value) : `${value}px`);
 	}
 	set('--cem-form-label-display', theme.form_show_labels === false ? 'none' : 'block');
+	for (const [key, base] of Object.entries(SHOP_NUMBER_VAR_BASES)) {
+		if (!Object.prototype.hasOwnProperty.call(theme, key)) continue;
+		const raw = theme[key];
+		if (raw === null || raw === undefined || raw === '') continue;
+		const value = Number(raw);
+		if (!Number.isFinite(value) || value < 0) continue;
+		if (value === 0 && !SHOP_NUMBER_EXPLICIT_ZERO.has(key)) continue;
+		set(base, SHOP_NUMBER_UNITLESS.has(key) ? String(value) : `${value}px`);
+	}
 	// Surcharges mobile des paramètres numériques (0 ou absent = valeur desktop).
 	for (const [key, base] of Object.entries(MOBILE_NUMBER_VAR_BASES)) {
 		const value = Number(theme[`${key}_mobile`]);
@@ -1134,8 +1364,6 @@ export function buildThemeVars(theme = {}) {
 			set(`--cem-state-${type}-${stateName}-scale`, Number(state.scale ?? 1) || 1);
 			set(`--cem-state-${type}-${stateName}-rotate`, `${Number(state.rotate) || 0}deg`);
 			set(`--cem-state-${type}-${stateName}-opacity`, Number(state.opacity ?? 1));
-			const ls = Number(state.letter_spacing) || 0;
-			if (ls !== 0) set(`--cem-state-${type}-${stateName}-ls`, `${ls}px`);
 			const color = resolveColorValue(theme, state.color, '');
 			if (color) set(`--cem-state-${type}-${stateName}-color`, color);
 			const bg = resolveColorValue(theme, state.background, '');
@@ -1226,6 +1454,47 @@ export async function startEditing(slug, publishedSite) {
 		toast(error.message || 'Erreur lors du chargement de l’éditeur.', 'error');
 	} finally {
 		editor.loading = false;
+	}
+}
+
+/**
+ * Recharge l'état de la page et du site depuis le serveur (après une
+ * modification effectuée par l'assistant IA) sans quitter le mode édition.
+ */
+export async function reloadEditing() {
+	if (!isClient() || !editor.active || !editor.slug) return false;
+	const slug = editor.slug;
+	try {
+		const res = await fetch(`/api/edit/state?slug=${encodeURIComponent(slug)}`);
+		if (!res.ok) return false;
+		const state = await res.json();
+		const record = state.page;
+		const doc = record?.published || null;
+		if (!doc) return false;
+		cancelLiveTimers();
+		liveInFlight = null;
+		liveQueued = false;
+		liveFailureNotified = false;
+		editor.slug = slug;
+		editor.page = {
+			slug,
+			title: record.title || doc.title || slug,
+			doc: structuredClone(doc)
+		};
+		editor.site = mergeSite(editor.siteBaseline || editor.site || {}, state.site);
+		editor.siteBaseline = cloneSiteData(editor.site);
+		editor.themeBaseline = cloneSiteData(editor.site.theme || {});
+		editor.dirty = false;
+		editor.saving = false;
+		editor.lastSavedAt = Date.now();
+		editor.status = 'En direct — à jour';
+		resetLiveBaseline();
+		applyThemeVars(editor.site.theme);
+		ensureThemeFonts(editor.site.theme).catch(() => {});
+		return true;
+	} catch (error) {
+		console.warn('[editor] rechargement de l’état impossible :', error?.message || error);
+		return false;
 	}
 }
 
