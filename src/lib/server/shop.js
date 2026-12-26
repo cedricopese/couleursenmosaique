@@ -4,6 +4,14 @@ import { getSiteSettings } from './content.js';
 import { generatePaymentToken, isStripeConfigured, parisTodayIso, stripeApi } from './payments.js';
 import { deliveryProfileFromRecord, normalizeDeliveryProfile } from '$lib/member-profile.js';
 import { ORDER_FULFILLMENT_OPTIONS } from '$lib/shop/order-status.js';
+import { sendShopOrderEmail } from './email.js';
+
+const ORDER_FULFILLMENT_EMAIL_TEMPLATES = {
+	preparing: 'shop_order_preparing',
+	shipped: 'shop_order_shipped',
+	delivered: 'shop_order_delivered',
+	cancelled: 'shop_order_cancelled'
+};
 import { cleanImageUrl, cleanImageUrlList, productImageUrls } from '$lib/shop/product-images.js';
 
 function cleanText(value, max = 5000) {
@@ -380,16 +388,29 @@ export async function updateShopOrderFulfillment(id, input = {}) {
 	});
 	if (!current) throw httpError('Commande introuvable.', 404);
 	const allowed = new Set(ORDER_FULFILLMENT_OPTIONS.map(([value]) => value));
+	const previousStatus = String(current.fulfillment_status || 'pending');
 	const status = String(input.fulfillment_status || current.fulfillment_status || 'pending');
 	if (!allowed.has(status)) throw httpError('Statut de préparation invalide.');
 	const trackingNumber = cleanText(input.tracking_number ?? current.tracking_number, 160);
 	const trackingUrl = cleanText(input.tracking_url ?? current.tracking_url, 500);
-	return pbUpdate('shop_orders', key, {
+	const updated = await pbUpdate('shop_orders', key, {
 		fulfillment_status: status,
 		tracking_number: trackingNumber,
 		tracking_url: trackingUrl,
 		fulfillment_updated_at: new Date().toISOString()
 	});
+	const mailTemplate = ORDER_FULFILLMENT_EMAIL_TEMPLATES[status];
+	if (
+		mailTemplate &&
+		status !== previousStatus &&
+		updated?.status === 'paid' &&
+		String(updated.email || '').trim()
+	) {
+		sendShopOrderEmail(mailTemplate, updated).catch((error) => {
+			console.warn('[boutique] e-mail de suivi de commande non envoyé :', error?.message || error);
+		});
+	}
+	return updated;
 }
 
 export async function createShopCheckoutSessionForOrder(order, { siteUrl = '' } = {}) {
@@ -477,7 +498,7 @@ export async function markShopOrderPaid(order, session = {}) {
 		typeof session.payment_intent === 'string'
 			? session.payment_intent
 			: session.payment_intent?.id || order.stripe_payment_intent_id || '';
-	return pbUpdate('shop_orders', order.id, {
+	const updated = await pbUpdate('shop_orders', order.id, {
 		status: 'paid',
 		email: String(
 			session.customer_details?.email || session.customer_email || order.email || ''
@@ -488,6 +509,12 @@ export async function markShopOrderPaid(order, session = {}) {
 		stripe_payment_intent_id: paymentIntent,
 		paid_at: new Date().toISOString()
 	});
+	if (String(updated?.email || '').trim()) {
+		sendShopOrderEmail('shop_order_confirmation', updated).catch((error) => {
+			console.warn('[boutique] e-mail de confirmation de commande non envoyé :', error?.message || error);
+		});
+	}
+	return updated;
 }
 
 export async function syncShopCheckoutSession(sessionId) {

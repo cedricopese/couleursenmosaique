@@ -1166,3 +1166,194 @@ ${linkHtml}
 		.join('\n');
 	return { subject: finalSubject, html, text, loginUrl };
 }
+
+/* ------------------------------------------------------------------ */
+/* 14. E-mails de commande boutique                                   */
+/* ------------------------------------------------------------------ */
+
+function formatOrder(order = {}) {
+	const rawItems = Array.isArray(order.items) ? order.items : [];
+	const currency = String(order.currency || 'eur').trim() || 'eur';
+	const items = rawItems.map((item) => {
+		const quantity = Math.max(1, Math.round(Number(item?.quantity) || 1));
+		const unitPriceCents = Math.max(0, Math.round(Number(item?.price_cents) || 0));
+		const lineTotalCents = unitPriceCents * quantity;
+		return {
+			title: String(item?.title || 'Article').trim() || 'Article',
+			quantity,
+			lineTotalLabel: formatEuro(lineTotalCents, currency)
+		};
+	});
+	const amountCents = Math.max(0, Math.round(Number(order.amount_cents) || 0));
+	const deliverySource =
+		order.delivery && typeof order.delivery === 'object' ? order.delivery : {};
+	const deliveryFirst = String(
+		order.delivery_first_name ?? deliverySource.first_name ?? ''
+	).trim();
+	const deliveryLast = String(order.delivery_last_name ?? deliverySource.last_name ?? '').trim();
+	const deliveryPhone = String(order.delivery_phone ?? deliverySource.phone ?? '').trim();
+	const deliveryAddress1 = String(
+		order.delivery_address_line1 ?? deliverySource.address_line1 ?? ''
+	).trim();
+	const deliveryAddress2 = String(
+		order.delivery_address_line2 ?? deliverySource.address_line2 ?? ''
+	).trim();
+	const deliveryPostal = String(
+		order.delivery_postal_code ?? deliverySource.postal_code ?? ''
+	).trim();
+	const deliveryCity = String(order.delivery_city ?? deliverySource.city ?? '').trim();
+	const deliveryCountry = String(
+		order.delivery_country ?? deliverySource.country ?? ''
+	).trim();
+	const fallbackName = String(order.customer_name || '').trim();
+	const nameParts = fallbackName.split(/\s+/).filter(Boolean);
+	const firstName =
+		deliveryFirst ||
+		(nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : nameParts[0] || '');
+	const lastName =
+		deliveryLast || (nameParts.length > 1 ? nameParts[nameParts.length - 1] : '');
+	const customerName =
+		[deliveryFirst, deliveryLast].filter(Boolean).join(' ').trim() ||
+		fallbackName ||
+		[firstName, lastName].filter(Boolean).join(' ').trim();
+	const deliveryLines = [
+		[firstName, lastName].filter(Boolean).join(' '),
+		deliveryAddress1,
+		deliveryAddress2,
+		[deliveryPostal, deliveryCity].filter(Boolean).join(' '),
+		deliveryCountry,
+		deliveryPhone ? `Tél. ${deliveryPhone}` : ''
+	].filter(Boolean);
+	const fulfillmentStatus = String(order.fulfillment_status || 'pending').trim();
+	const fulfillmentLabels = {
+		pending: 'À préparer',
+		preparing: 'En préparation',
+		shipped: 'Expédiée',
+		delivered: 'Livrée',
+		cancelled: 'Annulée'
+	};
+	const dateSource = String(order.paid_at || order.created || '').slice(0, 10);
+	return {
+		reference: String(order.reference || '').trim(),
+		email: String(order.email || '').trim().toLowerCase(),
+		firstName,
+		lastName,
+		customerName,
+		phone: deliveryPhone,
+		items,
+		amountLabel: amountCents > 0 ? formatEuro(amountCents, currency) : '',
+		dateLabel: dateSource ? formatLongDate(dateSource) : '',
+		fulfillmentStatus,
+		fulfillmentLabel: fulfillmentLabels[fulfillmentStatus] || fulfillmentStatus,
+		trackingNumber: String(order.tracking_number || '').trim(),
+		trackingUrl: String(order.tracking_url || '').trim(),
+		deliveryLines,
+		deliveryText: deliveryLines.join('\n')
+	};
+}
+
+function orderRows(ctx, ord, { includeStatus = false, includeTracking = true } = {}) {
+	const rows = [];
+	if (ord.reference) {
+		rows.push({ label: ctx.labels.reference, html: esc(ord.reference), text: ord.reference });
+	}
+	if (ord.dateLabel) {
+		rows.push({ label: ctx.labels.order_date, html: esc(ord.dateLabel), text: ord.dateLabel });
+	}
+	if (ord.items.length) {
+		const itemsHtml = ord.items
+			.map(
+				(item) =>
+					`<div style="display:flex;justify-content:space-between;gap:12px;margin:0 0 5px;"><span style="min-width:0;word-break:break-word;">${esc(item.title)} × ${item.quantity}</span><strong style="white-space:nowrap;">${esc(item.lineTotalLabel)}</strong></div>`
+			)
+			.join('');
+		const itemsText = ord.items
+			.map((item) => `${item.title} x ${item.quantity} : ${item.lineTotalLabel}`)
+			.join('\n');
+		rows.push({ label: ctx.labels.order_items, html: itemsHtml, text: itemsText });
+	}
+	if (ord.amountLabel) {
+		rows.push({
+			label: ctx.labels.order_total,
+			html: `<strong>${esc(ord.amountLabel)}</strong>`,
+			text: ord.amountLabel
+		});
+	}
+	if (includeStatus && ord.fulfillmentLabel) {
+		rows.push({
+			label: ctx.labels.order_status,
+			html: esc(ord.fulfillmentLabel),
+			text: ord.fulfillmentLabel
+		});
+	}
+	if (ord.deliveryLines.length) {
+		rows.push({
+			label: ctx.labels.order_delivery,
+			html: ord.deliveryLines.map((line) => esc(line)).join('<br>'),
+			text: ord.deliveryText
+		});
+	}
+	if (includeTracking && ord.trackingNumber) {
+		rows.push({
+			label: ctx.labels.order_tracking,
+			html: esc(ord.trackingNumber),
+			text: ord.trackingNumber
+		});
+	}
+	if (includeTracking && ord.trackingUrl) {
+		rows.push({
+			label: ctx.labels.order_tracking_url,
+			html: `<a href="${esc(ord.trackingUrl)}" style="color:${esc(ctx.colors.text)};text-decoration:underline;word-break:break-all;">${esc(ord.trackingUrl)}</a>`,
+			text: ord.trackingUrl
+		});
+	}
+	return rows;
+}
+
+export function shopOrderTemplate({
+	templateId = 'shop_order_confirmation',
+	order = {},
+	brand: rawBrand,
+	identity,
+	siteUrl,
+	emails,
+	theme = null
+}) {
+	const brand = rawBrand || normalizeBrand(identity, siteUrl);
+	const ord = formatOrder(order);
+	const baseVars = buildVars({
+		brand,
+		contact: {
+			name: ord.lastName,
+			firstname: ord.firstName,
+			email: ord.email,
+			phone: ord.phone
+		}
+	});
+	const vars = {
+		...baseVars,
+		nom: ord.lastName || baseVars.nom,
+		prenom: ord.firstName || baseVars.prenom,
+		nom_complet: ord.customerName || baseVars.nom_complet,
+		email: ord.email || baseVars.email,
+		reference: ord.reference,
+		reference_commande: ord.reference,
+		date: ord.dateLabel,
+		date_commande: ord.dateLabel,
+		statut_commande: ord.fulfillmentLabel,
+		montant: ord.amountLabel,
+		suivi_commande: ord.trackingNumber,
+		lien_suivi: ord.trackingUrl,
+		adresse_livraison: ord.deliveryText
+	};
+	const ctx = createContext({ emails, brand, vars, templateId, theme });
+	const rows = orderRows(ctx, ord, {
+		includeStatus: templateId !== 'shop_order_confirmation'
+	});
+	const title = titleFor(ctx);
+	return {
+		subject: subjectFor(ctx),
+		html: composeHtml(ctx, { title, rows }),
+		text: composeText(ctx, { title, rows })
+	};
+}

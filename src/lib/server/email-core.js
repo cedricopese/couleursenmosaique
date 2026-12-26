@@ -14,7 +14,8 @@ import {
 	appointmentRefusedTemplate,
 	contactReplyTemplate,
 	magicLinkTemplate,
-	memberWelcomeTemplate
+	memberWelcomeTemplate,
+	shopOrderTemplate
 } from '../email-templates.js';
 
 export function createMailConfig(env = {}) {
@@ -248,6 +249,28 @@ export function createMailer({
 		});
 	}
 
+	async function sendShopOrderStatus(templateId, order = {}) {
+		const to = String(order?.email || '').trim().toLowerCase();
+		if (!validEmail(to)) {
+			return { sent: false, error: 'Adresse e-mail de la commande invalide.' };
+		}
+		const mail = shopOrderTemplate({
+			templateId,
+			order,
+			brand,
+			emails,
+			theme
+		});
+		return send({
+			to,
+			replyTo: config.to,
+			subject: mail.subject,
+			html: mail.html,
+			text: mail.text,
+			headers: { 'X-Cem-Automated': templateId }
+		});
+	}
+
 	return {
 		config,
 		brand,
@@ -258,6 +281,7 @@ export function createMailer({
 		sendContactReply,
 		sendAppointmentStatus,
 		sendMagicLink,
-		sendMemberWelcome
+		sendMemberWelcome,
+		sendShopOrderStatus
 	};
 }

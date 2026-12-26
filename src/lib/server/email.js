@@ -81,3 +81,13 @@ export async function sendMemberWelcomeEmail(payload = {}) {
 		return { sent: false, error: error?.message || String(error) };
 	}
 }
+
+export async function sendShopOrderEmail(templateId, order = {}) {
+	try {
+		const mailer = await getMailer();
+		return await mailer.sendShopOrderStatus(templateId, order);
+	} catch (error) {
+		console.error(`[mail] échec e-mail commande (${templateId}) :`, error?.message || error);
+		return { sent: false, error: error?.message || String(error) };
+	}
+}

@@ -16,7 +16,12 @@ export const EMAIL_TEMPLATE_OPTIONS = [
 	['confirmed', 'Rendez-vous confirmé'],
 	['cancelled', 'Rendez-vous annulé'],
 	['updated', 'Rendez-vous modifié'],
-	['reminder', 'Rappel avant le cours']
+	['reminder', 'Rappel avant le cours'],
+	['shop_order_confirmation', 'Commande — remerciement et récapitulatif'],
+	['shop_order_preparing', 'Commande — en préparation'],
+	['shop_order_shipped', 'Commande — expédiée'],
+	['shop_order_delivered', 'Commande — livrée'],
+	['shop_order_cancelled', 'Commande — annulée']
 ];
 
 export const EMAIL_BADGE_TONES = [
@@ -70,7 +75,14 @@ export const EMAIL_LABEL_FIELDS = [
 	{ key: 'notify_date', label: "Date d'envoi de l'information" },
 	{ key: 'amount', label: 'Montant' },
 	{ key: 'refund_deadline', label: 'Date limite de remboursement' },
-	{ key: 'offered_by', label: 'Offert par' }
+	{ key: 'offered_by', label: 'Offert par' },
+	{ key: 'order_date', label: 'Date de la commande' },
+	{ key: 'order_items', label: 'Articles commandés' },
+	{ key: 'order_total', label: 'Total de la commande' },
+	{ key: 'order_status', label: 'Statut de la commande' },
+	{ key: 'order_delivery', label: 'Adresse de livraison' },
+	{ key: 'order_tracking', label: 'Numéro de suivi' },
+	{ key: 'order_tracking_url', label: 'Lien de suivi' }
 ];
 
 export const EMAIL_STYLE_COLOR_GROUPS = [
@@ -198,14 +210,20 @@ export const EMAIL_PLACEHOLDERS = [
 	['{{itineraire}}', 'Lien Google Maps vers l’adresse du site'],
 	['{{type_reservation}}', 'Type de réservation (cours ou bon cadeau)'],
 	['{{motif}}', "Motif / précision (demande à décaler ou refusée)"],
-	['{{montant}}', 'Montant total de la réservation'],
+	['{{montant}}', 'Montant total de la réservation ou de la commande'],
 	['{{lien_paiement}}', 'Lien vers la page de paiement sécurisée'],
 	['{{date_limite_remboursement}}', 'Date limite de remboursement'],
 	['{{destinataire_prenom}}', 'Prénom du destinataire du bon cadeau'],
 	['{{destinataire_nom}}', 'Nom du destinataire du bon cadeau'],
 	['{{destinataire_nom_complet}}', 'Prénom + nom du destinataire du bon cadeau'],
 	['{{destinataire_email}}', 'E-mail du destinataire du bon cadeau'],
-	['{{destinataire_telephone}}', 'Téléphone du destinataire du bon cadeau']
+	['{{destinataire_telephone}}', 'Téléphone du destinataire du bon cadeau'],
+	['{{reference_commande}}', 'Référence de la commande'],
+	['{{date_commande}}', 'Date de la commande'],
+	['{{statut_commande}}', 'Statut de la commande (en préparation, expédiée, livrée…)'],
+	['{{suivi_commande}}', 'Numéro de suivi de la commande'],
+	['{{lien_suivi}}', 'Lien de suivi du transporteur'],
+	['{{adresse_livraison}}', 'Adresse de livraison complète de la commande']
 ];
 
 export const DEFAULT_EMAIL_COLORS = {
@@ -294,7 +312,14 @@ export const DEFAULT_EMAIL_LABELS = {
 	notify_date: "Date d'envoi de l'information",
 	amount: 'Montant',
 	refund_deadline: 'Date limite de remboursement',
-	offered_by: 'Offert par'
+	offered_by: 'Offert par',
+	order_date: 'Date de la commande',
+	order_items: 'Articles commandés',
+	order_total: 'Total de la commande',
+	order_status: 'Statut de la commande',
+	order_delivery: 'Adresse de livraison',
+	order_tracking: 'Numéro de suivi',
+	order_tracking_url: 'Lien de suivi'
 };
 
 const ADMIN_ACTIONS = {
@@ -502,6 +527,100 @@ export const DEFAULT_EMAIL_TEMPLATES = {
 		info: 'Merci d’arriver quelques minutes avant le début du cours. En cas d’empêchement, prévenez-nous au {{telephone}} ou en répondant à cet e-mail.',
 		cta_label: 'Voir l’itinéraire',
 		cta_url: '{{itineraire}}',
+		secondary1_label: 'Nous écrire',
+		secondary1_url: 'mailto:{{email_site}}',
+		secondary2_label: '{{telephone}}',
+		secondary2_url: '{{telephone_lien}}',
+		footer_note: ''
+	},
+	shop_order_confirmation: {
+		subject: 'Merci pour votre commande {{reference_commande}} — {{marque}}',
+		preheader: 'Votre commande {{reference_commande}} est confirmée. Merci pour votre achat !',
+		badge: 'Commande confirmée',
+		badge_tone: 'success',
+		title: 'Merci pour votre commande !',
+		greeting: 'Bonjour {{prenom}},',
+		intro:
+			'Nous vous remercions pour votre commande sur la boutique {{marque}}. Elle a bien été enregistrée et payée. Vous trouverez ci-dessous le récapitulatif de vos achats.',
+		info:
+			'Nous vous informerons à chaque étape de la préparation et de la livraison de votre commande. Pour toute question, répondez à cet e-mail ou appelez le {{telephone}}.',
+		cta_label: 'Voir mon espace',
+		cta_url: '{{site}}/espace-client',
+		secondary1_label: 'Nous écrire',
+		secondary1_url: 'mailto:{{email_site}}',
+		secondary2_label: '{{telephone}}',
+		secondary2_url: '{{telephone_lien}}',
+		footer_note: ''
+	},
+	shop_order_preparing: {
+		subject: 'Votre commande {{reference_commande}} est en préparation — {{marque}}',
+		preheader: 'Votre commande {{reference_commande}} est en cours de préparation.',
+		badge: 'En préparation',
+		badge_tone: 'neutral',
+		title: 'Votre commande est en préparation',
+		greeting: 'Bonjour {{prenom}},',
+		intro:
+			'Votre commande {{reference_commande}} est en cours de préparation par nos soins. Voici le récapitulatif de votre commande.',
+		info:
+			'Nous vous informerons dès qu’elle sera expédiée. Pour toute question, répondez à cet e-mail ou appelez le {{telephone}}.',
+		cta_label: 'Voir mon espace',
+		cta_url: '{{site}}/espace-client',
+		secondary1_label: 'Nous écrire',
+		secondary1_url: 'mailto:{{email_site}}',
+		secondary2_label: '{{telephone}}',
+		secondary2_url: '{{telephone_lien}}',
+		footer_note: ''
+	},
+	shop_order_shipped: {
+		subject: 'Votre commande {{reference_commande}} a été expédiée — {{marque}}',
+		preheader: 'Votre commande {{reference_commande}} a été expédiée.',
+		badge: 'Expédiée',
+		badge_tone: 'success',
+		title: 'Votre commande a été expédiée',
+		greeting: 'Bonjour {{prenom}},',
+		intro:
+			'Votre commande {{reference_commande}} a été expédiée. Vous trouverez ci-dessous le récapitulatif et les informations de suivi.',
+		info:
+			'Vous pouvez suivre votre colis grâce aux informations ci-dessous. Pour toute question, répondez à cet e-mail ou appelez le {{telephone}}.',
+		cta_label: 'Voir mon espace',
+		cta_url: '{{site}}/espace-client',
+		secondary1_label: 'Nous écrire',
+		secondary1_url: 'mailto:{{email_site}}',
+		secondary2_label: '{{telephone}}',
+		secondary2_url: '{{telephone_lien}}',
+		footer_note: ''
+	},
+	shop_order_delivered: {
+		subject: 'Votre commande {{reference_commande}} a été livrée — {{marque}}',
+		preheader: 'Votre commande {{reference_commande}} est livrée.',
+		badge: 'Livrée',
+		badge_tone: 'success',
+		title: 'Votre commande est livrée',
+		greeting: 'Bonjour {{prenom}},',
+		intro:
+			'Votre commande {{reference_commande}} a bien été livrée. Nous espérons que vous prendrez plaisir à découvrir vos créations.',
+		info:
+			'Merci pour votre confiance. Pour toute question, répondez à cet e-mail ou appelez le {{telephone}}.',
+		cta_label: 'Voir mon espace',
+		cta_url: '{{site}}/espace-client',
+		secondary1_label: 'Nous écrire',
+		secondary1_url: 'mailto:{{email_site}}',
+		secondary2_label: '{{telephone}}',
+		secondary2_url: '{{telephone_lien}}',
+		footer_note: ''
+	},
+	shop_order_cancelled: {
+		subject: 'Votre commande {{reference_commande}} a été annulée — {{marque}}',
+		preheader: 'Votre commande {{reference_commande}} a été annulée.',
+		badge: 'Commande annulée',
+		badge_tone: 'danger',
+		title: 'Votre commande a été annulée',
+		greeting: 'Bonjour {{prenom}},',
+		intro: 'Votre commande {{reference_commande}} a été annulée. Voici le récapitulatif de la commande concernée.',
+		info:
+			'Pour toute question concernant cette annulation, répondez à cet e-mail ou appelez le {{telephone}}.',
+		cta_label: 'Nous contacter',
+		cta_url: '{{site}}/contact',
 		secondary1_label: 'Nous écrire',
 		secondary1_url: 'mailto:{{email_site}}',
 		secondary2_label: '{{telephone}}',

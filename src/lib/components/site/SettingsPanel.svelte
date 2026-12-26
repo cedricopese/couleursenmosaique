@@ -77,7 +77,8 @@
 		appointmentGiftNotificationTemplate,
 		appointmentRescheduleTemplate,
 		appointmentRefusedTemplate,
-		diffAppointment
+		diffAppointment,
+		shopOrderTemplate
 	} from '$lib/email-templates.js';
 
 	let { site = null } = $props();
@@ -440,6 +441,35 @@
 						theme,
 						catalog: emailPreviewCatalog
 					});
+				case 'shop_order_confirmation':
+				case 'shop_order_preparing':
+				case 'shop_order_shipped':
+				case 'shop_order_delivered':
+				case 'shop_order_cancelled': {
+					const fulfillmentByTemplate = {
+						shop_order_confirmation: 'pending',
+						shop_order_preparing: 'preparing',
+						shop_order_shipped: 'shipped',
+						shop_order_delivered: 'delivered',
+						shop_order_cancelled: 'cancelled'
+					};
+					const fulfillmentStatus = fulfillmentByTemplate[emailTemplateId] || 'preparing';
+					const hasTracking = fulfillmentStatus === 'shipped' || fulfillmentStatus === 'delivered';
+					return shopOrderTemplate({
+						templateId: emailTemplateId,
+						order: {
+							...EMAIL_PREVIEW_ORDER,
+							fulfillment_status: fulfillmentStatus,
+							tracking_number: hasTracking ? '6A123456789' : '',
+							tracking_url: hasTracking
+								? 'https://www.laposte.fr/outils/suivre-vos-envois?code=6A123456789'
+								: ''
+						},
+						brand,
+						emails,
+						theme
+					});
+				}
 				default:
 					return adminContactTemplate({ ...EMAIL_PREVIEW_CONTACT, brand, emails, theme, catalog: emailPreviewCatalog });
 			}
@@ -531,6 +561,43 @@
 		appointment: EMAIL_PREVIEW_APPOINTMENT
 	};
 	const EMAIL_PREVIEW_CHANGES = diffAppointment(EMAIL_PREVIEW_PREVIOUS, EMAIL_PREVIEW_APPOINTMENT);
+	const EMAIL_PREVIEW_ORDER = {
+		id: 'preview-order',
+		reference: 'CMD-20261227-ABCD',
+		email: 'camille.dupont@example.fr',
+		customer_name: 'Camille Dupont',
+		delivery_first_name: 'Camille',
+		delivery_last_name: 'Dupont',
+		delivery_phone: '06 12 34 56 78',
+		delivery_address_line1: '12 rue des Tests',
+		delivery_postal_code: '59110',
+		delivery_city: 'La Madeleine',
+		delivery_country: 'France',
+		items: [
+			{
+				product_id: 'preview-1',
+				title: 'Ange aux ailes d’émeraude',
+				price_cents: 24000,
+				currency: 'eur',
+				quantity: 1
+			},
+			{
+				product_id: 'preview-2',
+				title: 'Madone en médaillon bleu',
+				price_cents: 12000,
+				currency: 'eur',
+				quantity: 2
+			}
+		],
+		amount_cents: 48000,
+		currency: 'eur',
+		status: 'paid',
+		fulfillment_status: 'preparing',
+		tracking_number: '',
+		tracking_url: '',
+		paid_at: new Date().toISOString(),
+		created: new Date().toISOString()
+	};
 	const EMAIL_LINK_KEYS = new Set([
 		'cta_label',
 		'cta_url',
