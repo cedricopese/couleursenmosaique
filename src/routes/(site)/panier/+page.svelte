@@ -1,8 +1,10 @@
 <script>
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page as pageState } from '$app/state';
 	import { live } from '$lib/live/live.svelte.js';
-	import { cart, cartTotalCents, loadCart, removeFromCart, setCartCheckoutReference, setCartQuantity } from '$lib/shop/cart.svelte.js';
+	import { cart, cartTotalCents, loadCart, removeFromCart, setCartQuantity } from '$lib/shop/cart.svelte.js';
+	import { withBase } from '$lib/base.js';
 	import { formatPrice } from '$lib/utils.js';
 	import AnimatedH1 from '$lib/components/site/AnimatedH1.svelte';
 	import PageEntryAnimation from '$lib/components/site/PageEntryAnimation.svelte';
@@ -36,21 +38,9 @@
 		payError = '';
 		paying = true;
 		try {
-			const res = await fetch('/api/shop/checkout', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					items: items.map((item) => ({ product_id: item.id, quantity: Number(item.quantity) || 1 }))
-				})
-			});
-			const payload = await res.json().catch(() => null);
-			if (!res.ok) throw new Error(payload?.message || 'Impossible de préparer la commande.');
-			const target = payload?.url || payload?.paymentUrl || '';
-			if (!target) throw new Error('Lien de paiement indisponible.');
-			setCartCheckoutReference(payload?.reference || '');
-			window.location.assign(target);
+			await goto(withBase('/commande'));
 		} catch (error) {
-			payError = error.message || 'Impossible de démarrer le paiement.';
+			payError = error?.message || 'Impossible de préparer la commande.';
 			paying = false;
 		}
 	}
@@ -162,7 +152,7 @@
 					</div>
 					<p class="cem-cart-note">
 						<Icon name="shield" size={18} stroke={1.8} />
-						<span>Paiement sécurisé par Stripe. Vous serez redirigé vers la page de paiement pour finaliser votre commande.</span>
+						<span>Paiement sécurisé par Stripe. Vous allez être redirigé vers la page de commande pour renseigner votre livraison et finaliser votre paiement.</span>
 					</p>
 					{#if payError}
 						<p class="cem-shop-notice cem-shop-notice-error">{payError}</p>

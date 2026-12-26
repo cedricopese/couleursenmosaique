@@ -1,6 +1,7 @@
 import { redirect, json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { getSessionUser, getClientSession } from '$server/auth.js';
+import { adminCanAccessSection, hasStaffRole, normalizeMemberRoles, primaryStaffRole } from '$lib/member-roles.js';
 import { initRealtime } from '$server/realtime.js';
 import appCss from './app.css?inline';
 import splideCss from '@splidejs/splide/dist/css/splide.min.css?inline';
@@ -8,7 +9,7 @@ import tabulatorCss from 'tabulator-tables/dist/css/tabulator.min.css?inline';
 import paymentCss from './lib/styles/payment.css?inline';
 
 const API_PREFIXES = ['/api/admin', '/api/edit'];
-const PUBLIC_CLIENT_API = ['/api/client/login', '/api/client/logout'];
+const PUBLIC_CLIENT_API = ['/api/client/login', '/api/client/logout', '/api/client/magic'];
 
 // Toutes les feuilles de style de l'application sont embarquées dans le HTML.
 // Ainsi, aucun CSS ne dépend d'une requête d'asset séparée (blocage WAF,
@@ -158,9 +159,25 @@ button:hover:not(:disabled){background:#d97706}button:disabled{opacity:.6;cursor
 export async function handle({ event, resolve }) {
 	const { search } = event.url;
 	const pathname = appPathOf(event.url.pathname);
-	const user = getSessionUser(event.cookies);
-	event.locals.user = user;
+	const adminSession = getSessionUser(event.cookies);
 	const client = getClientSession(event.cookies);
+	// Les membres de l'équipe (rôles admin, éditorial, boutique, support) peuvent
+	// accéder à l'administration avec leur session membre (lien magique).
+	const staffMember = Boolean(client && hasStaffRole(client.roles));
+	const staffRole = staffMember ? primaryStaffRole(client.roles) : '';
+	const user =
+		adminSession ||
+		(staffMember
+			? {
+					id: `member:${client.email}`,
+					email: client.email,
+					name: client.name || 'Équipe',
+					role: staffRole === 'admin' ? 'admin' : staffRole,
+					roles: client.roles
+				}
+			: null);
+	event.locals.user = user;
+	event.locals.adminSession = adminSession;
 	event.locals.client = client;
 
 	const gateEnabled = demoGateEnabled();
@@ -215,6 +232,35 @@ export async function handle({ event, resolve }) {
 	if (API_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
 		if (!user) {
 			return json({ message: 'Authentification requise.' }, { status: 401 });
+		}
+		const roles = Array.isArray(user.roles) && user.roles.length
+			? normalizeMemberRoles(user.roles, [])
+			: normalizeMemberRoles([user.role || 'client'], []);
+		if (!roles.includes('admin')) {
+			let section = '';
+			if (pathname.startsWith('/api/admin/members')) section = 'accounts';
+			else if (pathname.startsWith('/api/admin/security')) section = 'security';
+			else if (pathname.startsWith('/api/admin/payment')) section = 'payment';
+			else if (pathname.startsWith('/api/admin/shop')) section = 'shop';
+			else if (pathname.startsWith('/api/admin/catalog')) section = 'catalog';
+			else if (pathname.startsWith('/api/admin/appointments')) section = 'appointments';
+			else if (pathname.startsWith('/api/admin/creations')) section = 'creations';
+			else if (pathname.startsWith('/api/admin/galleries')) section = 'media';
+			else if (pathname.startsWith('/api/admin/media')) section = 'media';
+			else if (pathname.startsWith('/api/admin/ai')) section = 'ai';
+			else if (pathname.startsWith('/api/admin/messages')) section = 'messages';
+			else if (pathname.startsWith('/api/admin/mail')) section = 'messages';
+			else if (pathname.startsWith('/api/admin/replies')) section = 'messages';
+			else if (pathname.startsWith('/api/edit/ai')) section = 'ai';
+			else if (pathname.startsWith('/api/edit')) {
+				if (!roles.includes('editorial')) {
+					return json({ message: 'Accès réservé à l’équipe éditoriale.' }, { status: 403 });
+				}
+				section = '';
+			}
+			if (section && !adminCanAccessSection(roles, section)) {
+				return json({ message: 'Accès non autorisé pour votre rôle.' }, { status: 403 });
+			}
 		}
 	}
 

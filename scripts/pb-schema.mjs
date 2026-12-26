@@ -122,6 +122,31 @@ export const COLLECTIONS = [
 		rules: { list: S, view: S, create: S, update: S, delete: S }
 	},
 	{
+		name: 'members',
+		type: 'base',
+		fields: [
+			email('email', { required: true }),
+			text('first_name'),
+			text('last_name'),
+			text('phone'),
+			text('address_line1'),
+			text('address_line2'),
+			text('postal_code'),
+			text('city'),
+			text('country'),
+			text('delivery_notes'),
+			json('roles'),
+			text('magic_token'),
+			text('magic_expires'),
+			text('last_login_at')
+		],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: [
+			'CREATE UNIQUE INDEX `idx_members_email` ON `members` (`email`)',
+			'CREATE INDEX `idx_members_magic_token` ON `members` (`magic_token`)'
+		]
+	},
+	{
 		name: 'site_themes',
 		type: 'base',
 		fields: [text('name', { required: true }), json('value', { required: true })],
@@ -203,21 +228,36 @@ export const COLLECTIONS = [
 		type: 'base',
 		fields: [
 			text('reference'),
+			text('member_id'),
 			text('email'),
 			text('customer_name'),
+			text('delivery_first_name'),
+			text('delivery_last_name'),
+			text('delivery_phone'),
+			text('delivery_address_line1'),
+			text('delivery_address_line2'),
+			text('delivery_postal_code'),
+			text('delivery_city'),
+			text('delivery_country'),
+			text('delivery_notes'),
 			json('items'),
 			num('amount_cents'),
 			text('currency'),
 			select('status', ['pending', 'paid', 'cancelled', 'refunded']),
+			select('fulfillment_status', ['pending', 'preparing', 'shipped', 'delivered', 'cancelled']),
 			text('stripe_session_id'),
 			text('stripe_payment_intent_id'),
 			text('paid_at'),
+			text('tracking_number'),
+			text('tracking_url'),
+			text('fulfillment_updated_at'),
 			text('payment_token')
 		],
 		rules: { list: S, view: S, create: S, update: S, delete: S },
 		indexes: [
 			'CREATE UNIQUE INDEX `idx_shop_orders_reference` ON `shop_orders` (`reference`)',
-			'CREATE INDEX `idx_shop_orders_session` ON `shop_orders` (`stripe_session_id`)'
+			'CREATE INDEX `idx_shop_orders_session` ON `shop_orders` (`stripe_session_id`)',
+			'CREATE INDEX `idx_shop_orders_member` ON `shop_orders` (`member_id`)'
 		]
 	},
 	{

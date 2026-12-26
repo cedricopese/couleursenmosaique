@@ -3,6 +3,7 @@
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import { notify } from '$lib/ui/toast.svelte.js';
 	import { formatDateTime, formatPrice } from '$lib/utils.js';
+	import { ORDER_FULFILLMENT_OPTIONS, orderFulfillmentLabel } from '$lib/shop/order-status.js';
 
 	let { stripeReady = false, onupdate = null } = $props();
 
@@ -16,7 +17,9 @@
 	let view = $state('products');
 	let search = $state('');
 	let editing = $state(null);
+	let orderEditing = $state(null);
 	let saving = $state(false);
+	let orderSaving = $state(false);
 	let deletingId = $state('');
 
 	const filteredProducts = $derived.by(() => {
@@ -272,6 +275,43 @@
 			'—'
 		);
 	}
+
+	function openOrder(order) {
+		orderEditing = {
+			id: order.id,
+			reference: order.reference || '',
+			fulfillment_status: order.fulfillment_status || 'pending',
+			tracking_number: order.tracking_number || '',
+			tracking_url: order.tracking_url || ''
+		};
+	}
+
+	async function saveOrder(event) {
+		event?.preventDefault?.();
+		if (!orderEditing || orderSaving) return;
+		orderSaving = true;
+		try {
+			const res = await fetch('/api/admin/shop/orders', {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(orderEditing)
+			});
+			const payload = await res.json().catch(() => null);
+			if (!res.ok) throw new Error(payload?.message || 'Enregistrement impossible.');
+			if (payload?.order) {
+				orders = orders.map((item) => (item.id === payload.order.id ? payload.order : item));
+			} else {
+				await load();
+			}
+			notify.success('Suivi de la commande mis à jour.');
+			orderEditing = null;
+			onupdate?.();
+		} catch (error) {
+			notify.error(error?.message || 'Enregistrement impossible.');
+		} finally {
+			orderSaving = false;
+		}
+	}
 </script>
 
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -477,7 +517,9 @@
 						<th class="px-4 py-3 font-semibold">Articles</th>
 						<th class="px-4 py-3 font-semibold">Total</th>
 						<th class="px-4 py-3 font-semibold">Statut</th>
+						<th class="px-4 py-3 font-semibold">Suivi</th>
 						<th class="px-4 py-3 font-semibold">Date</th>
+						<th class="px-4 py-3 text-right font-semibold">Actions</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -487,6 +529,12 @@
 							<td class="px-4 py-3.5 text-black-600">
 								<p>{order.customer_name || '—'}</p>
 								<p class="text-[0.68rem] text-black-500">{order.email || '—'}</p>
+								{#if order.delivery?.address_line1}
+									<p class="mt-1 text-[0.65rem] leading-4 text-black-500">
+										{order.delivery.address_line1}{#if order.delivery.address_line2}, {order.delivery.address_line2}{/if}<br />
+										{order.delivery.postal_code} {order.delivery.city}
+									</p>
+								{/if}
 							</td>
 							<td class="max-w-[280px] px-4 py-3.5 text-[0.72rem] leading-5 text-black-600">
 								{(order.items || []).map((item) => `${item.quantity} × ${item.title}`).join(', ') || '—'}
@@ -497,8 +545,25 @@
 							<td class="px-4 py-3.5">
 								<span class="cem-admin-pill {orderStatusStyle(order.status)}">{orderStatusLabel(order.status)}</span>
 							</td>
+							<td class="px-4 py-3.5 text-black-600">
+								<span class="cem-admin-pill border-sky-200 bg-sky-50 text-sky-800">
+									{orderFulfillmentLabel(order.fulfillment_status)}
+								</span>
+								{#if order.tracking_number}
+									<p class="mt-1 text-[0.65rem] text-black-500">Suivi : {order.tracking_number}</p>
+								{/if}
+							</td>
 							<td class="whitespace-nowrap px-4 py-3.5 text-black-500">
 								{order.created ? formatDateTime(order.created) : '—'}
+							</td>
+							<td class="whitespace-nowrap px-4 py-3.5 text-right">
+								<button
+									type="button"
+									class="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-800 hover:bg-gray-200"
+									onclick={() => openOrder(order)}
+								>
+									Suivi
+								</button>
 							</td>
 						</tr>
 					{/each}
@@ -519,11 +584,85 @@
 						{(order.items || []).map((item) => `${item.quantity} × ${item.title}`).join(', ') || '—'}
 					</p>
 					<p class="mt-2 text-sm font-medium text-black-900">{formatPrice(order.amount_cents, order.currency || 'eur')}</p>
+					<div class="mt-2 flex flex-wrap items-center gap-2">
+						<span class="cem-admin-pill border-sky-200 bg-sky-50 text-sky-800">
+							{orderFulfillmentLabel(order.fulfillment_status)}
+						</span>
+						{#if order.tracking_number}
+							<span class="text-[0.65rem] text-black-500">Suivi : {order.tracking_number}</span>
+						{/if}
+					</div>
 					<p class="mt-1 text-[0.65rem] text-black-400">{order.created ? formatDateTime(order.created) : '—'}</p>
+					<div class="mt-3">
+						<button
+							type="button"
+							class="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-800"
+							onclick={() => openOrder(order)}
+						>
+							Modifier le suivi
+						</button>
+					</div>
 				</article>
 			{/each}
 		</div>
 	{/if}
+{/if}
+
+{#if orderEditing}
+	<div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm">
+		<div class="my-auto w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+			<header class="flex items-center justify-between border-b border-black/10 px-5 py-4">
+				<div>
+					<p class="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-black-500">Boutique — commande</p>
+					<h2 class="!m-0 text-lg font-semibold text-black-950" style="font-size:1.15rem;line-height:1.2">
+						Suivi {orderEditing.reference}
+					</h2>
+				</div>
+				<button type="button" class="rounded-full p-2 text-black-500 hover:bg-black/5" onclick={() => (orderEditing = null)}>
+					<Icon name="x" size={18} />
+				</button>
+			</header>
+			<form class="p-5" onsubmit={saveOrder}>
+				<div class="grid gap-4">
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-black-700">Statut de préparation / livraison</span>
+						<select
+							class="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+							bind:value={orderEditing.fulfillment_status}
+						>
+							{#each ORDER_FULFILLMENT_OPTIONS as [value, label]}
+								<option {value}>{label}</option>
+							{/each}
+						</select>
+					</label>
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-black-700">Numéro de suivi</span>
+						<input
+							type="text"
+							class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
+							placeholder="Ex. 6A123456789"
+							bind:value={orderEditing.tracking_number}
+						/>
+					</label>
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-black-700">Lien de suivi (transporteur)</span>
+						<input
+							type="url"
+							class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
+							placeholder="https://…"
+							bind:value={orderEditing.tracking_url}
+						/>
+					</label>
+				</div>
+				<div class="mt-5 flex justify-end gap-2">
+					<button type="button" class="cem-admin-btn" onclick={() => (orderEditing = null)}>Annuler</button>
+					<button type="submit" class="cem-admin-btn is-primary" disabled={orderSaving}>
+						{orderSaving ? 'Enregistrement…' : 'Enregistrer le suivi'}
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
 {/if}
 
 {#if editing}

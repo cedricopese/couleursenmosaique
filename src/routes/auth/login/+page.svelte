@@ -131,6 +131,12 @@
 					>
 						{loading ? 'Connexion…' : 'Se connecter'}
 					</button>
+					<p class="pt-1 text-center text-xs leading-5 text-black-500">
+						Membre de l’équipe sans mot de passe ?
+						<a href={withBase('/espace-client/connexion?next=/admin')} class="underline">
+							Recevoir un lien de connexion
+						</a>
+					</p>
 				</form>
 			{:else}
 				<p class="mt-2 text-sm leading-6 text-black-600">

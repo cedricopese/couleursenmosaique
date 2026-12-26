@@ -2,6 +2,8 @@ import { env } from '$env/dynamic/private';
 import { pbCreate, pbDelete, pbGetOne, pbList, pbUpdate } from './pb.js';
 import { getSiteSettings } from './content.js';
 import { generatePaymentToken, isStripeConfigured, parisTodayIso, stripeApi } from './payments.js';
+import { deliveryProfileFromRecord, normalizeDeliveryProfile } from '$lib/member-profile.js';
+import { ORDER_FULFILLMENT_OPTIONS } from '$lib/shop/order-status.js';
 
 function cleanText(value, max = 5000) {
 	return String(value ?? '')
@@ -271,15 +273,21 @@ export async function listShopOrders() {
 	return items.map((item) => ({
 		id: item.id,
 		reference: item.reference || '',
+		member_id: item.member_id || '',
 		email: item.email || '',
 		customer_name: item.customer_name || '',
+		delivery: deliveryProfileFromRecord(item),
 		items: Array.isArray(item.items) ? item.items : [],
 		amount_cents: Math.max(0, Math.round(Number(item.amount_cents) || 0)),
 		currency: item.currency || 'eur',
 		status: item.status || 'pending',
+		fulfillment_status: item.fulfillment_status || 'pending',
 		stripe_session_id: item.stripe_session_id || '',
 		stripe_payment_intent_id: item.stripe_payment_intent_id || '',
 		paid_at: item.paid_at || '',
+		tracking_number: item.tracking_number || '',
+		tracking_url: item.tracking_url || '',
+		fulfillment_updated_at: item.fulfillment_updated_at || '',
 		created: item.created || '',
 		updated: item.updated || ''
 	}));
@@ -290,7 +298,7 @@ function makeOrderReference() {
 	return `CMD-${parisTodayIso().replace(/-/g, '')}-${suffix}`;
 }
 
-export async function createShopOrder({ items = [] } = {}) {
+export async function createShopOrder({ items = [], customer = null } = {}) {
 	const requested = new Map();
 	for (const raw of Array.isArray(items) ? items : []) {
 		const id = String(raw?.product_id || raw?.id || '').trim();
@@ -328,15 +336,50 @@ export async function createShopOrder({ items = [] } = {}) {
 		image_url: line.product.image_url,
 		quantity: line.quantity
 	}));
+	const profile = normalizeDeliveryProfile(customer?.profile || customer?.delivery || {});
+	const email = String(customer?.email || '').trim().toLowerCase();
+	const customerName = [profile.first_name, profile.last_name].filter(Boolean).join(' ').trim();
 	return pbCreate('shop_orders', {
 		reference,
-		email: '',
-		customer_name: '',
+		member_id: String(customer?.member_id || customer?.memberId || ''),
+		email,
+		customer_name: customerName,
+		delivery_first_name: profile.first_name,
+		delivery_last_name: profile.last_name,
+		delivery_phone: profile.phone,
+		delivery_address_line1: profile.address_line1,
+		delivery_address_line2: profile.address_line2,
+		delivery_postal_code: profile.postal_code,
+		delivery_city: profile.city,
+		delivery_country: profile.country,
+		delivery_notes: profile.delivery_notes,
 		items: snapshot,
 		amount_cents: amountCents,
 		currency: 'eur',
 		status: 'pending',
+		fulfillment_status: 'pending',
 		payment_token: generatePaymentToken()
+	});
+}
+
+export async function updateShopOrderFulfillment(id, input = {}) {
+	const key = String(id || '').trim();
+	if (!key) throw httpError('Commande introuvable.', 404);
+	const current = await pbGetOne('shop_orders', key).catch((error) => {
+		if (error?.status === 404) return null;
+		throw error;
+	});
+	if (!current) throw httpError('Commande introuvable.', 404);
+	const allowed = new Set(ORDER_FULFILLMENT_OPTIONS.map(([value]) => value));
+	const status = String(input.fulfillment_status || current.fulfillment_status || 'pending');
+	if (!allowed.has(status)) throw httpError('Statut de préparation invalide.');
+	const trackingNumber = cleanText(input.tracking_number ?? current.tracking_number, 160);
+	const trackingUrl = cleanText(input.tracking_url ?? current.tracking_url, 500);
+	return pbUpdate('shop_orders', key, {
+		fulfillment_status: status,
+		tracking_number: trackingNumber,
+		tracking_url: trackingUrl,
+		fulfillment_updated_at: new Date().toISOString()
 	});
 }
 

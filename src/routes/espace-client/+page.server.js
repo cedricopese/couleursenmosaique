@@ -2,8 +2,10 @@ import { redirect } from '@sveltejs/kit';
 import { env } from '$env/dynamic/public';
 import { pbList } from '$server/pb.js';
 import { getSiteSettings } from '$server/content.js';
+import { getMemberByEmail } from '$server/member-accounts.js';
 import { appointmentSlotId } from '$lib/catalog.js';
 import { withBase } from '$lib/base.js';
+import { deliveryProfileFromRecord } from '$lib/member-profile.js';
 
 export async function load({ locals }) {
 	if (!locals.client?.email) {
@@ -15,6 +17,43 @@ export async function load({ locals }) {
 	let maxParticipants = 5;
 	let catalog = null;
 	let identity = null;
+	let orders = [];
+	let member = null;
+	try {
+		member = await getMemberByEmail(email);
+	} catch {
+		member = null;
+	}
+	try {
+		const res = await pbList('shop_orders', { perPage: 500, sort: '-created' });
+		orders = (res.items || [])
+			.filter((item) => {
+				const ownerEmail = String(item.email || '').trim().toLowerCase();
+				if (ownerEmail && ownerEmail === email) return true;
+				return Boolean(member?.id && item.member_id && item.member_id === member.id);
+			})
+			.map((item) => ({
+				id: item.id,
+				reference: item.reference || '',
+				items: Array.isArray(item.items) ? item.items : [],
+				amount_cents: Math.max(0, Math.round(Number(item.amount_cents) || 0)),
+				currency: item.currency || 'eur',
+				status: item.status || 'pending',
+				fulfillment_status: item.fulfillment_status || 'pending',
+				tracking_number: item.tracking_number || '',
+				tracking_url: item.tracking_url || '',
+				fulfillment_updated_at: item.fulfillment_updated_at || '',
+				delivery: deliveryProfileFromRecord(item),
+				created: item.created || '',
+				paid_at: item.paid_at || '',
+				paymentUrl:
+					item.status === 'pending' && item.reference && item.payment_token
+						? `/paiement/${encodeURIComponent(item.reference)}?token=${encodeURIComponent(item.payment_token)}`
+						: ''
+			}));
+	} catch (error) {
+		console.warn('[espace-client] chargement des commandes impossible :', error?.message || error);
+	}
 	try {
 		const res = await pbList('appointments', { perPage: 500, sort: '-date' });
 		appointments = (res.items || [])
@@ -87,7 +126,25 @@ export async function load({ locals }) {
 	}
 	return {
 		client: locals.client,
+		member: member
+			? {
+					id: member.id,
+					email: member.email,
+					first_name: member.first_name,
+					last_name: member.last_name,
+					phone: member.phone,
+					address_line1: member.address_line1,
+					address_line2: member.address_line2,
+					postal_code: member.postal_code,
+					city: member.city,
+					country: member.country,
+					delivery_notes: member.delivery_notes,
+					roles: member.roles,
+					deliveryComplete: member.deliveryComplete
+				}
+			: null,
 		appointments,
+		orders,
 		creations,
 		maxParticipants,
 		catalog,

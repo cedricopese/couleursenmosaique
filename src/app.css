@@ -9234,3 +9234,50 @@ html.cem-panel-dragging .cem-email-site-preview {
 		width: 100%;
 	}
 }
+
+/* Suivi des commandes boutique (espace client) */
+.cem-order-steps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.cem-order-step {
+	flex: 1 1 130px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 9px 11px;
+	border: 1px solid #e5e7eb;
+	border-radius: 12px;
+	background: #ffffff;
+	color: #6b7280;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+.cem-order-step-dot {
+	flex: 0 0 auto;
+	width: 9px;
+	height: 9px;
+	border-radius: 999px;
+	background: #d1d5db;
+}
+.cem-order-step.is-done {
+	border-color: #bbf7d0;
+	background: #f0fdf4;
+	color: #166534;
+}
+.cem-order-step.is-done .cem-order-step-dot {
+	background: #16a34a;
+}
+.cem-order-step.is-current {
+	border-color: #bfdbfe;
+	background: #eff6ff;
+	color: #1d4ed8;
+}
+.cem-order-step.is-current .cem-order-step-dot {
+	background: #2563eb;
+}
+.cem-order-step.is-skipped {
+	opacity: 0.55;
+}

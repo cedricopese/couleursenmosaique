@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { pbList } from '$server/pb.js';
+import { ensureMember } from '$server/member-accounts.js';
 import {
 	clientIp,
 	hitRateLimit,
@@ -49,7 +50,12 @@ export async function POST({ request, cookies, getClientAddress }) {
 		}
 
 		resetRateLimit(key);
-		setClientSession(cookies, { email });
+		const member = await ensureMember(email).catch(() => null);
+		setClientSession(cookies, {
+			email,
+			roles: member?.roles || ['client'],
+			name: [member?.first_name, member?.last_name].filter(Boolean).join(' ')
+		});
 		return json({ ok: true });
 	} catch (error) {
 		console.error('[client] connexion impossible :', error?.message || error);

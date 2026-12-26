@@ -81,10 +81,13 @@ export function getSessionUser(cookies) {
 }
 
 /* Sessions de l'espace client / élèves (authentification par e-mail + référence). */
-export function setClientSession(cookies, { email }, options = {}) {
+export function setClientSession(cookies, { email, roles = ['client'], name = '' }, options = {}) {
+	const list = Array.isArray(roles) ? roles : ['client'];
 	const token = encodeToken({
 		typ: 'client',
 		email: String(email || '').trim().toLowerCase(),
+		name: String(name || '').trim().slice(0, 160),
+		roles: list.length ? list : ['client'],
 		role: 'client',
 		exp: Date.now() + CLIENT_SESSION_TTL,
 		iat: Date.now()
@@ -107,6 +110,8 @@ export function getClientSession(cookies) {
 	if (!data || !data.email) return null;
 	return {
 		email: String(data.email).trim().toLowerCase(),
+		name: String(data.name || '').trim(),
+		roles: Array.isArray(data.roles) && data.roles.length ? data.roles : ['client'],
 		role: 'client'
 	};
 }

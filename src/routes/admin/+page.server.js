@@ -3,6 +3,8 @@ import { getAiSettings, getSiteSettings } from '$server/content.js';
 import { getPaymentConfig, isStripeConfigured } from '$server/payments.js';
 import { isAiConfigured } from '$server/ai.js';
 import { ensureLegacyMigrated, isMailboxConfigured } from '$server/mail.js';
+import { listMemberAccounts, syncMemberAccountsFromClients } from '$server/member-accounts.js';
+import { adminSectionsForRoles, normalizeMemberRoles } from '$lib/member-roles.js';
 
 async function fetchAll(collection, query = {}) {
 	const items = [];
@@ -74,6 +76,20 @@ export async function load({ locals }) {
 	let mailMessages = [];
 	let mailSyncError = '';
 	let scheduledReplies = [];
+	let memberAccounts = [];
+	const user = locals.user;
+	const roles = Array.isArray(user?.roles) && user.roles.length
+		? normalizeMemberRoles(user.roles, [])
+		: normalizeMemberRoles([user?.role || 'client'], []);
+	const allowedSections = adminSectionsForRoles(roles);
+	if (roles.includes('admin')) {
+		try {
+			await syncMemberAccountsFromClients();
+			memberAccounts = await listMemberAccounts();
+		} catch (error) {
+			console.warn('[admin] comptes membres indisponibles :', error?.message || error);
+		}
+	}
 	try {
 		await ensureLegacyMigrated();
 		mailThreads = await fetchAll('mail_threads', { sort: '-last_message_at' });
@@ -89,7 +105,9 @@ export async function load({ locals }) {
 	}
 
 	return {
-		user: locals.user,
+		user,
+		allowedSections,
+		memberAccounts,
 		appointments,
 		messages,
 		creations,

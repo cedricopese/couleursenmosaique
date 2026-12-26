@@ -12,7 +12,8 @@ import {
 	appointmentGiftNotificationTemplate,
 	appointmentRescheduleTemplate,
 	appointmentRefusedTemplate,
-	contactReplyTemplate
+	contactReplyTemplate,
+	magicLinkTemplate
 } from '../email-templates.js';
 
 export function createMailConfig(env = {}) {
@@ -198,6 +199,30 @@ export function createMailer({
 		};
 	}
 
+	async function sendMagicLink({ to, url, expiresMinutes = 30, nextLabel = '' } = {}) {
+		if (!validEmail(to)) {
+			return { sent: false, error: 'Adresse e-mail invalide.' };
+		}
+		if (!url) return { sent: false, error: 'Lien de connexion manquant.' };
+		const mail = magicLinkTemplate({
+			email: to,
+			url,
+			expiresMinutes,
+			nextLabel,
+			brand,
+			emails,
+			theme
+		});
+		return send({
+			to,
+			replyTo: config.to,
+			subject: mail.subject,
+			html: mail.html,
+			text: mail.text,
+			headers: { 'X-Cem-Automated': 'magic-link' }
+		});
+	}
+
 	return {
 		config,
 		brand,
@@ -206,6 +231,7 @@ export function createMailer({
 		send,
 		sendContactNotification,
 		sendContactReply,
-		sendAppointmentStatus
+		sendAppointmentStatus,
+		sendMagicLink
 	};
 }

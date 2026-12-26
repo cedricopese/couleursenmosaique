@@ -61,3 +61,13 @@ export async function sendContactReply(payload = {}) {
 export async function sendGiftNotification(appointment = {}) {
 	return sendAppointmentEmail('gift_notification', appointment);
 }
+
+export async function sendMagicLinkEmail(payload = {}) {
+	try {
+		const mailer = await getMailer();
+		return await mailer.sendMagicLink(payload);
+	} catch (error) {
+		console.error('[mail] échec envoi lien magique :', error?.message || error);
+		return { sent: false, error: error?.message || String(error) };
+	}
+}

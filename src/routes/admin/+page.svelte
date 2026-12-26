@@ -22,6 +22,7 @@
 	import ShopManager from '$lib/components/admin/ShopManager.svelte';
 	import StatsPanel from '$lib/components/admin/StatsPanel.svelte';
 	import SecuritySettings from '$lib/components/admin/SecuritySettings.svelte';
+	import MemberRoleManager from '$lib/components/admin/MemberRoleManager.svelte';
 	import AppointmentAiBlock from '$lib/components/admin/AppointmentAiBlock.svelte';
 	import AdminMailbox from '$lib/components/admin/AdminMailbox.svelte';
 	import AdminTabulator from '$lib/components/admin/AdminTabulator.svelte';
@@ -69,6 +70,7 @@
 		'messages',
 		'catalog',
 		'members',
+		'accounts',
 		'shop',
 		'payment',
 		'creations',
@@ -76,9 +78,23 @@
 		'security',
 		'ai'
 	];
+	const allowedSections = $derived.by(() => {
+		const list = Array.isArray(data.allowedSections) && data.allowedSections.length
+			? data.allowedSections
+			: ADMIN_SECTIONS;
+		return ADMIN_SECTIONS.filter((item) => list.includes(item));
+	});
 	const requestedSection = String(pageState.url?.searchParams?.get('section') || '');
 	const requestedMediaView = String(pageState.url?.searchParams?.get('view') || '');
-	let section = $state(ADMIN_SECTIONS.includes(requestedSection) ? requestedSection : 'appointments');
+	const initialAllowed =
+		Array.isArray(data.allowedSections) && data.allowedSections.length
+			? ADMIN_SECTIONS.filter((item) => data.allowedSections.includes(item))
+			: ADMIN_SECTIONS;
+	let section = $state(
+		ADMIN_SECTIONS.includes(requestedSection) && initialAllowed.includes(requestedSection)
+			? requestedSection
+			: initialAllowed[0] || 'appointments'
+	);
 	let mediaView = $state(requestedMediaView === 'galleries' ? 'galleries' : 'images');
 	let memberSearch = $state('');
 	let search = $state('');
@@ -1995,7 +2011,10 @@
 	}
 
 	async function logout() {
-		await fetch('/api/auth/logout', { method: 'POST' });
+		await Promise.all([
+			fetch('/api/auth/logout', { method: 'POST' }),
+			fetch('/api/client/logout', { method: 'POST' })
+		]);
 		await goto(withBase('/auth/login'));
 	}
 
@@ -2010,6 +2029,7 @@
 		catalog: 'Cours et créneaux',
 		messages: 'Messagerie',
 		members: 'Membres',
+		accounts: 'Comptes membres et rôles',
 		shop: 'Boutique',
 		payment: 'Paiement et tarifs',
 		creations: 'Réalisations des élèves',
@@ -2023,6 +2043,7 @@
 		catalog: 'Cours et créneaux',
 		messages: 'Messagerie',
 		members: 'Membres',
+		accounts: 'Comptes & rôles',
 		shop: 'Boutique',
 		payment: 'Paiement',
 		creations: 'Réalisations',
@@ -2053,6 +2074,7 @@
 				<button
 					type="button"
 					class="cem-admin-nav-button {section === 'stats' ? 'is-active' : ''}"
+					style={allowedSections.includes('stats') ? '' : 'display:none'}
 					aria-current={section === 'stats' ? 'page' : undefined}
 					onclick={() => setSection('stats')}
 				>
@@ -2061,6 +2083,7 @@
 				<button
 					type="button"
 					class="cem-admin-nav-button {section === 'appointments' ? 'is-active' : ''}"
+					style={allowedSections.includes('appointments') ? '' : 'display:none'}
 					aria-current={section === 'appointments' ? 'page' : undefined}
 					onclick={() => setSection('appointments')}
 				>
@@ -2069,6 +2092,7 @@
 				<button
 					type="button"
 					class="cem-admin-nav-button {section === 'messages' ? 'is-active' : ''}"
+					style={allowedSections.includes('messages') ? '' : 'display:none'}
 					aria-current={section === 'messages' ? 'page' : undefined}
 					onclick={() => setSection('messages')}
 				>
@@ -2077,6 +2101,7 @@
 				<button
 					type="button"
 					class="cem-admin-nav-button {section === 'catalog' ? 'is-active' : ''}"
+					style={allowedSections.includes('catalog') ? '' : 'display:none'}
 					aria-current={section === 'catalog' ? 'page' : undefined}
 					onclick={() => setSection('catalog')}
 				>
@@ -2085,6 +2110,7 @@
 				<button
 					type="button"
 					class="cem-admin-nav-button {section === 'members' ? 'is-active' : ''}"
+					style={allowedSections.includes('members') ? '' : 'display:none'}
 					aria-current={section === 'members' ? 'page' : undefined}
 					onclick={() => setSection('members')}
 				>
@@ -2092,7 +2118,17 @@
 				</button>
 				<button
 					type="button"
+					class="cem-admin-nav-button {section === 'accounts' ? 'is-active' : ''}"
+					style={allowedSections.includes('accounts') ? '' : 'display:none'}
+					aria-current={section === 'accounts' ? 'page' : undefined}
+					onclick={() => setSection('accounts')}
+				>
+					<Icon name="user-plus" size={16} /> Comptes &amp; rôles
+				</button>
+				<button
+					type="button"
 					class="cem-admin-nav-button {section === 'shop' ? 'is-active' : ''}"
+					style={allowedSections.includes('shop') ? '' : 'display:none'}
 					aria-current={section === 'shop' ? 'page' : undefined}
 					onclick={() => setSection('shop')}
 				>
@@ -2101,6 +2137,7 @@
 				<button
 					type="button"
 					class="cem-admin-nav-button {section === 'payment' ? 'is-active' : ''}"
+					style={allowedSections.includes('payment') ? '' : 'display:none'}
 					aria-current={section === 'payment' ? 'page' : undefined}
 					onclick={() => setSection('payment')}
 				>
@@ -2109,6 +2146,7 @@
 				<button
 					type="button"
 					class="cem-admin-nav-button {section === 'creations' ? 'is-active' : ''}"
+					style={allowedSections.includes('creations') ? '' : 'display:none'}
 					aria-current={section === 'creations' ? 'page' : undefined}
 					onclick={() => setSection('creations')}
 				>
@@ -2117,6 +2155,7 @@
 				<button
 					type="button"
 					class="cem-admin-nav-button {section === 'media' ? 'is-active' : ''}"
+					style={allowedSections.includes('media') ? '' : 'display:none'}
 					aria-current={section === 'media' ? 'page' : undefined}
 					onclick={() => setSection('media')}
 				>
@@ -2125,6 +2164,7 @@
 				<button
 					type="button"
 					class="cem-admin-nav-button {section === 'security' ? 'is-active' : ''}"
+					style={allowedSections.includes('security') ? '' : 'display:none'}
 					aria-current={section === 'security' ? 'page' : undefined}
 					onclick={() => setSection('security')}
 				>
@@ -2133,6 +2173,7 @@
 				<button
 					type="button"
 					class="cem-admin-nav-button {section === 'ai' ? 'is-active' : ''}"
+					style={allowedSections.includes('ai') ? '' : 'display:none'}
 					aria-current={section === 'ai' ? 'page' : undefined}
 					onclick={() => setSection('ai')}
 				>
@@ -3044,6 +3085,11 @@
 					{/each}
 				</div>
 			{/if}
+		{:else if section === 'accounts'}
+			<MemberRoleManager
+				accounts={data.memberAccounts || []}
+				onupdate={() => invalidateAll().catch(() => {})}
+			/>
 		{:else if section === 'shop'}
 			<ShopManager stripeReady={data.stripeReady} onupdate={() => invalidateAll().catch(() => {})} />
 		{:else if section === 'stats'}

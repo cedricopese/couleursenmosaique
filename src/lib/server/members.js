@@ -96,6 +96,21 @@ export async function collectMemberData(email) {
 			amount_cents: Number(item.amount_cents || 0),
 			currency: item.currency || 'eur',
 			status: item.status || '',
+			fulfillment_status: item.fulfillment_status || 'pending',
+			tracking_number: item.tracking_number || '',
+			tracking_url: item.tracking_url || '',
+			fulfillment_updated_at: item.fulfillment_updated_at || '',
+			delivery: {
+				first_name: item.delivery_first_name || '',
+				last_name: item.delivery_last_name || '',
+				phone: item.delivery_phone || '',
+				address_line1: item.delivery_address_line1 || '',
+				address_line2: item.delivery_address_line2 || '',
+				postal_code: item.delivery_postal_code || '',
+				city: item.delivery_city || '',
+				country: item.delivery_country || '',
+				delivery_notes: item.delivery_notes || ''
+			},
 			created: item.created || '',
 			paid_at: item.paid_at || ''
 		}))
@@ -206,11 +221,43 @@ export async function deleteMemberAccount(email) {
 			await pbUpdate('shop_orders', order.id, {
 				email: '',
 				customer_name: '',
-				payment_token: ''
+				payment_token: '',
+				delivery_first_name: '',
+				delivery_last_name: '',
+				delivery_phone: '',
+				delivery_address_line1: '',
+				delivery_address_line2: '',
+				delivery_postal_code: '',
+				delivery_city: '',
+				delivery_country: '',
+				delivery_notes: ''
 			}).catch(() => {});
 		}
 	} catch {
 		// collection boutique absente ou vide
+	}
+
+	try {
+		const accounts = await fetchAll('members').catch(() => []);
+		for (const account of accounts.filter((entry) => cleanEmail(entry.email) === wanted)) {
+			await pbUpdate('members', account.id, {
+				email: `supprime-${account.id}@anonyme.invalid`,
+				first_name: '',
+				last_name: '',
+				phone: '',
+				address_line1: '',
+				address_line2: '',
+				postal_code: '',
+				city: '',
+				country: '',
+				delivery_notes: '',
+				roles: ['client'],
+				magic_token: '',
+				magic_expires: ''
+			}).catch(() => {});
+		}
+	} catch {
+		// collection membres absente
 	}
 
 	return {
