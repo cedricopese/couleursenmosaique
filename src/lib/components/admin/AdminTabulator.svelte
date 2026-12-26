@@ -8,7 +8,9 @@
 		onrowclick = null,
 		onselectionchange = null,
 		paginationSize = 10,
-		placeholder = 'Aucune donnée'
+		placeholder = 'Aucune donnée',
+		showSelectAll = true,
+		activeRowId = null
 	} = $props();
 
 	let container = $state(null);
@@ -38,7 +40,20 @@
 	}
 
 	function selectionTitleFormatter() {
+		if (!showSelectAll) return '';
 		return '<input type="checkbox" class="cem-tab-check-all" aria-label="Tout sélectionner" />';
+	}
+
+	function syncActiveRow() {
+		if (!table) return;
+		for (const row of table.getRows()) {
+			const element = row.getElement();
+			if (!(element instanceof HTMLElement)) continue;
+			element.classList.toggle(
+				'is-active-account',
+				Boolean(activeRowId) && row.getData()?.id === activeRowId
+			);
+		}
 	}
 
 	function syncHeaderCheckbox() {
@@ -138,15 +153,19 @@
 					},
 					dataFiltered: () => {
 						syncCheckboxes();
+						syncActiveRow();
 					},
 					pageLoaded: () => {
 						syncCheckboxes();
+						syncActiveRow();
 					},
 					dataSorted: () => {
 						syncCheckboxes();
+						syncActiveRow();
 					},
 					renderComplete: () => {
 						syncCheckboxes();
+						syncActiveRow();
 					}
 				});
 				lastRows = rows;
@@ -195,7 +214,10 @@
 					if (row) onrowclick?.(row.getData());
 				};
 				container.addEventListener('click', clickHandler);
-				setTimeout(syncCheckboxes, 0);
+				setTimeout(() => {
+					syncCheckboxes();
+					syncActiveRow();
+				}, 0);
 			} catch (error) {
 				console.error('[admin] chargement Tabulator impossible :', error);
 			}
@@ -218,7 +240,10 @@
 		table
 			.replaceData(nextRows)
 			.then(() => {
-				setTimeout(syncCheckboxes, 0);
+				setTimeout(() => {
+					syncCheckboxes();
+					syncActiveRow();
+				}, 0);
 			})
 			.catch(() => {});
 	});
@@ -229,6 +254,12 @@
 		void (Array.isArray(selectedIds) ? selectedIds.join('|') : '');
 		if (!table || !built) return;
 		syncCheckboxes();
+	});
+
+	$effect(() => {
+		void activeRowId;
+		if (!table || !built) return;
+		syncActiveRow();
 	});
 
 	onDestroy(() => {

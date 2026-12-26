@@ -22,7 +22,7 @@
 	import ShopManager from '$lib/components/admin/ShopManager.svelte';
 	import StatsPanel from '$lib/components/admin/StatsPanel.svelte';
 	import SecuritySettings from '$lib/components/admin/SecuritySettings.svelte';
-	import MemberRoleManager from '$lib/components/admin/MemberRoleManager.svelte';
+	import AccountsManager from '$lib/components/admin/AccountsManager.svelte';
 	import AppointmentAiBlock from '$lib/components/admin/AppointmentAiBlock.svelte';
 	import AdminMailbox from '$lib/components/admin/AdminMailbox.svelte';
 	import AdminTabulator from '$lib/components/admin/AdminTabulator.svelte';
@@ -69,7 +69,6 @@
 		'appointments',
 		'messages',
 		'catalog',
-		'members',
 		'accounts',
 		'shop',
 		'payment',
@@ -84,7 +83,8 @@
 			: ADMIN_SECTIONS;
 		return ADMIN_SECTIONS.filter((item) => list.includes(item));
 	});
-	const requestedSection = String(pageState.url?.searchParams?.get('section') || '');
+	const requestedSectionRaw = String(pageState.url?.searchParams?.get('section') || '');
+	const requestedSection = requestedSectionRaw === 'members' ? 'accounts' : requestedSectionRaw;
 	const requestedMediaView = String(pageState.url?.searchParams?.get('view') || '');
 	const initialAllowed =
 		Array.isArray(data.allowedSections) && data.allowedSections.length
@@ -96,7 +96,6 @@
 			: initialAllowed[0] || 'appointments'
 	);
 	let mediaView = $state(requestedMediaView === 'galleries' ? 'galleries' : 'images');
-	let memberSearch = $state('');
 	let search = $state('');
 	let statusFilter = $state('all');
 	let periodFilter = $state('upcoming');
@@ -491,25 +490,6 @@
 						String(a.nextDate || a.lastDate || '')
 					) || String(a.name || a.email).localeCompare(String(b.name || b.email), 'fr')
 			);
-	});
-
-	const filteredMembers = $derived.by(() => {
-		const query = memberSearch.trim().toLowerCase();
-		if (!query) return members;
-		return members.filter((member) =>
-			[
-				member.firstname,
-				member.name,
-				member.email,
-				member.phone,
-				member.lastReference,
-				...(member.courses || [])
-			]
-				.filter(Boolean)
-				.join(' ')
-				.toLowerCase()
-				.includes(query)
-		);
 	});
 
 	function appointmentPaymentStatus(item) {
@@ -2028,8 +2008,7 @@
 		appointments: 'Gestion des rendez-vous',
 		catalog: 'Cours et créneaux',
 		messages: 'Messagerie',
-		members: 'Membres',
-		accounts: 'Comptes membres et rôles',
+		accounts: 'Gestion des comptes',
 		shop: 'Boutique',
 		payment: 'Paiement et tarifs',
 		creations: 'Réalisations des élèves',
@@ -2042,8 +2021,7 @@
 		appointments: 'Rendez-vous',
 		catalog: 'Cours et créneaux',
 		messages: 'Messagerie',
-		members: 'Membres',
-		accounts: 'Comptes & rôles',
+		accounts: 'Comptes',
 		shop: 'Boutique',
 		payment: 'Paiement',
 		creations: 'Réalisations',
@@ -2109,21 +2087,12 @@
 				</button>
 				<button
 					type="button"
-					class="cem-admin-nav-button {section === 'members' ? 'is-active' : ''}"
-					style={allowedSections.includes('members') ? '' : 'display:none'}
-					aria-current={section === 'members' ? 'page' : undefined}
-					onclick={() => setSection('members')}
-				>
-					<Icon name="users" size={16} /> Membres
-				</button>
-				<button
-					type="button"
 					class="cem-admin-nav-button {section === 'accounts' ? 'is-active' : ''}"
 					style={allowedSections.includes('accounts') ? '' : 'display:none'}
 					aria-current={section === 'accounts' ? 'page' : undefined}
 					onclick={() => setSection('accounts')}
 				>
-					<Icon name="user-plus" size={16} /> Comptes &amp; rôles
+					<Icon name="users" size={16} /> Comptes
 				</button>
 				<button
 					type="button"
@@ -2927,167 +2896,12 @@
 			</div>
 		{:else if section === 'catalog'}
 			<CatalogSettings catalog={catalog} onupdate={handleCatalogUpdate} />
-		{:else if section === 'members'}
-			<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-				<div class="rounded-2xl border border-black/10 bg-white p-4">
-					<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-black-500">Membres</p>
-					<p class="mt-2 text-2xl font-semibold text-black-950" style="font-size:1.6rem;line-height:1.2">{members.length}</p>
-					<p class="mt-1 text-xs text-black-500">au moins un rendez-vous confirmé</p>
-				</div>
-				<div class="rounded-2xl border border-sky-200 bg-sky-50/60 p-4">
-					<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-sky-800">Avec un cours à venir</p>
-					<p class="mt-2 text-2xl font-semibold text-sky-900" style="font-size:1.6rem;line-height:1.2">
-						{members.filter((member) => member.nextDate).length}
-					</p>
-					<p class="mt-1 text-xs text-sky-800/80">prochain rendez-vous planifié</p>
-				</div>
-				<div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
-					<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-emerald-800">Total réglé par les membres</p>
-					<p class="mt-2 text-2xl font-semibold text-emerald-900" style="font-size:1.6rem;line-height:1.2">
-						{formatPrice(members.reduce((sum, member) => sum + Number(member.paidTotal || 0), 0), 'eur')}
-					</p>
-					<p class="mt-1 text-xs text-emerald-800/80">paiements encaissés</p>
-				</div>
-				<div class="rounded-2xl border border-black/10 bg-white p-4">
-					<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-black-500">Rendez-vous confirmés</p>
-					<p class="mt-2 text-2xl font-semibold text-black-950" style="font-size:1.6rem;line-height:1.2">
-						{members.reduce((sum, member) => sum + Number(member.confirmedCount || 0), 0)}
-					</p>
-					<p class="mt-1 text-xs text-black-500">tous membres confondus</p>
-				</div>
-			</div>
-
-			<div class="mt-4 flex flex-col gap-3 rounded-2xl border border-black/10 bg-white p-4 sm:flex-row sm:items-center">
-				<div class="relative min-w-[220px] flex-1">
-					<span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-black-400">
-						<Icon name="search" size={15} />
-					</span>
-					<input
-						type="search"
-						placeholder="Rechercher (nom, e-mail, téléphone, cours…)"
-						class="w-full rounded-full border border-black/10 bg-white py-2 pl-9 pr-3 text-xs outline-none focus:border-blue-500"
-						bind:value={memberSearch}
-					/>
-				</div>
-				<p class="text-[0.68rem] text-black-500">
-					{filteredMembers.length} membre{filteredMembers.length > 1 ? 's' : ''} affiché{filteredMembers.length > 1 ? 's' : ''}
-				</p>
-			</div>
-
-			{#if filteredMembers.length === 0}
-				<div class="mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed border-black/15 bg-white/70 px-6 py-14 text-center">
-					<p class="text-sm font-medium text-black-700">Aucun membre à afficher.</p>
-					<p class="mt-1 max-w-md text-xs leading-5 text-black-500">
-						Les personnes ayant au moins un rendez-vous confirmé apparaîtront ici.
-					</p>
-				</div>
-			{:else}
-				<div class="mt-4 hidden overflow-hidden rounded-2xl border border-black/10 bg-white lg:block">
-					<table class="w-full border-collapse text-left text-xs">
-						<thead class="bg-black-50 text-[0.65rem] uppercase tracking-[0.12em] text-black-500">
-							<tr>
-								<th class="px-4 py-3 font-semibold">Membre</th>
-								<th class="px-4 py-3 font-semibold">Contact</th>
-								<th class="px-4 py-3 font-semibold">Rendez-vous</th>
-								<th class="px-4 py-3 font-semibold">Cours</th>
-								<th class="px-4 py-3 font-semibold">Paiements</th>
-								<th class="px-4 py-3 font-semibold">Prochain / dernier cours</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each filteredMembers as member (member.email)}
-								<tr class="border-t border-black/5 align-top hover:bg-black-50/50">
-									<td class="px-4 py-3.5">
-										<p class="font-medium text-black-900">
-											{[member.firstname, member.name].filter(Boolean).join(' ') || '—'}
-										</p>
-										<p class="mt-1 text-[0.68rem] text-black-500">{member.email}</p>
-										{#if member.lastReference}
-											<p class="mt-0.5 text-[0.62rem] text-black-400">Dernière réf. {member.lastReference}</p>
-										{/if}
-									</td>
-									<td class="px-4 py-3.5 text-black-600">
-										{#if member.phone}
-											<a href={`tel:${member.phone}`} class="hover:underline">{member.phone}</a>
-										{:else}
-											—
-										{/if}
-									</td>
-									<td class="whitespace-nowrap px-4 py-3.5">
-										<span class="cem-admin-pill border-emerald-200 bg-emerald-50 text-emerald-800">
-											{member.confirmedCount} confirmé{member.confirmedCount > 1 ? 's' : ''}
-										</span>
-										<p class="mt-1 text-[0.65rem] text-black-500">{member.totalCount} au total</p>
-									</td>
-									<td class="max-w-[220px] px-4 py-3.5 text-[0.7rem] leading-5 text-black-600">
-										{(member.courses || []).join(', ') || '—'}
-									</td>
-									<td class="whitespace-nowrap px-4 py-3.5">
-										<p class="font-medium text-black-900">{formatPrice(member.paidTotal, 'eur')}</p>
-										{#if member.pendingPayment > 0}
-											<p class="mt-1 text-[0.65rem] text-amber-700">
-												{formatPrice(member.pendingPayment, 'eur')} en attente
-											</p>
-										{/if}
-									</td>
-									<td class="px-4 py-3.5 text-[0.7rem] leading-5 text-black-600">
-										{#if member.nextDate}
-											<p class="font-medium text-sky-800">
-												{formatDateShort(member.nextDate)} · {member.nextCourse || 'Cours'}
-											</p>
-										{/if}
-										{#if member.lastDate}
-											<p class={member.nextDate ? 'mt-1 text-black-500' : ''}>
-												Dernier : {formatDateShort(member.lastDate)} · {member.lastCourse || 'Cours'}
-											</p>
-										{/if}
-										{#if !member.nextDate && !member.lastDate}
-											<span class="text-black-400">Bon cadeau / date à convenir</span>
-										{/if}
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-
-				<div class="mt-4 grid gap-3 lg:hidden">
-					{#each filteredMembers as member (member.email)}
-						<article class="rounded-2xl border border-black/10 bg-white p-4">
-							<div class="flex items-start justify-between gap-2">
-								<div>
-									<p class="text-sm font-semibold text-black-950">
-										{[member.firstname, member.name].filter(Boolean).join(' ') || '—'}
-									</p>
-									<p class="mt-1 text-xs text-black-600">{member.email}</p>
-									{#if member.phone}
-										<p class="mt-0.5 text-xs text-black-500">{member.phone}</p>
-									{/if}
-								</div>
-								<span class="cem-admin-pill border-emerald-200 bg-emerald-50 text-emerald-800">
-									{member.confirmedCount} confirmé{member.confirmedCount > 1 ? 's' : ''}
-								</span>
-							</div>
-							<div class="mt-3 grid gap-1 text-xs text-black-600">
-								<p><span class="text-black-400">Cours :</span> {(member.courses || []).join(', ') || '—'}</p>
-								<p><span class="text-black-400">Paiements :</span> {formatPrice(member.paidTotal, 'eur')}</p>
-								{#if member.nextDate}
-									<p><span class="text-black-400">Prochain :</span> {formatDateShort(member.nextDate)} · {member.nextCourse || 'Cours'}</p>
-								{/if}
-								{#if member.lastDate}
-									<p><span class="text-black-400">Dernier :</span> {formatDateShort(member.lastDate)} · {member.lastCourse || 'Cours'}</p>
-								{/if}
-								{#if member.pendingPayment > 0}
-									<p class="text-amber-700">{formatPrice(member.pendingPayment, 'eur')} en attente de paiement</p>
-								{/if}
-							</div>
-						</article>
-					{/each}
-				</div>
-			{/if}
 		{:else if section === 'accounts'}
-			<MemberRoleManager
+			<AccountsManager
 				accounts={data.memberAccounts || []}
+				{members}
+				canManage={Boolean(data.isAdmin)}
+				currentEmail={data.user?.email || ''}
 				onupdate={() => invalidateAll().catch(() => {})}
 			/>
 		{:else if section === 'shop'}

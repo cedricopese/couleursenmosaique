@@ -191,6 +191,33 @@ export async function ensureMember(email, { roles = null } = {}) {
 	return normalizeMemberRecord(created);
 }
 
+function isEmail(value) {
+	return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value || '').trim());
+}
+
+export async function createMemberAccount(input = {}) {
+	const wanted = cleanEmail(input.email);
+	if (!isEmail(wanted)) {
+		const error = new Error('Adresse e-mail invalide.');
+		error.status = 400;
+		throw error;
+	}
+	const existing = await getMemberByEmail(wanted);
+	if (existing) {
+		const error = new Error('Un compte existe déjà avec cette adresse e-mail.');
+		error.status = 409;
+		throw error;
+	}
+	const roles = normalizeMemberRoles(input.roles, ['client']);
+	const profile = normalizeDeliveryProfile(input);
+	const created = await pbCreate(COLLECTION, {
+		email: wanted,
+		roles,
+		...profile
+	});
+	return normalizeMemberRecord(created);
+}
+
 export async function saveMemberProfile(email, input = {}) {
 	const wanted = cleanEmail(email);
 	if (!wanted) throw new Error('Adresse e-mail requise.');
