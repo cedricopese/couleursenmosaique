@@ -192,7 +192,12 @@
 		}
 		return path;
 	});
-	const isBoutiqueWide = $derived(appPathname === '/boutique' || appPathname.startsWith('/boutique/'));
+	const isBoutiqueWide = $derived(
+		appPathname === '/boutique' ||
+			appPathname.startsWith('/boutique/') ||
+			appPathname === '/realisations' ||
+			appPathname.startsWith('/realisations/')
+	);
 
 	onMount(() => {
 		loadCart();

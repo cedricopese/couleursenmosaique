@@ -10460,7 +10460,7 @@ img.cem-account-avatar {
 	object-fit: cover;
 }
 
-.cem-ach-open {
+.cem-site .cem-ach-open {
 	position: absolute;
 	inset: 0;
 	z-index: 1;
@@ -10468,11 +10468,17 @@ img.cem-account-avatar {
 	height: 100%;
 	padding: 0;
 	border: 0;
-	background: transparent;
+	background: transparent !important;
+	color: transparent;
 	cursor: zoom-in;
 }
 
-.cem-ach-item.is-video .cem-ach-open {
+.cem-site .cem-ach-open:hover,
+.cem-site .cem-ach-open:focus {
+	background: transparent !important;
+}
+
+.cem-site .cem-ach-item.is-video .cem-ach-open {
 	cursor: pointer;
 }
 
@@ -10809,6 +10815,20 @@ input:checked + .cem-switch-mini::after {
 	transform: translateX(14px);
 }
 
+.cem-media-ach-switch .cem-switch-mini {
+	width: 26px;
+	height: 15px;
+}
+
+.cem-media-ach-switch .cem-switch-mini::after {
+	width: 11px;
+	height: 11px;
+}
+
+.cem-media-ach-switch input:checked + .cem-switch-mini::after {
+	transform: translateX(11px);
+}
+
 /* Carte de sélection : contrôles à la hauteur officielle des boutons de la top bar admin */
 .cem-media-selection-card .cem-admin-btn,
 .cem-media-selection-card .cem-media-select-toggle,
@@ -10958,8 +10978,8 @@ input:checked + .cem-switch-mini::after {
 	pointer-events: auto;
 }
 
-.cem-media-folder-row:hover .cem-media-folder-count,
-.cem-media-folder-row:focus-within .cem-media-folder-count {
+.cem-media-folder-row.has-actions:hover .cem-media-folder-count,
+.cem-media-folder-row.has-actions:focus-within .cem-media-folder-count {
 	opacity: 0;
 }
 
@@ -11052,8 +11072,58 @@ input:checked + .cem-switch-mini::after {
 	width: 100%;
 	aspect-ratio: 4 / 3;
 	border: 2px solid transparent;
-	border-radius: 10px;
+	border-radius: 16px;
 	background: #f3f4f6;
+}
+
+.cem-gallery-control {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	line-height: 0;
+	cursor: pointer;
+	transition: background-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.cem-gallery-control svg {
+	display: block;
+	flex: 0 0 auto;
+}
+
+.cem-gallery-control.is-move {
+	width: 20px;
+	height: 20px;
+	background: rgba(17, 24, 39, 0.78);
+	color: #fff;
+}
+
+.cem-gallery-control.is-move:hover:not(:disabled) {
+	background: #2563eb;
+}
+
+.cem-gallery-control.is-move:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.cem-gallery-control.is-remove {
+	position: absolute;
+	right: 6px;
+	bottom: 6px;
+	z-index: 10;
+	width: 24px;
+	height: 24px;
+	background: #fef2f2;
+	color: #dc2626;
+}
+
+.cem-gallery-control.is-remove:hover {
+	background: #fee2e2;
+	color: #b91c1c;
 }
 
 .cem-media-gallery-select.is-selected .cem-media-gallery-thumb {

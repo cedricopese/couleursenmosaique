@@ -849,7 +849,7 @@
 					· {formatSize(currentSize)}
 				</p>
 				<p class="text-[0.68rem] font-medium text-black-500">
-					#{filteredItems.length} média{filteredItems.length > 1 ? 's' : ''}
+					{selectedIds.length} sélectionné{selectedIds.length > 1 ? 's' : ''}
 				</p>
 			</div>
 
@@ -947,7 +947,7 @@
 												<Icon name="link" size={13} />
 											</button>
 											<label
-												class="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-[0.64rem] font-medium text-gray-700"
+												class="cem-media-ach-switch inline-flex cursor-pointer items-center gap-1 text-[0.62rem] font-medium text-gray-700"
 												title="Afficher ce média dans la grille Réalisations"
 											>
 												<input
@@ -965,7 +965,7 @@
 												type="button"
 												title="Supprimer"
 												aria-label="Supprimer"
-												class="rounded-full bg-red-50 p-1.5 text-red-700 hover:bg-red-100 disabled:opacity-40"
+												class="ml-auto rounded-full bg-red-50 p-1.5 text-red-700 hover:bg-red-100 disabled:opacity-40"
 												disabled={deletingId === item.id}
 												onclick={() => removeItem(item)}
 											>
@@ -1035,7 +1035,7 @@
 					</button>
 					{#each folderTree as { folder, depth } (folder.id)}
 						<div
-							class="cem-media-folder-row {folder.id === firstCustomRootId ? 'is-custom-root' : ''}"
+							class="cem-media-folder-row {folder.id === firstCustomRootId ? 'is-custom-root' : ''} {!folder.system ? 'has-actions' : ''}"
 							style={`padding-left:${depth * 12}px`}
 						>
 							<button
@@ -1311,20 +1311,37 @@
 				</button>
 			</header>
 			<form class="flex min-h-0 flex-1 flex-col gap-3 p-5" onsubmit={saveGallery}>
-				<div class="shrink-0">
-					<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-						<label class="flex min-w-[220px] flex-1 items-center gap-2">
-							<span class="shrink-0 text-xs font-medium text-black-700">Titre *</span>
-							<input
-								type="text"
-								required
-								class="min-w-0 flex-1 rounded-xl border border-black/10 px-3 py-1.5 text-sm outline-none focus:border-blue-500"
-								placeholder="Ex. Réalisations des élèves"
-								bind:value={galleryEditing.title}
-							/>
-						</label>
+				<div class="grid shrink-0 gap-x-4 gap-y-3 sm:grid-cols-2">
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-black-700">Titre *</span>
+						<input
+							type="text"
+							required
+							class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
+							placeholder="Ex. Réalisations des élèves"
+							bind:value={galleryEditing.title}
+						/>
+					</label>
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-black-700">Date</span>
+						<input
+							type="date"
+							class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
+							bind:value={galleryEditing.achievement_date}
+						/>
+					</label>
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-black-700">Description (optionnelle)</span>
+						<textarea
+							rows="3"
+							class="min-h-[84px] w-full resize-y rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
+							placeholder="Texte affiché sous le diaporama"
+							bind:value={galleryEditing.description}
+						></textarea>
+					</label>
+					<div class="flex flex-wrap content-center items-center gap-x-4 gap-y-2">
 						<label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-black-800">
-							<span class="whitespace-nowrap">Lecture automatique</span>
+							<span class="whitespace-nowrap">Lecture auto</span>
 							<input type="checkbox" class="sr-only" bind:checked={galleryEditing.autoplay} />
 							<span class="cem-switch-mini"></span>
 						</label>
@@ -1342,39 +1359,11 @@
 							<span class="text-black-500">s</span>
 						</label>
 						<label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-black-800">
-							<span class="whitespace-nowrap">Envoyer dans Réalisations</span>
+							<span class="whitespace-nowrap">Réalisations</span>
 							<input type="checkbox" class="sr-only" bind:checked={galleryEditing.in_achievements} />
 							<span class="cem-switch-mini"></span>
 						</label>
-						{#if galleryEditing.in_achievements}
-							<label class="inline-flex items-center gap-1.5 text-xs font-medium text-black-800">
-								<span class="whitespace-nowrap">Titre</span>
-								<input
-									type="text"
-									class="w-36 rounded-xl border border-black/10 px-2.5 py-1.5 text-sm outline-none focus:border-blue-500"
-									placeholder={galleryEditing.title || 'Titre de la galerie'}
-									bind:value={galleryEditing.achievement_title}
-								/>
-							</label>
-							<label class="inline-flex items-center gap-1.5 text-xs font-medium text-black-800">
-								<span class="whitespace-nowrap">Date</span>
-								<input
-									type="date"
-									class="rounded-xl border border-black/10 px-2.5 py-1.5 text-sm outline-none focus:border-blue-500"
-									bind:value={galleryEditing.achievement_date}
-								/>
-							</label>
-						{/if}
 					</div>
-					<label class="mt-3 block">
-						<span class="mb-1 block text-xs font-medium text-black-700">Description (optionnelle)</span>
-						<input
-							type="text"
-							class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
-							placeholder="Texte affiché sous le diaporama"
-							bind:value={galleryEditing.description}
-						/>
-					</label>
 				</div>
 
 				<div class="flex min-h-0 flex-1 flex-col rounded-2xl border border-black/10 p-3">
@@ -1390,37 +1379,35 @@
 											<div class="absolute right-1.5 top-1.5 z-10 flex gap-1">
 												<button
 													type="button"
-													class="flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-[0.7rem] font-bold text-white hover:bg-blue-600 disabled:opacity-35"
+													class="cem-gallery-control is-move"
 													title="Déplacer vers le début / avant"
 													aria-label="Déplacer l’image avant"
 													disabled={index === 0}
 													onclick={() => moveGalleryImage(index, -1)}
 												>
-													↑
+													<Icon name="arrow-up" size={11} />
 												</button>
 												<button
 													type="button"
-													class="flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-[0.7rem] font-bold text-white hover:bg-blue-600 disabled:opacity-35"
+													class="cem-gallery-control is-move"
 													title="Déplacer vers la fin / après"
 													aria-label="Déplacer l’image après"
 													disabled={index === galleryEditing.images.length - 1}
 													onclick={() => moveGalleryImage(index, 1)}
 												>
-													↓
+													<Icon name="arrow-down" size={11} />
 												</button>
 											</div>
 											<button
 												type="button"
-												class="absolute left-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white hover:bg-red-600"
+												class="cem-gallery-control is-remove"
 												title="Retirer l’image"
 												aria-label="Retirer l’image"
 												onclick={() => removeGalleryImage(index)}
 											>
-												<Icon name="x" size={12} />
+												<Icon name="trash" size={12} />
 											</button>
 										</div>
-										<span class="cem-media-gallery-title">{image.alt || 'Image'}</span>
-										<span class="cem-media-gallery-file">{image.file_name || `Position ${index + 1}`}</span>
 									</div>
 								{/each}
 							</div>

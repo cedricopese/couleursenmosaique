@@ -736,7 +736,7 @@
 			</div>
 		</div>
 	{:else if block.type === 'achievements'}
-		<div class="wp-block-group cem-achievements-page">
+		<div class="wp-block-group cem-achievements-page cem-shop-page">
 			<div class="wp-block-group__inner-container is-layout-constrained wp-block-group-is-layout-constrained">
 				<AchievementsGrid {block} />
 			</div>

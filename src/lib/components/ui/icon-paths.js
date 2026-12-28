@@ -2,6 +2,7 @@ const paths = {
 	'arrow-right': 'M5 12h14M13 6l6 6-6 6',
 	'arrow-up-right': 'M7 17 17 7M8 7h9v9',
 	'arrow-left': 'M19 12H5M11 18l-6-6 6-6',
+	'arrow-up': 'M12 19V5M6 11l6-6 6 6',
 	'arrow-down': 'M12 5v14M18 13l-6 6-6-6',
 	'chevron-down': 'm6 9 6 6 6-6',
 	'chevron-right': 'm9 18 6-6-6-6',
