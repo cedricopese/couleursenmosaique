@@ -69,8 +69,14 @@
 			if (!children.has(parent)) children.set(parent, []);
 			children.get(parent).push(folder);
 		}
-		for (const items of children.values()) {
-			items.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+		for (const [parentId, items] of children.entries()) {
+			items.sort((a, b) => {
+				if (!parentId) {
+					const systemDiff = Number(Boolean(b.system)) - Number(Boolean(a.system));
+					if (systemDiff !== 0) return systemDiff;
+				}
+				return a.name.localeCompare(b.name, 'fr');
+			});
 		}
 		const out = [];
 		const visit = (parentId, depth) => {
@@ -83,6 +89,9 @@
 		return out;
 	});
 
+	const firstCustomRootId = $derived(
+		folderTree.find(({ folder, depth }) => depth === 0 && !folder.system)?.folder.id || ''
+	);
 	const selectedIdSet = $derived(new Set(selectedIds));
 	const showcaseMediaIds = $derived(
 		new Set(
@@ -751,40 +760,24 @@
 				</div>
 			</div>
 
-			<div class="mt-3 flex items-center justify-end gap-2 rounded-2xl border border-black/10 bg-white p-3">
+			<div class="cem-media-selection-card mt-3 flex items-center justify-end gap-2 rounded-2xl border border-black/10 bg-white p-3">
 				{#if selectionMode}
 					<div class="cem-media-bulk-actions">
+						<label class="cem-media-bulk-folder">
+							<span class="cem-media-bulk-folder-label">Dossier sélectionné</span>
+							<select
+								class="cem-media-bulk-select rounded-full border border-black/10 bg-white outline-none focus:border-blue-500"
+								bind:value={moveTarget}
+								aria-label="Dossier sélectionné"
+							>
+								{#each folderTree as { folder } (folder.id)}
+									<option value={folder.id}>{folder.name}</option>
+								{/each}
+							</select>
+						</label>
 						<button
 							type="button"
-							class="cem-admin-btn is-primary !px-2.5 !py-1.5"
-							disabled={!selectedImageIds.length}
-							onclick={openNewGalleryFromSelection}
-						>
-							<Icon name="plus" size={13} /> Nouvelle galerie
-						</button>
-						<button type="button" class="cem-admin-btn !px-2.5 !py-1.5" onclick={selectCurrentPage}>
-							Tout sélectionner
-						</button>
-						<button
-							type="button"
-							class="cem-admin-btn !px-2.5 !py-1.5"
-							disabled={!selectedIds.length}
-							onclick={bulkCopyUrls}
-						>
-							Copier les URLs
-						</button>
-						<select
-							class="cem-media-bulk-select rounded-full border border-black/10 bg-white px-2.5 py-1.5 text-[0.68rem] outline-none focus:border-blue-500"
-							bind:value={moveTarget}
-							aria-label="Dossier de destination"
-						>
-							{#each folderTree as { folder } (folder.id)}
-								<option value={folder.id}>{folder.name}</option>
-							{/each}
-						</select>
-						<button
-							type="button"
-							class="cem-admin-btn !px-2.5 !py-1.5"
+							class="cem-admin-btn"
 							disabled={!selectedIds.length || bulkBusy}
 							onclick={bulkMove}
 						>
@@ -792,7 +785,15 @@
 						</button>
 						<button
 							type="button"
-							class="cem-admin-btn is-danger !px-2.5 !py-1.5"
+							class="cem-admin-btn"
+							disabled={!selectedIds.length}
+							onclick={bulkCopyUrls}
+						>
+							Copier les URLs
+						</button>
+						<button
+							type="button"
+							class="cem-admin-btn is-danger"
 							disabled={!selectedIds.length || bulkBusy}
 							onclick={bulkDelete}
 						>
@@ -800,7 +801,18 @@
 						</button>
 						<button
 							type="button"
-							class="cem-admin-btn !px-2.5 !py-1.5"
+							class="cem-admin-btn is-primary"
+							disabled={!selectedImageIds.length}
+							onclick={openNewGalleryFromSelection}
+						>
+							<Icon name="plus" size={13} /> Nouvelle galerie
+						</button>
+						<button type="button" class="cem-admin-btn" onclick={selectCurrentPage}>
+							Tout sélectionner
+						</button>
+						<button
+							type="button"
+							class="cem-admin-btn"
 							onclick={() => (selectedIds = [])}
 						>
 							Désélectionner
@@ -809,7 +821,7 @@
 				{/if}
 				<button
 					type="button"
-					class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition {selectionMode
+					class="cem-media-select-toggle shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border font-medium transition {selectionMode
 						? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
 						: 'border-black/10 bg-white text-black-700 hover:bg-black-50'}"
 					aria-pressed={selectionMode}
@@ -1030,7 +1042,7 @@
 					</button>
 					{#each folderTree as { folder, depth } (folder.id)}
 						<div
-							class="cem-media-folder-row"
+							class="cem-media-folder-row {folder.id === firstCustomRootId ? 'is-custom-root' : ''}"
 							style={`padding-left:${depth * 12}px`}
 						>
 							<button

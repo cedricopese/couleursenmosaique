@@ -10809,12 +10809,24 @@ input:checked + .cem-switch-mini::after {
 	transform: translateX(14px);
 }
 
+/* Carte de sélection : contrôles à la hauteur officielle des boutons de la top bar admin */
+.cem-media-selection-card .cem-admin-btn,
+.cem-media-selection-card .cem-media-select-toggle,
+.cem-media-selection-card .cem-media-bulk-select {
+	box-sizing: border-box;
+	height: 32.4px;
+	padding: 0 9px;
+	font-size: 0.69rem;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
 .cem-media-bulk-actions {
 	display: flex;
 	flex: 1 1 auto;
 	min-width: 0;
 	align-items: center;
-	gap: 6px;
+	gap: 4px;
 	margin-right: auto;
 	overflow-x: auto;
 	white-space: nowrap;
@@ -10824,9 +10836,28 @@ input:checked + .cem-switch-mini::after {
 	flex: 0 0 auto;
 }
 
+.cem-media-bulk-folder {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 32.4px;
+}
+
+.cem-media-bulk-folder-label {
+	color: #4b5563;
+	font-size: 0.67rem;
+	font-weight: 500;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
 .cem-media-bulk-select {
 	width: auto !important;
-	max-width: 130px;
+	max-width: 120px;
+}
+
+.cem-media-bulk-folder .cem-media-bulk-select {
+	padding: 0 5px;
 }
 
 .cem-media-folder-tree {
@@ -10884,6 +10915,12 @@ input:checked + .cem-switch-mini::after {
 	align-items: center;
 }
 
+.cem-media-folder-row.is-custom-root {
+	margin-top: 4px;
+	padding-top: 6px;
+	border-top: 1px solid rgba(0, 0, 0, 0.07);
+}
+
 .cem-media-folder-actions {
 	position: absolute;
 	right: 5px;
@@ -10910,35 +10947,42 @@ input:checked + .cem-switch-mini::after {
 
 .cem-folder-action {
 	display: inline-flex;
-	width: 24px;
-	height: 24px;
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
 	align-items: center;
 	justify-content: center;
-	border: 1px solid transparent;
+	margin: 0;
+	padding: 0;
+	border: 0;
 	border-radius: 999px;
-	transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+	line-height: 0;
+	transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.cem-folder-action svg {
+	display: block;
+	flex: 0 0 12px;
+	width: 12px;
+	height: 12px;
 }
 
 .cem-folder-action.is-edit {
-	border-color: #bfdbfe;
 	background: #eff6ff;
 	color: #2563eb;
 }
 
 .cem-folder-action.is-edit:hover {
-	border-color: #93c5fd;
 	background: #dbeafe;
 	color: #1d4ed8;
 }
 
 .cem-folder-action.is-delete {
-	border-color: #fecaca;
 	background: #fef2f2;
 	color: #dc2626;
 }
 
 .cem-folder-action.is-delete:hover {
-	border-color: #fca5a5;
 	background: #fee2e2;
 	color: #b91c1c;
 }
