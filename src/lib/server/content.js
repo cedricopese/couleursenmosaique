@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS, mergeSettings } from '$lib/settings-defaults.js';
 import { DEFAULT_AI_SETTINGS, sanitizeAiSettings } from '$lib/ai-settings.js';
 import { normalizeCatalog } from '$lib/catalog.js';
 import { normalizeGalleries } from '$lib/galleries.js';
+import { normalizeAchievements } from '$lib/achievements.js';
 
 const PAGES_FALLBACK = new Map(PAGES.map((page) => [page.slug, page.doc]));
 
@@ -47,6 +48,9 @@ export function effectiveSiteValue(key, value) {
 	}
 	if (key === 'galleries') {
 		return normalizeGalleries(value === null || value === undefined ? base : value);
+	}
+	if (key === 'achievements') {
+		return normalizeAchievements(value === null || value === undefined ? base : value);
 	}
 	if (value === null || value === undefined) {
 		return base === undefined ? null : structuredClone(base);
@@ -148,6 +152,7 @@ export async function getSiteSettings() {
 	const settings = mergeSettings(DEFAULT_SETTINGS, data.site);
 	settings.catalog = normalizeCatalog(settings.catalog);
 	settings.galleries = normalizeGalleries(settings.galleries);
+	settings.achievements = normalizeAchievements(settings.achievements);
 	return settings;
 }
 

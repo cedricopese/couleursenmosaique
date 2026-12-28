@@ -10,6 +10,9 @@
 	let alt = $state('');
 	let fileInput;
 	let seenMediaVersion = live.mediaVersion;
+	const pickableMedia = $derived(
+		(editor.media || []).filter((item) => !String(item.mime || '').startsWith('video/'))
+	);
 
 	// Médiathèque synchronisée en direct entre les onglets et l'administration.
 	$effect(() => {
@@ -44,7 +47,7 @@
 				<p class="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-black-500">Édition du site</p>
 				<h2 class="!m-0 text-lg font-semibold text-black-900">Médiathèque</h2>
 			</div>
-			<button type="button" class="rounded-full p-2 text-black-600 hover:bg-black/5" onclick={closeMedia}>
+			<button type="button" class="cem-modal-close rounded-full p-2" aria-label="Fermer" onclick={closeMedia}>
 				<Icon name="x" size={18} />
 			</button>
 		</header>
@@ -68,18 +71,18 @@
 					class="!w-auto min-w-[220px] flex-1 rounded-lg border border-black/10 px-3 py-2 text-xs"
 					bind:value={alt}
 				/>
-				<span class="text-xs text-black-500">{editor.media.length} image(s)</span>
+				<span class="text-xs text-black-500">{pickableMedia.length} image(s)</span>
 			</div>
 		</div>
 
 		<div class="overflow-y-auto p-5">
 			{#if editor.mediaLoading}
 				<div class="flex h-40 items-center justify-center text-sm text-black-500">Chargement de la médiathèque…</div>
-			{:else if editor.media.length === 0}
+			{:else if pickableMedia.length === 0}
 				<div class="flex h-40 items-center justify-center text-sm text-black-500">Aucune image pour le moment.</div>
 			{:else}
 				<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-					{#each editor.media as item (item.id)}
+					{#each pickableMedia as item (item.id)}
 						<button
 							type="button"
 							class="group overflow-hidden rounded-xl border border-black/10 bg-white text-left transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-lg"

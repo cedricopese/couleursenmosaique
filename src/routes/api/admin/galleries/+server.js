@@ -2,11 +2,25 @@ import { json } from '@sveltejs/kit';
 import { apiError } from '$server/api.js';
 import { pbCreate, pbList, pbUpdate } from '$server/pb.js';
 import { getGalleries, invalidateContentCache } from '$server/content.js';
+import { getAchievements, syncGalleryAchievements } from '$server/achievements.js';
 import { normalizeGalleries } from '$lib/galleries.js';
+
+async function galleriesWithFlags() {
+	const [galleries, achievements] = await Promise.all([getGalleries(), getAchievements()]);
+	const showcaseIds = new Set(
+		achievements.items
+			.filter((item) => item.kind === 'gallery' && item.gallery_id)
+			.map((item) => item.gallery_id)
+	);
+	return normalizeGalleries(galleries).map((gallery) => ({
+		...gallery,
+		in_achievements: showcaseIds.has(gallery.id) || Boolean(gallery.in_achievements)
+	}));
+}
 
 export async function GET() {
 	try {
-		const galleries = await getGalleries();
+		const galleries = await galleriesWithFlags();
 		return json({ ok: true, galleries });
 	} catch (error) {
 		return apiError(error);
@@ -36,6 +50,7 @@ async function saveGalleries(request) {
 			);
 		}
 	}
+	const previousGalleries = normalizeGalleries(await getGalleries());
 	const galleries = normalizeGalleries(source);
 	const rows = await pbList('site_data', { perPage: 1, filter: 'key = "galleries"' });
 	const row = rows.items?.[0] || null;
@@ -45,7 +60,20 @@ async function saveGalleries(request) {
 		await pbCreate('site_data', { key: 'galleries', published: galleries });
 	}
 	invalidateContentCache();
-	return json({ ok: true, galleries });
+	const achievements = await syncGalleryAchievements(galleries, previousGalleries);
+	const showcaseIds = new Set(
+		achievements.items
+			.filter((item) => item.kind === 'gallery' && item.gallery_id)
+			.map((item) => item.gallery_id)
+	);
+	return json({
+		ok: true,
+		galleries: galleries.map((gallery) => ({
+			...gallery,
+			in_achievements: showcaseIds.has(gallery.id)
+		})),
+		achievements
+	});
 }
 
 export async function PUT({ request }) {

@@ -70,7 +70,17 @@ export const COLLECTIONS = [
 		type: 'base',
 		fields: [
 			file('file', {
-				mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/svg+xml'],
+				mimeTypes: [
+					'image/jpeg',
+					'image/png',
+					'image/webp',
+					'image/gif',
+					'image/avif',
+					'image/svg+xml',
+					'video/mp4',
+					'video/webm',
+					'video/ogg'
+				],
 				thumbs: ['400x0', '1200x0']
 			}),
 			text('url'),

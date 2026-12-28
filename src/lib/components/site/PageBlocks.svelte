@@ -9,6 +9,7 @@
 	import ReservationForm from './ReservationForm.svelte';
 	import FaqAccordion from './FaqAccordion.svelte';
 	import GallerySlideshow from './GallerySlideshow.svelte';
+	import AchievementsGrid from './AchievementsGrid.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import { DEFAULT_FAQ_CTA, DEFAULT_FAQ_OUTRO } from '$lib/faq-defaults.js';
 	import { getGalleryById, normalizeGalleries } from '$lib/galleries.js';
@@ -194,6 +195,12 @@
 				paragraphs: ['Votre texte…'],
 				images: [],
 				subsections: []
+			}),
+			achievements: () => ({
+				id,
+				type: 'achievements',
+				heading: 'Réalisations des élèves',
+				text: 'Découvrez les créations réalisées pendant les cours et stages.'
 			})
 		};
 		doc.blocks.push(blocks[type]());
@@ -711,7 +718,7 @@
 					as="p"
 					class="wp-block-paragraph"
 					bind:value={block.text}
-					placeholder="Texte d’introduction"
+					placeholder="Texte d'introduction"
 					multiline
 				/>
 				<EditableText
@@ -726,6 +733,12 @@
 						<ReservationForm />
 					</div>
 				</div>
+			</div>
+		</div>
+	{:else if block.type === 'achievements'}
+		<div class="wp-block-group cem-achievements-page">
+			<div class="wp-block-group__inner-container is-layout-constrained wp-block-group-is-layout-constrained">
+				<AchievementsGrid {block} />
 			</div>
 		</div>
 	{/if}
@@ -749,5 +762,6 @@
 		<button type="button" onclick={() => addBlock('list')}>+ Bloc liste</button>
 		<button type="button" onclick={() => addBlock('gallery')}>+ Bloc galerie</button>
 		<button type="button" onclick={() => addBlock('slideshow')}>+ Bloc diaporama</button>
+		<button type="button" onclick={() => addBlock('achievements')}>+ Bloc réalisations</button>
 	</div>
 {/if}

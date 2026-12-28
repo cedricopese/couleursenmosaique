@@ -1869,7 +1869,7 @@
 				</div>
 				<button
 					type="button"
-					class="rounded-full p-2 text-black-500 hover:bg-black/5"
+					class="cem-modal-close rounded-full p-2"
 					aria-label="Fermer"
 					onclick={() => (createOpen = false)}
 				>
@@ -2108,7 +2108,7 @@
 				</div>
 				<button
 					type="button"
-					class="rounded-full p-2 text-black-500 hover:bg-black/5"
+					class="cem-modal-close rounded-full p-2"
 					aria-label="Fermer"
 					onclick={() => (orderEditing = null)}
 				>

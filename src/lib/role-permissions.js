@@ -78,16 +78,6 @@ export const API_PERMISSIONS = [
 		]
 	},
 	{
-		id: 'creations',
-		category: 'Contenus',
-		label: 'Réalisations des élèves',
-		description: 'Ajouter, modifier et supprimer les réalisations visibles dans l’espace membre.',
-		apis: [
-			'GET / POST /api/admin/creations',
-			'PATCH / DELETE /api/admin/creations/[id]'
-		]
-	},
-	{
 		id: 'media',
 		category: 'Contenus',
 		label: 'Images & galeries',
@@ -151,9 +141,9 @@ export const PERMISSION_MATRIX_ROLE_IDS = ['admin', ...CONFIGURABLE_ROLE_IDS];
 
 export const DEFAULT_ROLE_PERMISSIONS = {
 	admin: [...API_PERMISSION_IDS],
-	editorial: ['creations', 'media', 'edit_site'],
+	editorial: ['media', 'edit_site'],
 	boutique: ['catalog', 'shop', 'media'],
-	support: ['appointments', 'messages', 'accounts_read', 'creations', 'ai', 'edit_ai']
+	support: ['appointments', 'messages', 'accounts_read', 'ai', 'edit_ai']
 };
 
 export function defaultRolePermissions() {
@@ -211,7 +201,6 @@ export const SECTION_PERMISSION_RULES = {
 	roles: ['admin_only'],
 	shop: ['shop'],
 	payment: ['payment'],
-	creations: ['creations'],
 	media: ['media'],
 	security: ['security'],
 	ai: ['ai']
@@ -250,7 +239,6 @@ export function permissionIdForApi(pathname, method = 'GET') {
 	}
 	if (path.startsWith('/api/admin/catalog')) return 'catalog';
 	if (path.startsWith('/api/admin/shop')) return 'shop';
-	if (path.startsWith('/api/admin/creations')) return 'creations';
 	if (path.startsWith('/api/admin/media') || path.startsWith('/api/admin/galleries')) {
 		return 'media';
 	}

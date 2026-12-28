@@ -19,7 +19,6 @@
 	import MediaManager from '$lib/components/admin/MediaManager.svelte';
 	import AiSettingsPanel from '$lib/components/admin/AiSettingsPanel.svelte';
 	import CatalogSettings from '$lib/components/admin/CatalogSettings.svelte';
-	import GalleryManager from '$lib/components/admin/GalleryManager.svelte';
 	import ShopManager from '$lib/components/admin/ShopManager.svelte';
 	import StatsPanel from '$lib/components/admin/StatsPanel.svelte';
 	import SecuritySettings from '$lib/components/admin/SecuritySettings.svelte';
@@ -76,7 +75,6 @@
 		'roles',
 		'shop',
 		'payment',
-		'creations',
 		'media',
 		'security',
 		'ai'
@@ -88,8 +86,12 @@
 		return ADMIN_SECTIONS.filter((item) => list.includes(item));
 	});
 	const requestedSectionRaw = String(pageState.url?.searchParams?.get('section') || '');
-	const requestedSection = requestedSectionRaw === 'members' ? 'accounts' : requestedSectionRaw;
-	const requestedMediaView = String(pageState.url?.searchParams?.get('view') || '');
+	const requestedSection =
+		requestedSectionRaw === 'members'
+			? 'accounts'
+			: requestedSectionRaw === 'creations'
+				? ''
+				: requestedSectionRaw;
 	const initialAllowed =
 		Array.isArray(data.allowedSections) && data.allowedSections.length
 			? ADMIN_SECTIONS.filter((item) => data.allowedSections.includes(item))
@@ -99,7 +101,6 @@
 			? requestedSection
 			: initialAllowed[0] || 'appointments'
 	);
-	let mediaView = $state(requestedMediaView === 'galleries' ? 'galleries' : 'images');
 	let preferencesReady = $state(false);
 	onMount(() => {
 		const prefs = readUiPreferences();
@@ -109,12 +110,6 @@
 			initialAllowed.includes(prefs['admin.section'])
 		) {
 			section = prefs['admin.section'];
-		}
-		if (
-			!requestedMediaView &&
-			['images', 'galleries'].includes(prefs['admin.mediaView'])
-		) {
-			mediaView = prefs['admin.mediaView'];
 		}
 		if (['mailbox', 'table'].includes(prefs['admin.messagesView'])) {
 			messagesView = prefs['admin.messagesView'];
@@ -136,7 +131,6 @@
 		if (!preferencesReady) return;
 		setUiPreferences({
 			'admin.section': section,
-			'admin.mediaView': mediaView,
 			'admin.messagesView': messagesView,
 			'admin.appointmentsView': appointmentsView,
 			'admin.messagesPageSize': messagesPageSize,
@@ -2172,15 +2166,6 @@
 				</button>
 				<button
 					type="button"
-					class="cem-admin-nav-button {section === 'creations' ? 'is-active' : ''}"
-					style={allowedSections.includes('creations') ? '' : 'display:none'}
-					aria-current={section === 'creations' ? 'page' : undefined}
-					onclick={() => setSection('creations')}
-				>
-					<Icon name="mosaic" size={16} /> Réalisations
-				</button>
-				<button
-					type="button"
 					class="cem-admin-nav-button {section === 'media' ? 'is-active' : ''}"
 					style={allowedSections.includes('media') ? '' : 'display:none'}
 					aria-current={section === 'media' ? 'page' : undefined}
@@ -2995,29 +2980,7 @@
 		{:else if section === 'security'}
 			<SecuritySettings />
 		{:else if section === 'media'}
-			<div class="mb-4 flex justify-end">
-				<div class="cem-admin-view-toggle" role="group" aria-label="Gestion des images et galeries">
-					<button
-						type="button"
-						class="cem-admin-view-btn {mediaView === 'images' ? 'is-active' : ''}"
-						onclick={() => (mediaView = 'images')}
-					>
-						<Icon name="image" size={14} /> Images
-					</button>
-					<button
-						type="button"
-						class="cem-admin-view-btn {mediaView === 'galleries' ? 'is-active' : ''}"
-						onclick={() => (mediaView = 'galleries')}
-					>
-						<Icon name="grid" size={14} /> Galeries
-					</button>
-				</div>
-			</div>
-			{#if mediaView === 'images'}
-				<MediaManager />
-			{:else}
-				<GalleryManager />
-			{/if}
+			<MediaManager />
 		{:else if section === 'messages'}
 		<div class="grid gap-3 sm:grid-cols-3">
 			<div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
@@ -3134,146 +3097,6 @@
 					onrowclick={openMessageDetail}
 					placeholder="Aucune conversation à afficher."
 				/>
-			{/if}
-		</div>
-		{:else if section === 'creations'}
-		<div class="flex flex-col gap-3 rounded-2xl border border-black/10 bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-			<div class="relative min-w-[200px] flex-1">
-				<span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-black-400">
-					<Icon name="search" size={15} />
-				</span>
-				<input
-					type="search"
-					placeholder="Rechercher (e-mail, titre, description…)"
-					class="w-full rounded-full border border-black/10 bg-white py-2 pl-9 pr-3 text-xs outline-none focus:border-blue-500"
-					bind:value={creationSearch}
-				/>
-			</div>
-			<button
-				type="button"
-				class="inline-flex items-center justify-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-blue-700"
-				style="background-color:#2563eb;color:#fff"
-				onclick={openNewCreation}
-			>
-				<Icon name="plus" size={14} /> Nouvelle réalisation
-			</button>
-		</div>
-
-		<div class="mt-4">
-			{#if filteredCreations.length === 0}
-				<div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-black/15 bg-white/70 px-6 py-14 text-center">
-					<p class="text-sm font-medium text-black-700">Aucune réalisation à afficher.</p>
-					<p class="mt-1 max-w-md text-xs leading-5 text-black-500">
-						Ajoutez les réalisations des élèves pour qu’elles apparaissent dans leur espace client.
-					</p>
-				</div>
-			{:else}
-				<div class="hidden overflow-hidden rounded-2xl border border-black/10 bg-white lg:block">
-					<table class="w-full border-collapse text-left text-xs">
-						<thead class="bg-black-50 text-[0.65rem] uppercase tracking-[0.12em] text-black-500">
-							<tr>
-								<th class="px-4 py-3 font-semibold">Aperçu</th>
-								<th class="px-4 py-3 font-semibold">Réalisation</th>
-								<th class="px-4 py-3 font-semibold">Client</th>
-								<th class="px-4 py-3 font-semibold">Ajoutée le</th>
-								<th class="px-4 py-3 text-right font-semibold">Actions</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each filteredCreations as item (item.id)}
-								<tr class="border-t border-black/5 align-top hover:bg-black-50/50">
-									<td class="px-4 py-3.5">
-										{#if item.image}
-											<img
-												src={creationImageUrl(item)}
-												alt={item.title}
-												class="h-14 w-20 rounded-lg border border-black/10 object-cover"
-												loading="lazy"
-											/>
-										{:else}
-											<div class="flex h-14 w-20 items-center justify-center rounded-lg bg-black-50 text-black-400">
-												<Icon name="image" size={18} />
-											</div>
-										{/if}
-									</td>
-									<td class="max-w-[300px] px-4 py-3.5">
-										<p class="font-medium text-black-900">{item.title}</p>
-										{#if item.description}
-											<p class="mt-1 whitespace-pre-line text-[0.72rem] leading-5 text-black-600">
-												{item.description}
-											</p>
-										{/if}
-									</td>
-									<td class="px-4 py-3.5 text-black-600">
-										<a href={`mailto:${item.email}`} class="hover:underline">{item.email}</a>
-									</td>
-									<td class="whitespace-nowrap px-4 py-3.5 text-black-500">
-										{item.created ? formatDateTime(item.created) : '—'}
-									</td>
-									<td class="whitespace-nowrap px-4 py-3.5 text-right">
-										<div class="inline-flex items-center gap-1">
-											<button
-												type="button"
-												title="Modifier"
-												class="rounded-full bg-gray-100 p-2 text-gray-700 hover:bg-gray-200"
-												onclick={() => openEditCreation(item)}
-											>
-												<Icon name="edit" size={14} />
-											</button>
-											<button
-												type="button"
-												title="Supprimer"
-												class="rounded-full bg-red-50 p-2 text-red-700 hover:bg-red-100 disabled:opacity-40"
-												disabled={creationDeletingId === item.id}
-												onclick={() => removeCreation(item)}
-											>
-												<Icon name="trash" size={14} />
-											</button>
-										</div>
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-
-				<div class="grid gap-3 lg:hidden">
-					{#each filteredCreations as item (item.id)}
-						<article class="rounded-2xl border border-black/10 bg-white p-4">
-							{#if item.image}
-								<img
-									src={creationImageUrl(item)}
-									alt={item.title}
-									class="mb-3 aspect-[4/3] w-full rounded-xl object-cover"
-									loading="lazy"
-								/>
-							{/if}
-							<p class="text-sm font-semibold text-black-950">{item.title}</p>
-							<p class="mt-1 text-xs text-black-500">{item.email}</p>
-							{#if item.description}
-								<p class="mt-2 whitespace-pre-line text-xs leading-5 text-black-600">{item.description}</p>
-							{/if}
-							<p class="mt-2 text-[0.65rem] text-black-400">{formatDateTime(item.created)}</p>
-							<div class="mt-4 flex flex-wrap gap-2">
-								<button
-									type="button"
-									class="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-800"
-									onclick={() => openEditCreation(item)}
-								>
-									Modifier
-								</button>
-								<button
-									type="button"
-									class="rounded-full bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 disabled:opacity-50"
-									disabled={creationDeletingId === item.id}
-									onclick={() => removeCreation(item)}
-								>
-									Supprimer
-								</button>
-							</div>
-						</article>
-					{/each}
-				</div>
 			{/if}
 		</div>
 		{:else}
@@ -3461,7 +3284,8 @@
 				</div>
 				<button
 					type="button"
-					class="rounded-full p-2 text-black-500 hover:bg-black/5"
+					class="cem-modal-close rounded-full p-2"
+					aria-label="Fermer"
 					onclick={() => (modalOpen = false)}
 				>
 					<Icon name="x" size={18} />
@@ -3688,7 +3512,8 @@
 				</div>
 				<button
 					type="button"
-					class="rounded-full p-2 text-black-500 hover:bg-black/5"
+					class="cem-modal-close rounded-full p-2"
+					aria-label="Fermer"
 					onclick={() => (creationModalOpen = false)}
 				>
 					<Icon name="x" size={18} />

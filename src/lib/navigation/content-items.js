@@ -19,6 +19,7 @@ export const CONTENT_ITEM_SELECTOR = [
 	'.cem-gift-toggle',
 	'.cem-payment-anim',
 	'.cem-slideshow',
+	'.cem-ach-item',
 	'.cem-shop-card',
 	'.cem-shop-pagination',
 	'.cem-shop-summary',
@@ -36,6 +37,7 @@ export const CONTENT_ITEM_SELECTOR = [
 // mais chaque unité complète est animée d'un seul tenant, sans dépendre du
 // nombre ou du type de ses enfants.
 const DYNAMIC_ITEM_UNITS = [
+	'.cem-ach-item',
 	'.cem-shop-card',
 	'.cem-shop-pagination',
 	'.cem-shop-summary',

@@ -1,4 +1,5 @@
 import { toast } from '$lib/ui/toast.svelte.js';
+import { normalizeAchievements } from '$lib/achievements.js';
 import { fontByName, normalizeFontId } from '$lib/edit/fonts.js';
 
 export const editor = $state({
@@ -25,7 +26,7 @@ let mediaCallback = null;
 // Chaque modification est envoyée à PocketBase après un très court délai (100 ms)
 // puis rediffusée en temps réel à tous les visiteurs. Seules les sections
 // réellement modifiées (page et/ou clés du site) sont transmises.
-const LIVE_SITE_KEYS = ['identity', 'theme', 'navigation', 'reservation', 'seo', 'emails'];
+const LIVE_SITE_KEYS = ['identity', 'theme', 'navigation', 'reservation', 'seo', 'emails', 'achievements'];
 const LIVE_SAVE_DELAY = 100;
 let liveTimer = null;
 let liveInFlight = null;
@@ -1449,6 +1450,7 @@ export async function startEditing(slug, publishedSite) {
 			doc: structuredClone(doc)
 		};
 		editor.site = mergeSite(publishedSite, state.site);
+		editor.site.achievements = normalizeAchievements(editor.site.achievements);
 		editor.siteBaseline = cloneSiteData(editor.site);
 		editor.themeBaseline = cloneSiteData(editor.site.theme || {});
 		editor.dirty = false;
@@ -1495,6 +1497,7 @@ export async function reloadEditing() {
 			doc: structuredClone(doc)
 		};
 		editor.site = mergeSite(editor.siteBaseline || editor.site || {}, state.site);
+		editor.site.achievements = normalizeAchievements(editor.site.achievements);
 		editor.siteBaseline = cloneSiteData(editor.site);
 		editor.themeBaseline = cloneSiteData(editor.site.theme || {});
 		editor.dirty = false;

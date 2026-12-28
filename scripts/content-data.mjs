@@ -1,5 +1,6 @@
 import { DEFAULT_EMAIL_SETTINGS } from '../src/lib/email-settings.js';
 import { DEFAULT_CATALOG } from '../src/lib/catalog.js';
+import { DEFAULT_ACHIEVEMENTS } from '../src/lib/achievements.js';
 import { DEFAULT_FAQ_CTA, DEFAULT_FAQ_OUTRO } from '../src/lib/faq-defaults.js';
 
 export const SLOTS = DEFAULT_CATALOG.slots.map((slot) => ({
@@ -339,6 +340,7 @@ export const DEFAULT_SITE_DATA = {
 	navigation: [
 		{ label: 'Atelier', href: '/atelier' },
 		{ label: 'Cours & Stages', href: '/cours-stages' },
+		{ label: 'Réalisations', href: '/realisations' },
 		{ label: 'Boutique', href: '/boutique' },
 		{ label: 'Contact', href: '/contact' }
 	],
@@ -351,6 +353,7 @@ export const DEFAULT_SITE_DATA = {
 	},
 	catalog: structuredClone(DEFAULT_CATALOG),
 	galleries: [],
+	achievements: structuredClone(DEFAULT_ACHIEVEMENTS),
 	seo: {
 		site_name: 'Couleurs En Mosaïque',
 		title_template: '%s — Couleurs En Mosaïque',
@@ -481,6 +484,22 @@ export const PAGES = [
 					items: FAQ_ITEMS,
 					outro: DEFAULT_FAQ_OUTRO,
 					cta: { ...DEFAULT_FAQ_CTA }
+				}
+			]
+		}
+	},
+	{
+		slug: 'realisations',
+		label: 'Réalisations',
+		title: 'Réalisations des élèves',
+		doc: {
+			title: 'Réalisations des élèves',
+			blocks: [
+				{
+					id: 'achievements',
+					type: 'achievements',
+					heading: 'Réalisations des élèves',
+					text: 'Découvrez les créations réalisées pendant les cours et stages de mosaïque.'
 				}
 			]
 		}

@@ -42,6 +42,14 @@
 	} from '$lib/mosaic-logo/mosaic-logo-config.js';
 	import { resolveTitleAnimation } from '$lib/edit/title-animation.js';
 	import { DEFAULT_SETTINGS } from '$lib/settings-defaults.js';
+	import {
+		ACHIEVEMENT_DATE_LAYOUT_OPTIONS,
+		ACHIEVEMENT_MASONRY_OPTIONS,
+		ACHIEVEMENT_RATIO_OPTIONS,
+		ACHIEVEMENT_TITLE_POSITION_OPTIONS,
+		DEFAULT_ACHIEVEMENTS_LAYOUT,
+		normalizeAchievements
+	} from '$lib/achievements.js';
 	import { toast } from '$lib/ui/toast.svelte.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import ParamSlider from './ParamSlider.svelte';
@@ -1421,8 +1429,63 @@
 		animations: 'Animations',
 		seo: 'SEO',
 		reservation: 'Réservation',
+		achievements: 'Réalisations',
 		emails: 'E-mails'
 	};
+
+	const achievementLayout = $derived(
+		normalizeAchievements(editor.site?.achievements || {}).layout
+	);
+
+	function ensureAchievementsSettings() {
+		if (!editor.site) return null;
+		if (!editor.site.achievements || typeof editor.site.achievements !== 'object') {
+			editor.site.achievements = normalizeAchievements(null);
+		} else {
+			const normalized = normalizeAchievements(editor.site.achievements);
+			if (!editor.site.achievements.layout || typeof editor.site.achievements.layout !== 'object') {
+				editor.site.achievements.layout = structuredClone(normalized.layout);
+			}
+			if (!Array.isArray(editor.site.achievements.items)) {
+				editor.site.achievements.items = [];
+			}
+		}
+		return editor.site.achievements;
+	}
+
+	function setAchievementLayout(key, value) {
+		const settings = ensureAchievementsSettings();
+		if (!settings) return;
+		settings.layout[key] = value;
+		touch();
+	}
+
+	function toggleAchievementRatio(ratio) {
+		const settings = ensureAchievementsSettings();
+		if (!settings) return;
+		if (!settings.layout || typeof settings.layout !== 'object') {
+			settings.layout = structuredClone(DEFAULT_ACHIEVEMENTS_LAYOUT);
+		}
+		const next = normalizeAchievements(settings).layout;
+		const set = new Set(next.ratios || []);
+		if (set.has(ratio)) {
+			if (set.size <= 1) return;
+			set.delete(ratio);
+		} else {
+			set.add(ratio);
+		}
+		settings.layout.ratios = ACHIEVEMENT_RATIO_OPTIONS.map(([value]) => value).filter((value) =>
+			set.has(value)
+		);
+		touch();
+	}
+
+	function resetAchievementsLayout() {
+		const settings = ensureAchievementsSettings();
+		if (!settings) return;
+		settings.layout = structuredClone(DEFAULT_ACHIEVEMENTS_LAYOUT);
+		touch();
+	}
 
 	const JUSTIFY_OPTIONS = [
 		['auto', 'Automatique'],
@@ -4561,7 +4624,174 @@
 							onreset={() => resetGroupKey('reservation', 'max_participants', 5)}
 						/>
 					</div>
-								{:else if tab === 'emails'}
+								{:else if tab === 'achievements'}
+					<div class="cem-section-stack">
+						<p class="cem-settings-note">
+							Réglez le rendu de la grille <strong>Réalisations</strong> du site public. Les
+							éléments (images, galeries, vidéos) s’ajoutent depuis
+							<strong>Administration → Images</strong> avec le switch « Réalisations » ; leur
+							ordre, leur titre et leur date se modifient directement sur la page en mode
+							édition grâce aux flèches.
+						</p>
+						<label class="cem-form-field cem-form-field-wide">
+							<span class="cem-form-label">Type de masonry</span>
+							<select
+								class="cem-input cem-select"
+								value={achievementLayout.masonry}
+								onchange={(event) => setAchievementLayout('masonry', event.currentTarget.value)}
+							>
+								{#each ACHIEVEMENT_MASONRY_OPTIONS as [value, label] (value)}
+									<option {value}>{label}</option>
+								{/each}
+							</select>
+						</label>
+						<ParamSlider
+							label="Nombre de colonnes"
+							value={achievementLayout.columns}
+							min={1}
+							max={6}
+							step={1}
+							oninput={(value) => setAchievementLayout('columns', value)}
+						/>
+						<ParamSlider
+							label="Espace entre les éléments"
+							value={achievementLayout.gap}
+							min={0}
+							max={120}
+							step={2}
+							unit="px"
+							oninput={(value) => setAchievementLayout('gap', value)}
+						/>
+						<ParamSlider
+							label="Décalage entre les éléments (effet masonry)"
+							value={achievementLayout.offset}
+							min={0}
+							max={240}
+							step={2}
+							unit="px"
+							oninput={(value) => setAchievementLayout('offset', value)}
+						/>
+						<ParamSlider
+							label="Arrondi des éléments"
+							value={achievementLayout.radius}
+							min={0}
+							max={80}
+							step={2}
+							unit="px"
+							oninput={(value) => setAchievementLayout('radius', value)}
+						/>
+						<label class="cem-form-field cem-form-field-wide">
+							<span class="cem-form-label">Ratios des éléments</span>
+							<select
+								class="cem-input cem-select"
+								value={achievementLayout.ratio_mode}
+								onchange={(event) => setAchievementLayout('ratio_mode', event.currentTarget.value)}
+							>
+								<option value="uniform">Tous les éléments au même ratio</option>
+								<option value="mixed">Plusieurs ratios cumulés / simultanés</option>
+							</select>
+						</label>
+						{#if achievementLayout.ratio_mode === 'uniform'}
+							<label class="cem-form-field cem-form-field-wide">
+								<span class="cem-form-label">Ratio unique</span>
+								<select
+									class="cem-input cem-select"
+									value={achievementLayout.ratio_single}
+									onchange={(event) => setAchievementLayout('ratio_single', event.currentTarget.value)}
+								>
+									{#each ACHIEVEMENT_RATIO_OPTIONS as [value, label] (value)}
+										<option {value}>{label}</option>
+									{/each}
+								</select>
+							</label>
+						{:else}
+							<div class="cem-form-field cem-form-field-wide">
+								<span class="cem-form-label">
+									Ratios utilisés (cliquez pour activer / désactiver, au moins un)
+								</span>
+								<div class="cem-ach-ratio-options">
+									{#each ACHIEVEMENT_RATIO_OPTIONS as [value, label] (value)}
+										{@const active = achievementLayout.ratios.includes(value)}
+										<button
+											type="button"
+											class="cem-ach-ratio-option {active ? 'is-active' : ''}"
+											aria-pressed={active}
+											onclick={() => toggleAchievementRatio(value)}
+										>
+											{label}
+										</button>
+									{/each}
+								</div>
+								<p class="cem-settings-note">
+									Les éléments reçoivent ces ratios en alternance dans l’ordre de la grille.
+								</p>
+							</div>
+						{/if}
+						<label class="cem-form-field cem-form-field-wide">
+							<span class="cem-form-label">Position des titres et dates</span>
+							<select
+								class="cem-input cem-select"
+								value={achievementLayout.title_position}
+								onchange={(event) =>
+									setAchievementLayout('title_position', event.currentTarget.value)}
+							>
+								{#each ACHIEVEMENT_TITLE_POSITION_OPTIONS as [value, label] (value)}
+									<option {value}>{label}</option>
+								{/each}
+							</select>
+						</label>
+						<label class="cem-form-field cem-form-field-wide">
+							<span class="cem-form-label">Disposition du titre et de la date</span>
+							<select
+								class="cem-input cem-select"
+								value={achievementLayout.date_layout}
+								onchange={(event) => setAchievementLayout('date_layout', event.currentTarget.value)}
+							>
+								{#each ACHIEVEMENT_DATE_LAYOUT_OPTIONS as [value, label] (value)}
+									<option {value}>{label}</option>
+								{/each}
+							</select>
+						</label>
+						<div class="cem-ach-toggle-grid">
+							<label class="cem-ach-check">
+								<input
+									type="checkbox"
+									checked={achievementLayout.show_title}
+									onchange={(event) =>
+										setAchievementLayout('show_title', event.currentTarget.checked)}
+								/>
+								<span>Afficher les titres</span>
+							</label>
+							<label class="cem-ach-check">
+								<input
+									type="checkbox"
+									checked={achievementLayout.show_date}
+									onchange={(event) =>
+										setAchievementLayout('show_date', event.currentTarget.checked)}
+								/>
+								<span>Afficher les dates</span>
+							</label>
+							<label class="cem-ach-check">
+								<input
+									type="checkbox"
+									checked={achievementLayout.show_overlay}
+									onchange={(event) =>
+										setAchievementLayout('show_overlay', event.currentTarget.checked)}
+								/>
+								<span>Texte en superposition sur l’image</span>
+							</label>
+						</div>
+						<div class="cem-email-reset-row">
+							<button
+								type="button"
+								class="cem-btn cem-btn-danger cem-btn-small"
+								onclick={resetAchievementsLayout}
+							>
+								Réinitialiser le rendu des réalisations
+							</button>
+						</div>
+					</div>
+				{:else if tab === 'emails'}
 					<div class="cem-section-stack cem-email-editor">
 						<p class="cem-settings-note">
 							Chaque e-mail est un modèle HTML + texte. Modifiez l’objet, les textes, les liens,

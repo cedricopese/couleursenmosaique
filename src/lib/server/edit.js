@@ -1,3 +1,5 @@
+import { normalizeAchievements } from '$lib/achievements.js';
+
 function cleanString(value, max = 5000) {
 	return String(value ?? '')
 		.replace(/\0/g, '')
@@ -1194,6 +1196,12 @@ function cleanBlock(block) {
 				text: cleanString(block.text, 3000),
 				note: cleanString(block.note, 3000)
 			};
+		case 'achievements':
+			return {
+				...base,
+				heading: cleanString(block.heading, 300),
+				text: cleanString(block.text, 3000)
+			};
 		default:
 			return null;
 	}
@@ -1324,6 +1332,10 @@ export function sanitizeSite(site) {
 
 	if (site.emails && typeof site.emails === 'object') {
 		out.emails = sanitizeEmailSettings(site.emails);
+	}
+
+	if (site.achievements && typeof site.achievements === 'object') {
+		out.achievements = normalizeAchievements(site.achievements);
 	}
 
 	return out;

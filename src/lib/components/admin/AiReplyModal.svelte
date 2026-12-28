@@ -101,7 +101,7 @@
 					{#if message.subject}· {message.subject}{/if}
 				</p>
 			</div>
-			<button type="button" class="rounded-full p-2 text-black-500 hover:bg-black/5" onclick={() => onclose?.()}>
+			<button type="button" class="cem-modal-close rounded-full p-2" aria-label="Fermer" onclick={() => onclose?.()}>
 				<Icon name="x" size={18} />
 			</button>
 		</header>

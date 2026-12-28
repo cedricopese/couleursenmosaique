@@ -66,13 +66,17 @@ export function normalizeGalleries(input) {
 		const interval = Number.isFinite(intervalRaw)
 			? Math.max(1.5, Math.min(20, intervalRaw))
 			: 4;
+		const achievementDate = cleanText(item.achievement_date, 30).slice(0, 10);
 		galleries.push({
 			id,
 			title,
 			description: cleanText(item.description, 2000),
 			autoplay: item.autoplay !== false,
 			interval,
-			images
+			images,
+			in_achievements: Boolean(item.in_achievements),
+			achievement_title: cleanText(item.achievement_title, 300),
+			achievement_date: /^\d{4}-\d{2}-\d{2}$/.test(achievementDate) ? achievementDate : ''
 		});
 	}
 	return galleries;

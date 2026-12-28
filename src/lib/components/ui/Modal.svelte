@@ -75,7 +75,7 @@
 					</div>
 					<button
 						type="button"
-						class="-mr-2 rounded-full p-2 text-black-400 transition hover:bg-black-50 hover:text-black-900"
+						class="cem-modal-close -mr-2 rounded-full p-2 transition"
 						onclick={close}
 						aria-label="Fermer"
 					>

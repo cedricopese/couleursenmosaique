@@ -724,7 +724,7 @@
 						Suivi {orderEditing.reference}
 					</h2>
 				</div>
-				<button type="button" class="rounded-full p-2 text-black-500 hover:bg-black/5" onclick={() => (orderEditing = null)}>
+				<button type="button" class="cem-modal-close rounded-full p-2" aria-label="Fermer" onclick={() => (orderEditing = null)}>
 					<Icon name="x" size={18} />
 				</button>
 			</header>
@@ -781,7 +781,7 @@
 						{editing.id ? 'Modifier le produit' : 'Nouveau produit'}
 					</h2>
 				</div>
-				<button type="button" class="rounded-full p-2 text-black-500 hover:bg-black/5" onclick={() => (editing = null)}>
+				<button type="button" class="cem-modal-close rounded-full p-2" aria-label="Fermer" onclick={() => (editing = null)}>
 					<Icon name="x" size={18} />
 				</button>
 			</header>
