@@ -367,6 +367,24 @@ export const COLLECTIONS = [
 			'CREATE INDEX `idx_scheduled_replies_status` ON `scheduled_replies` (`status`)',
 			'CREATE INDEX `idx_scheduled_replies_send_at` ON `scheduled_replies` (`send_at`)'
 		]
+	},
+	{
+		name: 'role_audit_log',
+		type: 'base',
+		fields: [
+			text('event', { required: true }),
+			text('actor_email'),
+			json('actor_roles'),
+			text('target_id'),
+			text('target_email'),
+			json('roles_before'),
+			json('roles_after'),
+			json('granted_roles'),
+			json('removed_roles'),
+			text('source')
+		],
+		rules: { list: S, view: S, create: S, update: S, delete: S },
+		indexes: ['CREATE INDEX `idx_role_audit_created` ON `role_audit_log` (`created`)']
 	}
 ];
 

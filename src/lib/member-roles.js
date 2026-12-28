@@ -39,6 +39,7 @@ export const MEMBER_ROLES = [
 
 export const MEMBER_ROLE_IDS = MEMBER_ROLES.map((role) => role.id);
 export const STAFF_ROLE_IDS = ['admin', 'editorial', 'boutique', 'support'];
+export const TRANSMISSIBLE_ROLE_IDS = ['editorial', 'boutique', 'support'];
 
 export function normalizeMemberRoles(value, fallback = []) {
 	const list = Array.isArray(value)

@@ -1,4 +1,8 @@
-import { normalizeMemberRoles, STAFF_ROLE_IDS } from './member-roles.js';
+import {
+	normalizeMemberRoles,
+	STAFF_ROLE_IDS,
+	TRANSMISSIBLE_ROLE_IDS
+} from './member-roles.js';
 
 /**
  * Catalogue lisible des API d'administration et d'édition.
@@ -48,10 +52,18 @@ export const API_PERMISSIONS = [
 	{
 		id: 'accounts_manage',
 		category: 'Comptes & rôles',
-		label: 'Comptes — gestion',
+		label: 'Comptes - gestion',
 		description:
-			'Créer, modifier et supprimer les comptes, attribuer les rôles (sauf Administrateur), éditer les profils et envoyer les liens de connexion ou e-mails de bienvenue.',
+			'Créer, modifier et supprimer les comptes, éditer les profils et envoyer les liens de connexion ou e-mails de bienvenue. L’attribution des rôles dépend de la permission « Élévation / transmission des rôles ».',
 		apis: ['POST / PATCH / DELETE /api/admin/members']
+	},
+	{
+		id: 'roles_transmit',
+		category: 'Comptes & rôles',
+		label: 'Élévation / transmission des rôles',
+		description:
+			'Attribuer ou retirer à un autre compte les rôles staff que l’on possède (Éditorial, Boutique, Support). Jamais Administrateur, ni ses propres rôles.',
+		apis: ['PATCH /api/admin/members (rôles uniquement)']
 	},
 	{
 		id: 'shop',
@@ -184,12 +196,18 @@ export function roleHasPermission(roles, permissionId, permissions = null) {
 	return effectivePermissions(roles, permissions).has(permissionId);
 }
 
+/** Rôles staff qu'un membre possède et peut transmettre (jamais Administrateur). */
+export function transmissibleRolesFor(roles) {
+	const normalized = normalizeMemberRoles(roles, []);
+	return TRANSMISSIBLE_ROLE_IDS.filter((roleId) => normalized.includes(roleId));
+}
+
 export const SECTION_PERMISSION_RULES = {
 	stats: null,
 	appointments: ['appointments'],
 	messages: ['messages'],
 	catalog: ['catalog'],
-	accounts: ['accounts_read', 'accounts_manage'],
+	accounts: ['accounts_read', 'accounts_manage', 'roles_transmit'],
 	roles: ['admin_only'],
 	shop: ['shop'],
 	payment: ['payment'],

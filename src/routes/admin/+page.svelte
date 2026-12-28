@@ -2960,12 +2960,15 @@
 				{members}
 				orders={data.shopOrders || []}
 				canManage={Boolean(data.canManageAccounts)}
+				canManageRoles={Boolean(data.canManageRoles)}
+				allowedRoles={data.allowedRoles || []}
 				currentEmail={data.user?.email || ''}
 				onupdate={() => invalidateAll().catch(() => {})}
 			/>
 		{:else if section === 'roles'}
 			<RolePermissionsManager
 				permissions={data.rolePermissions || null}
+				audit={data.roleAudit || []}
 				onupdate={() => invalidateAll().catch(() => {})}
 			/>
 		{:else if section === 'shop'}

@@ -5,8 +5,13 @@ import { isAiConfigured } from '$server/ai.js';
 import { ensureLegacyMigrated, isMailboxConfigured } from '$server/mail.js';
 import { listMemberAccounts, syncMemberAccountsFromClients } from '$server/member-accounts.js';
 import { getRolePermissions } from '$server/role-permissions.js';
-import { normalizeMemberRoles } from '$lib/member-roles.js';
-import { roleHasPermission, sectionsForPermissions } from '$lib/role-permissions.js';
+import { listRoleAudit } from '$server/role-audit.js';
+import { MEMBER_ROLE_IDS, normalizeMemberRoles } from '$lib/member-roles.js';
+import {
+	roleHasPermission,
+	sectionsForPermissions,
+	transmissibleRolesFor
+} from '$lib/role-permissions.js';
 
 async function fetchAll(collection, query = {}) {
 	const items = [];
@@ -87,7 +92,19 @@ export async function load({ locals }) {
 	const allowedSections = sectionsForPermissions(roles, rolePermissions);
 	const isAdmin = roles.includes('admin');
 	const canManageAccounts = roleHasPermission(roles, 'accounts_manage', rolePermissions);
-	if (allowedSections.includes('accounts') || canManageAccounts) {
+	const transmissibleRoles = transmissibleRolesFor(roles);
+	const allowedRoles = isAdmin
+		? [...MEMBER_ROLE_IDS]
+		: roleHasPermission(roles, 'roles_transmit', rolePermissions)
+			? transmissibleRoles
+			: [];
+	const canManageRoles = allowedRoles.length > 0;
+	const roleAudit = isAdmin ? await listRoleAudit({ limit: 80 }) : [];
+	if (
+		allowedSections.includes('accounts') ||
+		canManageAccounts ||
+		canManageRoles
+	) {
 		try {
 			await syncMemberAccountsFromClients();
 			memberAccounts = await listMemberAccounts();
@@ -113,6 +130,9 @@ export async function load({ locals }) {
 		user,
 		isAdmin,
 		canManageAccounts,
+		canManageRoles,
+		allowedRoles,
+		roleAudit,
 		rolePermissions: isAdmin ? rolePermissions : null,
 		allowedSections,
 		memberAccounts,

@@ -21,6 +21,8 @@
 		members = [],
 		orders = [],
 		canManage = false,
+		canManageRoles = false,
+		allowedRoles = [],
 		currentEmail = '',
 		onupdate = null
 	} = $props();
@@ -646,8 +648,32 @@
 		return normalizeMemberRoles(drafts[account.recordId] ?? account.roles, []);
 	}
 
+	function canEditRolesFor(account) {
+		if (!canManageRoles || !account?.recordId) return false;
+		if (account.email && currentEmail && cleanEmail(account.email) === cleanEmail(currentEmail)) {
+			return false;
+		}
+		if ((account.roles || []).includes('admin') && !allowedRoles.includes('admin')) {
+			return false;
+		}
+		return true;
+	}
+
+	function canEditRoleFor(account, roleId) {
+		return canEditRolesFor(account) && allowedRoles.includes(roleId);
+	}
+
+	function canResetStaffFor(account) {
+		if (!canManage || !canEditRolesFor(account)) return false;
+		const targetStaffRoles = rolesOf(account).filter((role) => STAFF_ROLE_IDS.includes(role));
+		return (
+			targetStaffRoles.length > 0 &&
+			targetStaffRoles.every((role) => allowedRoles.includes(role))
+		);
+	}
+
 	function toggleRole(account, roleId, checked) {
-		if (!canManage || !account.recordId || savingId) return;
+		if (!canEditRoleFor(account, roleId) || savingId) return;
 		const current = new Set(rolesOf(account));
 		if (checked) current.add(roleId);
 		else current.delete(roleId);
@@ -706,8 +732,8 @@
 
 	async function resetStaffRoles(account) {
 		if (!account.recordId || resettingId) return;
-		if (selectedIsSelf) {
-			notify.error('Impossible de retirer vos propres accès depuis ce compte.');
+		if (!canResetStaffFor(account)) {
+			notify.error('Vous ne pouvez pas retirer ces rôles staff.');
 			return;
 		}
 		if (
@@ -892,6 +918,7 @@
 	}
 
 	function toggleCreateRole(roleId) {
+		if (!allowedRoles.includes(roleId)) return;
 		const current = new Set(createForm.roles || []);
 		if (current.has(roleId)) current.delete(roleId);
 		else current.add(roleId);
@@ -961,7 +988,7 @@
 					first_name: createForm.first_name,
 					last_name: createForm.last_name,
 					phone: createForm.phone,
-					roles: createForm.roles,
+					roles: (createForm.roles || []).filter((role) => allowedRoles.includes(role)),
 					welcome: welcomePayload
 				})
 			});
@@ -1681,32 +1708,47 @@
 					<section class="border-t border-black/10 pt-4">
 						<div class="flex items-center justify-between gap-2">
 							<h3 class="text-xs font-semibold text-black-900">Rôles attribuables</h3>
-							{#if !canManage}
+							{#if !canManageRoles || (selectedAccount.recordId && !canEditRolesFor(selectedAccount))}
 								<span class="text-[0.62rem] text-black-400">Lecture seule</span>
 							{/if}
 						</div>
-						{#if canManage && !selectedAccount.recordId}
+						{#if canManageRoles && !selectedAccount.recordId}
 							<p class="mt-1 text-[0.66rem] leading-4 text-amber-700">
 								Ce compte est en attente de synchronisation. Rechargez la page pour pouvoir le
 								modifier.
 							</p>
 						{/if}
+						{#if !canManageRoles}
+							<p class="mt-1 text-[0.66rem] leading-4 text-black-500">
+								La transmission des rôles n’est pas activée pour votre compte.
+							</p>
+						{:else if selectedAccount.recordId && selectedIsSelf}
+							<p class="mt-1 text-[0.66rem] leading-4 text-black-500">
+								Vous ne pouvez pas modifier vos propres rôles.
+							</p>
+						{:else if selectedAccount.recordId && (selectedAccount.roles || []).includes('admin') && !allowedRoles.includes('admin')}
+							<p class="mt-1 text-[0.66rem] leading-4 text-black-500">
+								Seul un administrateur peut modifier les rôles d’un compte administrateur.
+							</p>
+						{/if}
 						<div class="cem-role-attrib-grid mt-2">
 							{#each MEMBER_ROLES as role}
 								{@const active = rolesOf(selectedAccount).includes(role.id)}
+								{@const editable =
+									canEditRoleFor(selectedAccount, role.id) &&
+									savingId !== selectedAccount.recordId}
 								<label
-									class="cem-role-attrib {active ? 'is-active' : ''} {canManage &&
-									selectedAccount.recordId
+									class="cem-role-attrib {active ? 'is-active' : ''} {editable
 										? 'cursor-pointer'
 										: 'cursor-default'}"
-									data-tooltip={roleTooltip(role)}
+									data-tooltip={canManageRoles && !allowedRoles.includes(role.id)
+										? `${roleTooltip(role)} — non transmissible par votre compte`
+										: roleTooltip(role)}
 								>
 									<input
 										type="checkbox"
 										checked={active}
-										disabled={!canManage ||
-											!selectedAccount.recordId ||
-											savingId === selectedAccount.recordId}
+										disabled={!editable}
 										onchange={(event) =>
 											toggleRole(selectedAccount, role.id, event.currentTarget.checked)}
 									/>
@@ -1714,9 +1756,10 @@
 								</label>
 							{/each}
 						</div>
-						{#if canManage && selectedAccount.recordId}
+						{#if canManageRoles && selectedAccount.recordId && canEditRolesFor(selectedAccount)}
 							<p class="mt-2 text-[0.62rem] leading-4 text-black-400">
-								Les modifications de rôles sont appliquées immédiatement.
+								Vous pouvez attribuer ou retirer les rôles autorisés pour votre compte. Chaque
+								changement est appliqué immédiatement et inscrit au journal d’audit.
 							</p>
 						{/if}
 					</section>
@@ -1736,7 +1779,7 @@
 										? 'Envoi du lien…'
 										: 'Envoyer un lien de connexion'}
 								</button>
-								{#if selectedAccount.staff}
+								{#if selectedAccount.staff && canResetStaffFor(selectedAccount)}
 									<button
 										type="button"
 										class="cem-admin-btn is-danger w-full justify-center"
@@ -1925,22 +1968,29 @@
 							Les rôles staff ouvrent l’administration. Client et Élève sont cumulables et
 							correspondent à l’activité du compte (commande boutique, cours suivi).
 						</p>
-						<div class="cem-role-attrib-grid mt-2">
-							{#each MEMBER_ROLES as role}
-								{@const active = createForm.roles.includes(role.id)}
-								<label
-									class="cem-role-attrib {active ? 'is-active' : ''} cursor-pointer"
-									data-tooltip={roleTooltip(role)}
-								>
-									<input
-										type="checkbox"
-										checked={active}
-										onchange={() => toggleCreateRole(role.id)}
-									/>
-									<span>{role.shortLabel}</span>
-								</label>
-							{/each}
-						</div>
+						{#if canManageRoles && allowedRoles.length}
+							<div class="cem-role-attrib-grid mt-2">
+								{#each MEMBER_ROLES.filter((role) => allowedRoles.includes(role.id)) as role}
+									{@const active = createForm.roles.includes(role.id)}
+									<label
+										class="cem-role-attrib {active ? 'is-active' : ''} cursor-pointer"
+										data-tooltip={roleTooltip(role)}
+									>
+										<input
+											type="checkbox"
+											checked={active}
+											onchange={() => toggleCreateRole(role.id)}
+										/>
+										<span>{role.shortLabel}</span>
+									</label>
+								{/each}
+							</div>
+						{:else}
+							<p class="mt-2 rounded-xl border border-dashed border-black/10 px-3 py-2 text-[0.68rem] leading-4 text-black-500">
+								L’attribution des rôles à la création est réservée aux administrateurs et aux
+								membres autorisés à transmettre leurs rôles. Le compte sera créé sans rôle.
+							</p>
+						{/if}
 					</div>
 					<div class="rounded-xl border border-black/10 bg-black-50/40 p-3 sm:col-span-2">
 						<label class="flex cursor-pointer items-start gap-2.5">

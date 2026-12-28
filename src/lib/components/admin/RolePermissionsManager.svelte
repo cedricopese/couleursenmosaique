@@ -8,13 +8,15 @@
 		normalizeRolePermissions
 	} from '$lib/role-permissions.js';
 	import { notify } from '$lib/ui/toast.svelte.js';
+	import { formatDateTime } from '$lib/utils.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
 
-	let { permissions = null, onupdate = null } = $props();
+	let { permissions = null, audit = [], onupdate = null } = $props();
 
 	let draft = $state(normalizeRolePermissions(permissions));
 	let lastSaved = $state(normalizeRolePermissions(permissions));
 	let saving = $state(false);
+	let refreshingAudit = $state(false);
 
 	const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(lastSaved));
 
@@ -38,6 +40,32 @@
 
 	function roleShortLabel(roleId) {
 		return roleInfo(roleId)?.shortLabel || roleId;
+	}
+
+	function rolePillClass(roleId) {
+		if (roleId === 'admin') return 'border-violet-200 bg-violet-50 text-violet-800';
+		if (roleId === 'editorial') return 'border-sky-200 bg-sky-50 text-sky-800';
+		if (roleId === 'boutique') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+		if (roleId === 'support') return 'border-amber-200 bg-amber-50 text-amber-800';
+		if (roleId === 'eleve') return 'border-rose-200 bg-rose-50 text-rose-800';
+		return 'border-gray-200 bg-gray-50 text-gray-700';
+	}
+
+	function sourceLabel(source) {
+		if (source === 'admin') return 'Administration';
+		if (source === 'roles_transmit') return 'Transmission de rôle';
+		if (source === 'accounts_manage') return 'Gestion des comptes';
+		return source || '';
+	}
+
+	async function refreshAudit() {
+		if (refreshingAudit) return;
+		refreshingAudit = true;
+		try {
+			await onupdate?.();
+		} finally {
+			refreshingAudit = false;
+		}
 	}
 
 	function hasPermission(roleId, permissionId) {
@@ -122,10 +150,12 @@
 <div class="mt-4 rounded-2xl border border-black/10 bg-white p-4">
 	<p class="text-xs leading-5 text-black-500">
 		Cochez les API autorisées pour chaque rôle. Les modifications s’appliquent aux accès API
-		(routes serveur) et aux sections visibles dans l’administration. Le rôle
-		<strong>Administrateur</strong> conserve toujours toutes les API et lui seul peut attribuer ce
-		rôle. Les rôles <strong>Client</strong> et <strong>Élève</strong> accèdent uniquement à l’espace
-		membre et ne disposent pas des API d’administration.
+		(routes serveur) et aux sections visibles dans l’administration. La permission
+		<strong>Élévation / transmission des rôles</strong> permet à un rôle staff d’attribuer ou de
+		retirer à un autre compte uniquement les rôles staff qu’il possède, jamais le rôle
+		Administrateur. Le rôle <strong>Administrateur</strong> conserve toujours toutes les API et
+		lui seul peut attribuer ce rôle. Les rôles <strong>Client</strong> et <strong>Élève</strong>
+		accèdent uniquement à l’espace membre et ne disposent pas des API d’administration.
 	</p>
 
 	<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -211,4 +241,83 @@
 			{/each}
 		{/each}
 	</div>
+</div>
+
+<div class="mt-4 rounded-2xl border border-black/10 bg-white p-4">
+	<div class="flex flex-wrap items-start justify-between gap-3">
+		<div>
+			<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-black-500">Audit</p>
+			<h3 class="mt-1 text-sm font-semibold text-black-950">
+				Journal des attributions de rôles
+			</h3>
+			<p class="mt-1 max-w-3xl text-xs leading-5 text-black-500">
+				Consigne les attributions, retraits et suppressions de rôles, avec l’auteur et les rôles
+				modifiés. Les 80 dernières opérations sont affichées.
+			</p>
+		</div>
+		<button
+			type="button"
+			class="cem-admin-btn"
+			disabled={refreshingAudit}
+			onclick={refreshAudit}
+		>
+			<Icon name="rotate" size={14} />
+			{refreshingAudit ? 'Actualisation…' : 'Actualiser'}
+		</button>
+	</div>
+
+	{#if !audit?.length}
+		<p class="mt-4 rounded-xl border border-dashed border-black/10 px-4 py-5 text-center text-xs text-black-500">
+			Aucune modification de rôle enregistrée pour le moment.
+		</p>
+	{:else}
+		<div class="cem-role-audit-table mt-4">
+			<div class="cem-role-audit-head">
+				<span>Date</span>
+				<span>Auteur</span>
+				<span>Cible</span>
+				<span>Modifications</span>
+			</div>
+			{#each audit as entry (entry.id)}
+				<div class="cem-role-audit-row">
+					<div class="cem-role-audit-date">
+						<span>{entry.created ? formatDateTime(entry.created) : '-'}</span>
+						{#if entry.source}
+							<span class="cem-role-audit-source">{sourceLabel(entry.source)}</span>
+						{/if}
+					</div>
+					<div class="min-w-0">
+						<p class="cem-role-audit-email">{entry.actor_email || '-'}</p>
+						{#if entry.actor_roles?.length}
+							<div class="mt-1 flex flex-wrap gap-1">
+								{#each entry.actor_roles as roleId (roleId)}
+									<span class="cem-admin-pill {rolePillClass(roleId)}">{roleLabel(roleId)}</span>
+								{/each}
+							</div>
+						{/if}
+					</div>
+					<div class="min-w-0">
+						<p class="cem-role-audit-email">{entry.target_email || '-'}</p>
+					</div>
+					<div class="cem-role-audit-changes">
+						{#if entry.event === 'account_created'}
+							<span class="cem-role-audit-badge is-created">Compte créé</span>
+						{/if}
+						{#if entry.event === 'account_deleted'}
+							<span class="cem-role-audit-badge is-removed">Compte supprimé</span>
+						{/if}
+						{#each (entry.granted_roles || []) as roleId (roleId)}
+							<span class="cem-role-audit-badge is-granted">+ {roleLabel(roleId)}</span>
+						{/each}
+						{#each (entry.removed_roles || []) as roleId (roleId)}
+							<span class="cem-role-audit-badge is-removed">− {roleLabel(roleId)}</span>
+						{/each}
+						{#if !(entry.granted_roles?.length || entry.removed_roles?.length) && entry.event !== 'account_created' && entry.event !== 'account_deleted'}
+							<span class="text-[0.68rem] text-black-400">—</span>
+						{/if}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/if}
 </div>

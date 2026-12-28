@@ -10253,6 +10253,114 @@ img.cem-account-avatar {
 	white-space: nowrap;
 }
 
+.cem-role-audit-table {
+	overflow: hidden;
+	border: 1px solid rgba(0, 0, 0, 0.08);
+	border-radius: 14px;
+}
+
+.cem-role-audit-head,
+.cem-role-audit-row {
+	display: grid;
+	grid-template-columns: 160px minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1.3fr);
+	gap: 12px;
+	align-items: center;
+	padding: 10px 14px;
+}
+
+.cem-role-audit-head {
+	border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+	background: #fafafa;
+	color: #6b7280;
+	font-size: 0.62rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.cem-role-audit-row {
+	border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.cem-role-audit-row:last-child {
+	border-bottom: 0;
+}
+
+.cem-role-audit-date {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	color: #6b7280;
+	font-size: 0.65rem;
+	line-height: 1.35;
+}
+
+.cem-role-audit-source {
+	color: #4b5563;
+	font-size: 0.58rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.cem-role-audit-email {
+	color: #111827;
+	font-size: 0.7rem;
+	font-weight: 500;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.cem-role-audit-changes {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+
+.cem-role-audit-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 7px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	font-size: 0.64rem;
+	font-weight: 600;
+	line-height: 1.35;
+	white-space: nowrap;
+}
+
+.cem-role-audit-badge.is-granted {
+	border-color: #bbf7d0;
+	background: #f0fdf4;
+	color: #166534;
+}
+
+.cem-role-audit-badge.is-removed {
+	border-color: #fecaca;
+	background: #fef2f2;
+	color: #b91c1c;
+}
+
+.cem-role-audit-badge.is-created {
+	border-color: #bfdbfe;
+	background: #eff6ff;
+	color: #1d4ed8;
+}
+
+@media (max-width: 900px) {
+	.cem-role-audit-head {
+		display: none;
+	}
+
+	.cem-role-audit-row {
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: 6px;
+		padding: 12px 14px;
+	}
+}
+
 @media (min-width: 1100px) {
 	.cem-role-permission-toggle .cem-role-permission-toggle-label {
 		position: absolute;

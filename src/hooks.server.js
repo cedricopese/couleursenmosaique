@@ -266,10 +266,23 @@ export async function handle({ event, resolve }) {
 			let allowed = false;
 			if (permissionId && permissionId !== 'admin_only') {
 				const rolePermissions = await getRolePermissions();
+				const method = String(event.request.method || 'GET').toUpperCase();
+				const cleanPath = pathname.replace(/\/+$/, '') || '/';
 				if (permissionId === 'accounts_read') {
 					allowed =
 						roleHasPermission(roles, 'accounts_read', rolePermissions) ||
-						roleHasPermission(roles, 'accounts_manage', rolePermissions);
+						roleHasPermission(roles, 'accounts_manage', rolePermissions) ||
+						roleHasPermission(roles, 'roles_transmit', rolePermissions);
+				} else if (
+					permissionId === 'accounts_manage' &&
+					cleanPath === '/api/admin/members' &&
+					method === 'PATCH'
+				) {
+					// Le PATCH des rôles peut être porté par la permission de transmission ;
+					// l'endpoint vérifie ensuite précisément l'action et les rôles autorisés.
+					allowed =
+						roleHasPermission(roles, 'accounts_manage', rolePermissions) ||
+						roleHasPermission(roles, 'roles_transmit', rolePermissions);
 				} else {
 					allowed = roleHasPermission(roles, permissionId, rolePermissions);
 				}
