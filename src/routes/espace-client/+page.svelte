@@ -760,16 +760,17 @@
 						<section class="rounded-2xl border border-black/10 bg-white p-5">
 							<header class="cem-admin-card-head">
 								<p class="cem-admin-eyebrow">Données personnelles</p>
-								<h3>Demander mes données</h3>
+								<h3>Récupérer mes données</h3>
 							</header>
 							<p class="text-xs leading-5 text-black-600">
-								Téléchargez un fichier JSON contenant vos rendez-vous, vos réalisations, vos
-								messages et vos commandes enregistrés avec l’adresse {data.client?.email}.
+								Téléchargez un fichier JSON contenant votre profil, vos rendez-vous, vos
+								commandes, vos réalisations et vos messages enregistrés avec l’adresse
+								{data.client?.email}. Pensez à le faire avant de supprimer votre compte.
 							</p>
 							<div class="cem-admin-detail-actions">
 								<button type="button" class="cem-admin-btn is-primary" disabled={exporting} onclick={downloadData}>
 									<Icon name="download" size={14} />
-									{exporting ? 'Préparation…' : 'Demander mes données'}
+									{exporting ? 'Préparation…' : 'Télécharger mes données'}
 								</button>
 							</div>
 						</section>
@@ -780,10 +781,11 @@
 								<h3>Supprimer mon compte</h3>
 							</header>
 							<p class="text-xs leading-5 text-black-700">
-								La suppression retire votre accès à l’espace membre, efface vos réalisations,
-								messages et correspondances e-mail, et anonymise vos rendez-vous (nom, e-mail,
-								téléphone et message) afin de conserver uniquement les données comptables
-								anonymes. Cette action est définitive.
+								La suppression retire définitivement votre accès à l’espace membre et efface
+								votre profil, vos réalisations, vos messages et correspondances e-mail. Vos
+								rendez-vous et commandes payées sont anonymisés afin de conserver uniquement
+								les données comptables, et les commandes non payées sont supprimées. Cette
+								action est définitive.
 							</p>
 							{#if !confirmDeleteOpen}
 								<div class="cem-admin-detail-actions">
@@ -801,7 +803,8 @@
 							{:else}
 								<div class="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-red-200 bg-white p-3">
 									<p class="min-w-[220px] flex-1 text-xs font-medium text-red-800">
-										Confirmez-vous la suppression définitive de votre compte ?
+										Confirmez-vous la suppression définitive de votre compte
+										({data.client?.email}) ?
 									</p>
 									<button
 										type="button"

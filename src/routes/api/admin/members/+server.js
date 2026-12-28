@@ -3,6 +3,7 @@ import { env } from '$env/dynamic/private';
 import { apiError } from '$server/api.js';
 import { getSiteSettings } from '$server/content.js';
 import { sendMagicLinkEmail } from '$server/email.js';
+import { deleteMemberAccount } from '$server/members.js';
 import {
 	createMemberAccount,
 	getMemberById,
@@ -17,6 +18,7 @@ import {
 	sendWelcomeEmailForMember
 } from '$server/member-welcome.js';
 import { withBase } from '$lib/base.js';
+import { isAuthorizedAdminEmail } from '$server/auth.js';
 import { hasStaffRole, isAdminMember, normalizeMemberRoles } from '$lib/member-roles.js';
 import { roleHasPermission } from '$lib/role-permissions.js';
 import { getRolePermissions } from '$server/role-permissions.js';
@@ -126,7 +128,10 @@ export async function PATCH({ request, locals, url }) {
 
 		if (!isAdminMember(actorRoles(locals))) {
 			const target = await getMemberById(body.id);
-			if (target?.roles?.includes('admin')) {
+			const targetIsAdmin =
+				Boolean(target?.roles?.includes('admin')) ||
+				Boolean(target?.email && (await isAuthorizedAdminEmail(target.email).catch(() => false)));
+			if (targetIsAdmin) {
 				return json(
 					{ message: 'Seul un administrateur peut modifier un compte administrateur.' },
 					{ status: 403 }
@@ -196,6 +201,41 @@ export async function PATCH({ request, locals, url }) {
 		const roles = normalizeMemberRoles(body.roles, []);
 		const member = await updateMemberRoles(body.id, roles);
 		return json({ ok: true, member });
+	} catch (error) {
+		return apiError(error);
+	}
+}
+
+export async function DELETE({ request, locals }) {
+	try {
+		if (!(await actorCan(locals, 'accounts_manage'))) {
+			return json({ message: 'Accès non autorisé pour votre rôle.' }, { status: 403 });
+		}
+		const body = await request.json().catch(() => null);
+		if (!body || !body.id) return json({ message: 'Compte introuvable.' }, { status: 400 });
+		const member = await getMemberById(body.id);
+		if (!member?.email) return json({ message: 'Compte introuvable.' }, { status: 404 });
+		const actor = locals?.user || {};
+		const actorEmail = String(actor.email || '').trim().toLowerCase();
+		if (actorEmail && member.email === actorEmail) {
+			return json(
+				{ message: 'Vous ne pouvez pas supprimer votre propre compte depuis la liste des comptes.' },
+				{ status: 400 }
+			);
+		}
+		if (!isAdminMember(actorRoles(locals))) {
+			const targetIsAdmin =
+				Boolean(member.roles?.includes('admin')) ||
+				Boolean(await isAuthorizedAdminEmail(member.email).catch(() => false));
+			if (targetIsAdmin) {
+				return json(
+					{ message: 'Seul un administrateur peut supprimer un compte administrateur.' },
+					{ status: 403 }
+				);
+			}
+		}
+		const result = await deleteMemberAccount(member.email);
+		return json({ ok: true, ...result });
 	} catch (error) {
 		return apiError(error);
 	}

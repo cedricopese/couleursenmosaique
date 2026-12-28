@@ -50,8 +50,8 @@ export const API_PERMISSIONS = [
 		category: 'Comptes & rôles',
 		label: 'Comptes — gestion',
 		description:
-			'Créer et modifier les comptes, attribuer les rôles (sauf Administrateur), éditer les profils et envoyer les liens de connexion ou e-mails de bienvenue.',
-		apis: ['POST /api/admin/members', 'PATCH /api/admin/members']
+			'Créer, modifier et supprimer les comptes, attribuer les rôles (sauf Administrateur), éditer les profils et envoyer les liens de connexion ou e-mails de bienvenue.',
+		apis: ['POST / PATCH / DELETE /api/admin/members']
 	},
 	{
 		id: 'shop',

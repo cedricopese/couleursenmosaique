@@ -138,6 +138,36 @@ function primaryAdminEmail() {
 	return String(env.PB_ADMIN_EMAIL || '').trim().toLowerCase();
 }
 
+const ADMIN_USERS_CACHE_TTL = 5000;
+let adminUsersCache = { emails: [], at: 0 };
+
+export function invalidateAdminUsersCache() {
+	adminUsersCache = { emails: [], at: 0 };
+}
+
+async function authorizedAdminEmails() {
+	if (Date.now() - adminUsersCache.at < ADMIN_USERS_CACHE_TTL) return adminUsersCache.emails;
+	try {
+		const rows = await pbList('site_data', {
+			perPage: 1,
+			filter: 'key = "admin_users"'
+		});
+		const raw = rows.items?.[0]?.published;
+		const list = Array.isArray(raw) ? raw : Array.isArray(raw?.emails) ? raw.emails : [];
+		const emails = [
+			...new Set(
+				list.map((item) => String(item || '').trim().toLowerCase()).filter(Boolean)
+			)
+		];
+		adminUsersCache = { emails, at: Date.now() };
+		return emails;
+	} catch (error) {
+		console.warn('[auth] liste des administrateurs indisponible :', error?.message || error);
+		adminUsersCache = { emails: [], at: Date.now() };
+		return [];
+	}
+}
+
 /**
  * Comptes administrateurs autorisés en plus du compte principal défini par
  * PB_ADMIN_EMAIL : liste d'e-mails stockée dans site_data.admin_users.
@@ -146,18 +176,8 @@ export async function isAuthorizedAdminEmail(identity) {
 	const email = String(identity || '').trim().toLowerCase();
 	if (!email) return false;
 	if (primaryAdminEmail() && email === primaryAdminEmail()) return true;
-	try {
-		const rows = await pbList('site_data', {
-			perPage: 1,
-			filter: 'key = "admin_users"'
-		});
-		const raw = rows.items?.[0]?.published;
-		const list = Array.isArray(raw) ? raw : Array.isArray(raw?.emails) ? raw.emails : [];
-		return list.some((item) => String(item || '').trim().toLowerCase() === email);
-	} catch (error) {
-		console.warn('[auth] liste des administrateurs indisponible :', error?.message || error);
-		return false;
-	}
+	const list = await authorizedAdminEmails();
+	return list.includes(email);
 }
 
 /**

@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { apiError } from '$server/api.js';
-import { clearClientSession, clientIp, rateLimit } from '$server/auth.js';
+import { clearAuth, clearClientSession, clientIp, rateLimit } from '$server/auth.js';
 import { collectMemberData, deleteMemberAccount } from '$server/members.js';
 
 export async function GET({ request, locals, getClientAddress }) {
@@ -15,7 +15,6 @@ export async function GET({ request, locals, getClientAddress }) {
 		const data = await collectMemberData(email);
 		const exportPayload = {
 			exported_at: new Date().toISOString(),
-			account: { email },
 			...data
 		};
 		const filename = `mes-donnees-${new Date().toISOString().slice(0, 10)}.json`;
@@ -24,7 +23,8 @@ export async function GET({ request, locals, getClientAddress }) {
 			headers: {
 				'content-type': 'application/json; charset=utf-8',
 				'content-disposition': `attachment; filename="${filename}"`,
-				'cache-control': 'no-store'
+				'cache-control': 'no-store',
+				pragma: 'no-cache'
 			}
 		});
 	} catch (error) {
@@ -46,6 +46,7 @@ export async function DELETE({ request, locals, cookies, getClientAddress }) {
 			return json({ message: 'Confirmation de suppression requise.' }, { status: 400 });
 		}
 		const result = await deleteMemberAccount(email);
+		clearAuth(cookies);
 		clearClientSession(cookies);
 		return json({ ok: true, ...result });
 	} catch (error) {

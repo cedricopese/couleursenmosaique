@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { env } from '$env/dynamic/private';
-import { pbCreate, pbGetOne, pbList, pbUpdate } from './pb.js';
+import { pbCreate, pbDelete, pbGetOne, pbList, pbUpdate } from './pb.js';
 import { normalizeMemberRoles, hasStaffRole } from '$lib/member-roles.js';
 import {
 	deliveryProfileFromRecord,
@@ -85,7 +85,7 @@ export async function listMemberAccounts() {
 		const rows = await fetchAll({ sort: '-created' });
 		return rows
 			.map(normalizeMemberRecord)
-			.filter((member) => member.email)
+			.filter((member) => member.email && !member.email.endsWith('@anonyme.invalid'))
 			.sort(
 				(a, b) =>
 					String(a.last_name || a.first_name || a.email).localeCompare(
@@ -344,11 +344,7 @@ export async function updateMemberRoles(id, roles) {
 export async function deleteMemberAccountRecord(id) {
 	const key = String(id || '').trim();
 	if (!key) return { ok: false };
-	await pbUpdate(COLLECTION, key, {
-		roles: [],
-		magic_token: '',
-		magic_expires: ''
-	});
+	await pbDelete(COLLECTION, key);
 	return { ok: true };
 }
 

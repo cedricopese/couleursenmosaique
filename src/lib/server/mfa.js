@@ -223,6 +223,21 @@ export async function saveMfaConfig(email, config) {
 	return normalized;
 }
 
+export async function removeMfaConfig(email) {
+	const key = cleanEmail(email);
+	if (!key) return false;
+	const { row, admins } = await readMfaStore();
+	if (!row || !Object.prototype.hasOwnProperty.call(admins, key)) return false;
+	const nextAdmins = { ...admins };
+	delete nextAdmins[key];
+	await pbUpdate('site_data', row.id, {
+		key: MFA_KEY,
+		published: { version: 2, admins: nextAdmins }
+	});
+	invalidateContentCache();
+	return true;
+}
+
 export function consumeMfaCode(config, input) {
 	const raw = cleanText(input, 60);
 	if (!raw) return { ok: false, usedRecovery: false };

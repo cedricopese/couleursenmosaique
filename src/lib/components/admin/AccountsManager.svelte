@@ -51,6 +51,8 @@
 	let welcomeSendAt = $state('');
 	let orderEditing = $state(null);
 	let orderSaving = $state(false);
+	let deleteConfirmOpen = $state(false);
+	let deletingAccount = $state(false);
 
 	onMount(() => {
 		const savedView = getUiPreference('accounts.view', 'grid');
@@ -625,6 +627,7 @@
 		if (selectedKey !== key) {
 			profileEditing = null;
 			orderEditing = null;
+			deleteConfirmOpen = false;
 		}
 		selectedKey = key || '';
 		selectedIds = key ? [key] : [];
@@ -731,6 +734,32 @@
 			notify.error(error?.message || 'Mise à jour impossible.');
 		} finally {
 			resettingId = '';
+		}
+	}
+
+	async function deleteAccount(account) {
+		if (!canManage || !account?.recordId || deletingAccount) return;
+		if (selectedIsSelf) {
+			notify.error('Impossible de supprimer votre propre compte depuis la liste des comptes.');
+			return;
+		}
+		deletingAccount = true;
+		try {
+			const res = await fetch('/api/admin/members', {
+				method: 'DELETE',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ id: account.recordId })
+			});
+			const payload = await res.json().catch(() => null);
+			if (!res.ok) throw new Error(payload?.message || 'Suppression impossible.');
+			notify.success(`Compte ${account.email} supprimé.`);
+			deleteConfirmOpen = false;
+			selectAccount('');
+			await onupdate?.();
+		} catch (error) {
+			notify.error(error?.message || 'Suppression impossible.');
+		} finally {
+			deletingAccount = false;
 		}
 	}
 
@@ -1722,6 +1751,48 @@
 											? 'Retrait des accès…'
 											: 'Retirer les accès staff'}
 									</button>
+								{/if}
+								{#if !deleteConfirmOpen}
+									<button
+										type="button"
+										class="cem-admin-btn is-danger w-full justify-center"
+										disabled={deletingAccount || selectedIsSelf}
+										title={selectedIsSelf
+											? 'Impossible de supprimer votre propre compte depuis la liste des comptes.'
+											: ''}
+										onclick={() => {
+											deleteConfirmOpen = true;
+										}}
+									>
+										<Icon name="trash" size={14} /> Supprimer le compte
+									</button>
+								{:else}
+									<div class="rounded-xl border border-red-200 bg-red-50/70 p-3">
+										<p class="text-[0.68rem] leading-5 text-red-800">
+											Supprimer définitivement <strong>{selectedAccount.email}</strong> ? Le
+											profil, les réalisations et les messages seront effacés ; les rendez-vous
+											et commandes payées seront anonymisés pour conserver uniquement les
+											données comptables.
+										</p>
+										<div class="mt-2 flex flex-wrap justify-end gap-2">
+											<button
+												type="button"
+												class="cem-admin-btn !px-2.5 !py-1.5"
+												disabled={deletingAccount}
+												onclick={() => (deleteConfirmOpen = false)}
+											>
+												Annuler
+											</button>
+											<button
+												type="button"
+												class="cem-admin-btn is-danger !px-2.5 !py-1.5"
+												disabled={deletingAccount}
+												onclick={() => deleteAccount(selectedAccount)}
+											>
+												{deletingAccount ? 'Suppression…' : 'Confirmer la suppression'}
+											</button>
+										</div>
+									</div>
 								{/if}
 							</div>
 						</section>

@@ -1,6 +1,7 @@
 import { redirect, json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { getSessionUser, getClientSession } from '$server/auth.js';
+import { getSessionUser, getClientSession, isAuthorizedAdminEmail } from '$server/auth.js';
+import { getMemberByEmail } from '$server/member-accounts.js';
 import { hasStaffRole, normalizeMemberRoles, primaryStaffRole } from '$lib/member-roles.js';
 import { permissionIdForApi, roleHasPermission } from '$lib/role-permissions.js';
 import { getRolePermissions } from '$server/role-permissions.js';
@@ -161,8 +162,30 @@ button:hover:not(:disabled){background:#d97706}button:disabled{opacity:.6;cursor
 export async function handle({ event, resolve }) {
 	const { search } = event.url;
 	const pathname = appPathOf(event.url.pathname);
-	const adminSession = getSessionUser(event.cookies);
-	const client = getClientSession(event.cookies);
+	let adminSession = getSessionUser(event.cookies);
+	if (
+		adminSession?.email &&
+		!(await isAuthorizedAdminEmail(adminSession.email).catch(() => false))
+	) {
+		adminSession = null;
+	}
+	let client = getClientSession(event.cookies);
+	// Les sessions membres sont revérifiées à chaque requête afin qu'un
+	// changement de rôle ou une suppression de compte soit immédiat.
+	if (client) {
+		const member = await getMemberByEmail(client.email).catch(() => null);
+		if (!member?.email) {
+			client = null;
+		} else {
+			const roles = normalizeMemberRoles(member.roles, ['client']);
+			client = {
+				...client,
+				email: member.email,
+				name: [member.first_name, member.last_name].filter(Boolean).join(' ') || client.name,
+				roles
+			};
+		}
+	}
 	// Les membres de l'équipe (rôles admin, éditorial, boutique, support) peuvent
 	// accéder à l'administration avec leur session membre (lien magique).
 	const staffMember = Boolean(client && hasStaffRole(client.roles));

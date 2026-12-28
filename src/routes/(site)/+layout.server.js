@@ -1,14 +1,13 @@
 import { getSiteSettings } from '$server/content.js';
-import { getSessionUser, getClientSession } from '$server/auth.js';
 import { getRolePermissions } from '$server/role-permissions.js';
 import { getThemeFontAssets } from '$server/fonts.js';
 import { hasStaffRole, primaryStaffRole } from '$lib/member-roles.js';
 import { roleHasPermission } from '$lib/role-permissions.js';
 
-export async function load({ cookies }) {
+export async function load({ locals }) {
 	const site = await getSiteSettings();
-	const session = getSessionUser(cookies);
-	const client = session ? null : getClientSession(cookies);
+	const session = locals.adminSession || null;
+	const client = session ? null : locals.client;
 	let user = null;
 	let canEditSite = false;
 	let canUseEditorAi = false;
