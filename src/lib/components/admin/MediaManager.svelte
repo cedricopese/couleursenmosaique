@@ -1000,7 +1000,7 @@
 			{/if}
 		</div>
 
-		<aside class="xl:sticky xl:top-24 xl:self-start">
+		<aside class="xl:sticky xl:top-20 xl:self-start">
 			<div class="rounded-2xl border border-black/10 bg-white p-4">
 				<div class="flex items-center justify-between gap-2">
 					<div>
