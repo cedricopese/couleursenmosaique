@@ -1,4 +1,4 @@
-import { pbCreate, pbList, pbUpdate } from './pb.js';
+import { pbCreate, pbDelete, pbList, pbUpdate } from './pb.js';
 import {
 	DEFAULT_MEDIA_FOLDERS,
 	MAX_MEDIA_FOLDER_DEPTH,
@@ -178,7 +178,7 @@ export async function updateMediaFolder({ id, name, parent_id } = {}) {
 	return { folder: next.find((folder) => folder.id === folderId), folders: next };
 }
 
-export async function deleteMediaFolder({ id } = {}) {
+export async function deleteMediaFolder({ id, delete_images = false } = {}) {
 	const folderId = cleanText(id, 80);
 	if (!folderId) throw httpError('Dossier introuvable.', 404);
 	const folders = await getMediaFolders({ syncMedia: false });
@@ -194,14 +194,25 @@ export async function deleteMediaFolder({ id } = {}) {
 	const saved = await persistFolders(nextFolders);
 	const media = await fetchAll(MEDIA_COLLECTION).catch(() => []);
 	let moved = 0;
+	let deleted = 0;
 	for (const item of media) {
 		if (String(item.folder || '') !== folderId) continue;
 		try {
-			await pbUpdate(MEDIA_COLLECTION, item.id, { folder: fallbackId });
-			moved += 1;
+			if (delete_images) {
+				await pbDelete(MEDIA_COLLECTION, item.id);
+				deleted += 1;
+			} else {
+				await pbUpdate(MEDIA_COLLECTION, item.id, { folder: fallbackId });
+				moved += 1;
+			}
 		} catch (error) {
-			console.warn('[médiathèque] déplacement image impossible :', error?.message || error);
+			console.warn(
+				delete_images
+					? '[médiathèque] suppression image impossible :'
+					: '[médiathèque] déplacement image impossible :',
+				error?.message || error
+			);
 		}
 	}
-	return { folders: saved, moved, fallback_id: fallbackId };
+	return { folders: saved, moved, deleted, fallback_id: fallbackId };
 }

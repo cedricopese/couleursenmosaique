@@ -43,7 +43,9 @@
 
 	let galleryEditing = $state(null);
 	let gallerySaving = $state(false);
-	let galleryMediaSearch = $state('');
+
+	let folderDeleteTarget = $state(null);
+	let folderDeleting = $state(false);
 
 	let seenMediaVersion = live.mediaVersion;
 
@@ -66,6 +68,9 @@
 			const parent = String(folder.parent_id || '');
 			if (!children.has(parent)) children.set(parent, []);
 			children.get(parent).push(folder);
+		}
+		for (const items of children.values()) {
+			items.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 		}
 		const out = [];
 		const visit = (parentId, depth) => {
@@ -108,20 +113,6 @@
 		});
 	});
 
-	const showGalleries = $derived(selectedFolder === 'all' || selectedFolder === 'galeries');
-	const filteredGalleries = $derived.by(() => {
-		if (!showGalleries) return [];
-		const query = search.trim().toLowerCase();
-		if (!query) return galleries;
-		return galleries.filter((gallery) =>
-			[gallery.title, gallery.description, gallery.achievement_title]
-				.filter(Boolean)
-				.join(' ')
-				.toLowerCase()
-				.includes(query)
-		);
-	});
-
 	const totalPages = $derived(Math.max(1, Math.ceil(filteredItems.length / PER_PAGE)));
 	const safePage = $derived(Math.min(page, totalPages));
 	const pagedItems = $derived(
@@ -130,29 +121,15 @@
 	const currentFolder = $derived(
 		selectedFolder === 'all' ? null : folderMap.get(selectedFolder) || null
 	);
-	const currentFolderTitle = $derived(
-		selectedFolder === 'all' ? 'Toutes les images du site' : currentFolder?.name || 'Dossier'
+	const currentSize = $derived(
+		filteredItems.reduce((sum, item) => sum + (Number(item.size) || 0), 0)
 	);
-	const currentFolderCount = $derived.by(() => {
-		if (selectedFolder === 'all') return items.length;
-		const ids = new Set([selectedFolder, ...getDescendantFolderIds(folders, selectedFolder)]);
-		return items.filter((item) => ids.has(item.folder || 'galeries')).length;
-	});
-
-	const totalSize = $derived(items.reduce((sum, item) => sum + (Number(item.size) || 0), 0));
-
-	const galleryMediaItems = $derived.by(() => {
-		const query = galleryMediaSearch.trim().toLowerCase();
-		const imageItems = items.filter((item) => !String(item.mime || '').startsWith('video/'));
-		if (!query) return imageItems;
-		return imageItems.filter((item) =>
-			[item.name, item.alt, item.caption, item.folder, item.file]
-				.filter(Boolean)
-				.join(' ')
-				.toLowerCase()
-				.includes(query)
-		);
-	});
+	const selectedImageIds = $derived(
+		selectedIds.filter((id) => {
+			const item = items.find((entry) => entry.id === id);
+			return item && !isVideo(item);
+		})
+	);
 
 	$effect(() => {
 		if (page > totalPages) page = totalPages;
@@ -427,6 +404,14 @@
 		if (!selectionMode) selectedIds = [];
 	}
 
+	function openNewGalleryFromSelection() {
+		if (!selectedImageIds.length) {
+			notify.error('Sélectionnez au moins une image pour créer une galerie.');
+			return;
+		}
+		openGalleryNew(selectedImageIds);
+	}
+
 	function toggleSelected(id) {
 		if (!selectionMode) return;
 		if (selectedIdSet.has(id)) {
@@ -568,30 +553,36 @@
 		}
 	}
 
-	async function removeFolder(folder) {
+	function requestDeleteFolder(folder) {
 		if (!folder || folder.system) return;
-		const fallback = folderMap.get(folder.parent_id) || folderMap.get('galeries');
-		if (
-			!confirm(
-				`Supprimer le dossier « ${folder.name} » ?\nLes images ne seront pas supprimées : elles seront déplacées vers « ${fallback?.name || 'Galeries'} ».`
-			)
-		) {
-			return;
-		}
+		folderDeleteTarget = folder;
+	}
+
+	async function confirmDeleteFolder(deleteImages) {
+		const folder = folderDeleteTarget;
+		if (!folder || folderDeleting) return;
+		folderDeleting = true;
 		try {
 			const res = await fetch('/api/admin/media/folders', {
 				method: 'DELETE',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ id: folder.id })
+				body: JSON.stringify({ id: folder.id, delete_images: Boolean(deleteImages) })
 			});
 			const data = await res.json().catch(() => null);
 			if (!res.ok) throw new Error(data?.message || 'Suppression impossible.');
 			folders = normalizeMediaFolders(data.folders || folders);
 			if (selectedFolder === folder.id) selectedFolder = data.fallback_id || 'all';
-			notify.success('Dossier supprimé. Les images ont été conservées.');
+			folderDeleteTarget = null;
+			notify.success(
+				deleteImages
+					? `Dossier supprimé et ${data.deleted || 0} image(s) supprimée(s).`
+					: 'Dossier supprimé. Les images ont été conservées.'
+			);
 			await load();
 		} catch (error) {
 			notify.error(error.message);
+		} finally {
+			folderDeleting = false;
 		}
 	}
 
@@ -600,7 +591,11 @@
 	function openGalleryNew(preselected = []) {
 		const selectedItems = preselected
 			.map((id) => items.find((item) => item.id === id))
-			.filter(Boolean);
+			.filter((item) => item && !isVideo(item));
+		if (!selectedItems.length) {
+			notify.error('Sélectionnez au moins une image pour créer une galerie.');
+			return;
+		}
 		galleryEditing = {
 			id: `galerie-${Date.now().toString(36)}`,
 			title: '',
@@ -610,66 +605,19 @@
 			in_achievements: false,
 			achievement_title: '',
 			achievement_date: today,
-			images: selectedItems
-				.filter((item) => !isVideo(item))
-				.map((item) => ({
-					media_id: item.id,
-					src: mediaUrl(item),
-					alt: mediaTitle(item),
-					caption: item.caption || '',
-					file_name: mediaFilename(item)
-				}))
-		};
-		galleryMediaSearch = '';
-	}
-
-	function openGalleryEdit(gallery) {
-		galleryEditing = {
-			id: gallery.id,
-			title: gallery.title || '',
-			description: gallery.description || '',
-			autoplay: gallery.autoplay !== false,
-			interval: Number(gallery.interval) || 4,
-			in_achievements: Boolean(gallery.in_achievements),
-			achievement_title: gallery.achievement_title || '',
-			achievement_date: gallery.achievement_date || '',
-			images: (gallery.images || []).map((image) => ({
-				...image,
-				file_name:
-					items.find((item) => item.id === image.media_id)?.name ||
-					items.find((item) => item.id === image.media_id)?.file ||
-					image.file_name ||
-					''
+			images: selectedItems.map((item) => ({
+				media_id: item.id,
+				src: mediaUrl(item),
+				alt: mediaTitle(item),
+				caption: item.caption || '',
+				file_name: mediaFilename(item)
 			}))
 		};
-		galleryMediaSearch = '';
 	}
 
 	function closeGalleryEditor() {
 		if (gallerySaving) return;
 		galleryEditing = null;
-	}
-
-	function galleryIsSelected(item) {
-		return Boolean(galleryEditing?.images?.some((image) => image.media_id === item.id));
-	}
-
-	function toggleGalleryImage(item) {
-		if (!galleryEditing) return;
-		const index = galleryEditing.images.findIndex((image) => image.media_id === item.id);
-		if (index >= 0) {
-			galleryEditing.images.splice(index, 1);
-			return;
-		}
-		const src = mediaUrl(item);
-		if (!src) return;
-		galleryEditing.images.push({
-			media_id: item.id,
-			src,
-			alt: mediaTitle(item),
-			caption: item.caption || '',
-			file_name: mediaFilename(item)
-		});
 	}
 
 	function removeGalleryImage(index) {
@@ -741,75 +689,10 @@
 		}
 	}
 
-	async function removeGallery(gallery) {
-		if (
-			!confirm(
-				`Supprimer la galerie « ${gallery.title} » ? Les diaporamas qui l’utilisent n’afficheront plus d’images.`
-			)
-		) {
-			return;
-		}
-		try {
-			await persistGalleries(galleries.filter((item) => item.id !== gallery.id));
-			notify.success('Galerie supprimée.');
-		} catch (error) {
-			notify.error(error.message);
-		}
-	}
-
-	async function toggleGalleryAchievement(gallery, enabled) {
-		if (bulkBusy) return;
-		bulkBusy = true;
-		try {
-			const next = galleries.map((item) =>
-				item.id === gallery.id
-					? {
-							...item,
-							in_achievements: enabled,
-							achievement_title: item.achievement_title || '',
-							achievement_date: item.achievement_date || ''
-						}
-					: item
-			);
-			await persistGalleries(next);
-			notify.success(
-				enabled
-					? 'Galerie ajoutée à la grille Réalisations.'
-					: 'Galerie retirée de la grille Réalisations.'
-			);
-		} catch (error) {
-			notify.error(error.message);
-		} finally {
-			bulkBusy = false;
-		}
-	}
 </script>
 
 <div>
-	<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-		<div class="rounded-2xl border border-black/10 bg-white p-4">
-			<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-black-500">Médias</p>
-			<p class="mt-2 text-2xl font-semibold text-black-950" style="font-size:1.6rem;line-height:1.2">{items.length}</p>
-			<p class="mt-1 text-xs text-black-500">images et vidéos dans la médiathèque</p>
-		</div>
-		<div class="rounded-2xl border border-black/10 bg-white p-4">
-			<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-black-500">Poids total</p>
-			<p class="mt-2 text-2xl font-semibold text-black-950" style="font-size:1.6rem;line-height:1.2">{formatSize(totalSize)}</p>
-			<p class="mt-1 text-xs text-black-500">fichiers téléversés</p>
-		</div>
-		<div class="rounded-2xl border border-black/10 bg-white p-4">
-			<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-black-500">Dossiers</p>
-			<p class="mt-2 text-2xl font-semibold text-black-950" style="font-size:1.6rem;line-height:1.2">{folders.length}</p>
-			<p class="mt-1 text-xs text-black-500">classement jusqu’à {MAX_MEDIA_FOLDER_DEPTH} niveaux</p>
-		</div>
-		<div class="rounded-2xl border border-black/10 bg-white p-4">
-			<p class="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-black-500">Résultats affichés</p>
-			<p class="mt-2 text-2xl font-semibold text-black-950" style="font-size:1.6rem;line-height:1.2">{filteredItems.length + filteredGalleries.length}</p>
-			<p class="mt-1 text-xs text-black-500">selon le dossier et la recherche</p>
-		</div>
-	</div>
-
-	<div class="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_290px]">
+	<div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_290px]">
 		<div class="min-w-0">
 			<div class="flex flex-col gap-3 rounded-2xl border border-black/10 bg-white p-4">
 				<div class="flex flex-1 flex-wrap items-center gap-2">
@@ -825,14 +708,6 @@
 							oninput={(event) => setSearch(event.currentTarget.value)}
 						/>
 					</div>
-					<button
-						type="button"
-						class="inline-flex items-center justify-center gap-1.5 rounded-full border border-black/10 bg-white px-4 py-2 text-xs font-medium text-black-700 transition hover:bg-black-50"
-						onclick={toggleSelectionMode}
-					>
-						<Icon name={selectionMode ? 'x' : 'check-circle'} size={14} />
-						{selectionMode ? 'Quitter la sélection' : 'Mode sélection'}
-					</button>
 					<button
 						type="button"
 						class="inline-flex items-center justify-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-blue-700 disabled:opacity-60"
@@ -852,21 +727,43 @@
 					/>
 				</div>
 
+				<div
+					class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-3 text-center text-xs transition {dragOver
+						? 'border-blue-500 bg-blue-50 text-blue-700'
+						: 'border-black/15 bg-black-50/50 text-black-500'}"
+					role="region"
+					aria-label="Dépôt de médias"
+					ondragover={(event) => {
+						event.preventDefault();
+						dragOver = true;
+					}}
+					ondragleave={() => (dragOver = false)}
+					ondrop={onDrop}
+				>
+					{#if uploadProgress}
+						<p class="font-medium text-blue-700">{uploadProgress}</p>
+					{:else}
+						<p>
+							Glissez-déposez vos images ou vidéos ici (dossier cible :
+							<strong>{selectedFolder === 'all' ? 'Galeries' : folderName(selectedFolder)}</strong>).
+						</p>
+					{/if}
+				</div>
+			</div>
+
+			<div class="mt-3 flex items-center justify-end gap-2 rounded-2xl border border-black/10 bg-white p-3">
 				{#if selectionMode}
-					<div class="flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/60 p-2.5">
-						<span class="text-xs font-semibold text-blue-900">
-							{selectedIds.length} média{selectedIds.length > 1 ? 's' : ''} sélectionné{selectedIds.length > 1 ? 's' : ''}
-						</span>
-						<button type="button" class="cem-admin-btn !px-2.5 !py-1.5" onclick={selectCurrentPage}>
-							Tout sélectionner sur la page
-						</button>
+					<div class="cem-media-bulk-actions">
 						<button
 							type="button"
 							class="cem-admin-btn is-primary !px-2.5 !py-1.5"
-							disabled={!selectedIds.length}
-							onclick={() => openGalleryNew(selectedIds)}
+							disabled={!selectedImageIds.length}
+							onclick={openNewGalleryFromSelection}
 						>
-							<Icon name="plus" size={13} /> Créer une galerie
+							<Icon name="plus" size={13} /> Nouvelle galerie
+						</button>
+						<button type="button" class="cem-admin-btn !px-2.5 !py-1.5" onclick={selectCurrentPage}>
+							Tout sélectionner
 						</button>
 						<button
 							type="button"
@@ -877,8 +774,9 @@
 							Copier les URLs
 						</button>
 						<select
-							class="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs outline-none focus:border-blue-500"
+							class="cem-media-bulk-select rounded-full border border-black/10 bg-white px-2.5 py-1.5 text-[0.68rem] outline-none focus:border-blue-500"
 							bind:value={moveTarget}
+							aria-label="Dossier de destination"
 						>
 							{#each folderTree as { folder } (folder.id)}
 								<option value={folder.id}>{folder.name}</option>
@@ -909,160 +807,41 @@
 						</button>
 					</div>
 				{/if}
-
-				<div
-					class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-3 text-center text-xs transition {dragOver
-						? 'border-blue-500 bg-blue-50 text-blue-700'
-						: 'border-black/15 bg-black-50/50 text-black-500'}"
-					role="region"
-					aria-label="Dépôt de médias"
-					ondragover={(event) => {
-						event.preventDefault();
-						dragOver = true;
-					}}
-					ondragleave={() => (dragOver = false)}
-					ondrop={onDrop}
+				<button
+					type="button"
+					class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition {selectionMode
+						? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
+						: 'border-black/10 bg-white text-black-700 hover:bg-black-50'}"
+					aria-pressed={selectionMode}
+					onclick={toggleSelectionMode}
 				>
-					{#if uploadProgress}
-						<p class="font-medium text-blue-700">{uploadProgress}</p>
-					{:else}
-						<p>
-							Glissez-déposez vos images ou vidéos ici (dossier cible :
-							<strong>{selectedFolder === 'all' ? 'Galeries' : folderName(selectedFolder)}</strong>).
-						</p>
-					{/if}
-				</div>
+					<Icon name="check" size={14} /> Sélectionner
+				</button>
 			</div>
 
-			<div class="mt-4 flex flex-wrap items-end justify-between gap-3">
-				<div>
-					<p class="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-black-500">
-						{selectedFolder === 'all' ? 'Médiathèque complète' : 'Dossier'}
-					</p>
-					<h2 class="!m-0 mt-1 text-lg font-semibold text-black-950" style="font-size:1.15rem;line-height:1.2">
-						{currentFolderTitle}
-					</h2>
-					<p class="mt-1 text-[0.68rem] text-black-500">
-						{#if currentFolder?.created}
-							Créé le {formatDateTime(currentFolder.created)} ·
+			<div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+				<p class="text-[0.68rem] text-black-500">
+					{#if currentFolder}
+						<span class="font-semibold text-black-700">{currentFolder.name}</span>
+						<span class="mx-1">·</span>
+						{#if currentFolder.created}
+							Créé le {formatDateTime(currentFolder.created)}
+							<span class="mx-1">·</span>
 						{/if}
-						{currentFolderCount} média{currentFolderCount > 1 ? 's' : ''}
-					</p>
-				</div>
-				{#if selectionMode && selectedIds.length}
-					<p class="text-[0.68rem] font-medium text-blue-700">
-						La sélection est conservée lorsque vous changez de page.
-					</p>
-				{/if}
+					{/if}
+					<span class="font-semibold text-black-700">Médias</span>
+					· {filteredItems.length} média{filteredItems.length > 1 ? 's' : ''}
+					· {formatSize(currentSize)}
+				</p>
+				<p class="text-[0.68rem] font-medium text-black-500">
+					#{filteredItems.length} média{filteredItems.length > 1 ? 's' : ''}
+				</p>
 			</div>
 
 			{#if loading}
 				<p class="mt-6 text-center text-xs text-black-500">Chargement de la médiathèque…</p>
 			{:else}
-				{#if showGalleries}
-					<section class="mt-4">
-						<div class="flex flex-wrap items-center justify-between gap-2">
-							<div>
-								<p class="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-black-500">
-									Galeries
-								</p>
-								<p class="mt-0.5 text-[0.68rem] text-black-500">
-									{filteredGalleries.length} galerie{filteredGalleries.length > 1 ? 's' : ''} · retrouvez-les aussi dans le dossier Galeries
-								</p>
-							</div>
-							<button
-								type="button"
-								class="inline-flex items-center justify-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-black-700 transition hover:bg-black-50"
-								onclick={() => openGalleryNew([])}
-							>
-								<Icon name="plus" size={13} /> Nouvelle galerie
-							</button>
-						</div>
-						{#if filteredGalleries.length === 0}
-							<p class="mt-2 rounded-xl border border-dashed border-black/10 px-3 py-3 text-[0.68rem] text-black-500">
-								Aucune galerie pour le moment. Sélectionnez des images avec le mode sélection puis
-								« Créer une galerie ».
-							</p>
-						{:else}
-							<div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-								{#each filteredGalleries as gallery (gallery.id)}
-									<article class="cem-media-card flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white">
-										<div class="relative aspect-[16/10] bg-black-50">
-											{#if gallery.images?.[0]?.src}
-												<img
-													src={gallery.images[0].src}
-													alt={gallery.images[0].alt || gallery.title}
-													class="h-full w-full object-cover"
-													loading="lazy"
-												/>
-											{:else}
-												<span class="flex h-full w-full items-center justify-center text-black-400">
-													<Icon name="image" size={26} />
-												</span>
-											{/if}
-											<span class="absolute right-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[0.62rem] font-medium text-white">
-												{gallery.images?.length || 0} image{(gallery.images?.length || 0) > 1 ? 's' : ''}
-											</span>
-										</div>
-										<div class="flex flex-1 flex-col gap-2 p-3">
-											<div>
-												<h3 class="!m-0 text-sm font-semibold text-black-950">{gallery.title}</h3>
-												{#if gallery.description}
-													<p class="mt-1 line-clamp-2 text-[0.68rem] leading-4 text-black-500">{gallery.description}</p>
-												{/if}
-												<p class="mt-1.5 text-[0.62rem] text-black-500">
-													{gallery.autoplay !== false
-														? `Lecture automatique toutes les ${Number(gallery.interval) || 4} s`
-														: 'Lecture manuelle'}
-												</p>
-											</div>
-											<div class="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
-												<button
-													type="button"
-													class="rounded-full bg-gray-100 px-2.5 py-1.5 text-[0.68rem] font-medium text-gray-800 hover:bg-gray-200"
-													onclick={() => openGalleryEdit(gallery)}
-												>
-													Modifier
-												</button>
-												<label class="inline-flex cursor-pointer items-center gap-1.5 text-[0.64rem] font-medium text-gray-700" title="Afficher la galerie dans la grille Réalisations">
-													<input
-														type="checkbox"
-														class="sr-only"
-														checked={Boolean(gallery.in_achievements)}
-														disabled={bulkBusy}
-														onchange={(event) =>
-															toggleGalleryAchievement(gallery, event.currentTarget.checked)}
-													/>
-													<span class="cem-switch-mini"></span>
-													Réalisations
-												</label>
-												<button
-													type="button"
-													class="ml-auto rounded-full bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
-													title="Supprimer la galerie"
-													aria-label="Supprimer la galerie"
-													onclick={() => removeGallery(gallery)}
-												>
-													<Icon name="trash" size={13} />
-												</button>
-											</div>
-										</div>
-									</article>
-								{/each}
-							</div>
-						{/if}
-					</section>
-				{/if}
-
 				<section class="mt-4">
-					<div class="flex items-center justify-between gap-2">
-						<p class="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-black-500">
-							Médias
-						</p>
-						<p class="text-[0.64rem] text-black-500">
-							{filteredItems.length} média{filteredItems.length > 1 ? 's' : ''}
-						</p>
-					</div>
 					{#if filteredItems.length === 0}
 						<div class="mt-3 flex flex-col items-center justify-center rounded-2xl border border-dashed border-black/15 bg-white/70 px-6 py-12 text-center">
 							<p class="text-sm font-medium text-black-700">Aucun média à afficher.</p>
@@ -1251,48 +1030,43 @@
 					</button>
 					{#each folderTree as { folder, depth } (folder.id)}
 						<div
-							class="flex items-center gap-1"
+							class="cem-media-folder-row"
 							style={`padding-left:${depth * 12}px`}
 						>
 							<button
 								type="button"
-								class="cem-media-folder-card {selectedFolder === folder.id ? 'is-active' : ''}"
+								class="cem-media-folder-card {selectedFolder === folder.id ? 'is-active' : ''} {folder.system ? 'is-default' : ''}"
 								onclick={() => selectFolder(folder.id)}
 							>
-								<Icon name="folder" size={14} />
+								<Icon name="folder" size={14} class={folder.system ? 'cem-folder-icon-filled' : ''} />
 								<span class="min-w-0 flex-1 truncate" title={folder.name}>{folder.name}</span>
-								{#if folder.system}
-									<span class="text-[0.58rem] text-black-400" title="Dossier par défaut non supprimable">🔒</span>
-								{/if}
 								<span class="cem-media-folder-count">{folderImageCount(folder.id)}</span>
 							</button>
 							{#if !folder.system}
-								<button
-									type="button"
-									class="rounded-full p-1 text-black-400 hover:bg-black/5 hover:text-black-700"
-									title="Modifier le dossier"
-									aria-label={`Modifier le dossier ${folder.name}`}
-									onclick={() => openEditFolder(folder)}
-								>
-									<Icon name="edit" size={12} />
-								</button>
-								<button
-									type="button"
-									class="rounded-full p-1 text-red-500 hover:bg-red-50 hover:text-red-700"
-									title="Supprimer le dossier"
-									aria-label={`Supprimer le dossier ${folder.name}`}
-									onclick={() => removeFolder(folder)}
-								>
-									<Icon name="trash" size={12} />
-								</button>
+								<div class="cem-media-folder-actions">
+									<button
+										type="button"
+										class="cem-folder-action is-edit"
+										title="Modifier le dossier"
+										aria-label={`Modifier le dossier ${folder.name}`}
+										onclick={() => openEditFolder(folder)}
+									>
+										<Icon name="edit" size={12} />
+									</button>
+									<button
+										type="button"
+										class="cem-folder-action is-delete"
+										title="Supprimer le dossier"
+										aria-label={`Supprimer le dossier ${folder.name}`}
+										onclick={() => requestDeleteFolder(folder)}
+									>
+										<Icon name="trash" size={12} />
+									</button>
+								</div>
 							{/if}
 						</div>
 					{/each}
 				</div>
-				<p class="mt-3 text-[0.62rem] leading-4 text-black-400">
-					Les dossiers par défaut (Réalisations, Galeries, Boutique) ne peuvent pas être supprimés.
-					Supprimer un dossier conserve ses images.
-				</p>
 			</div>
 		</aside>
 	</div>
@@ -1441,10 +1215,81 @@
 	</div>
 {/if}
 
+{#if folderDeleteTarget}
+	<div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm">
+		<div class="my-auto w-full max-w-md rounded-2xl bg-white shadow-2xl">
+			<header class="flex items-center justify-between border-b border-black/10 px-5 py-4">
+				<div>
+					<p class="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-black-500">Médiathèque</p>
+					<h2 class="!m-0 text-lg font-semibold text-black-950" style="font-size:1.15rem;line-height:1.2">
+						Supprimer le dossier
+					</h2>
+				</div>
+				<button
+					type="button"
+					class="cem-modal-close rounded-full p-2"
+					aria-label="Fermer"
+					onclick={() => (folderDeleteTarget = null)}
+				>
+					<Icon name="x" size={18} />
+				</button>
+			</header>
+			<div class="p-5">
+				<p class="text-sm font-medium text-black-900">
+					Supprimer le dossier « {folderDeleteTarget.name} » ?
+				</p>
+				<p class="mt-1.5 text-xs leading-5 text-black-500">
+					Choisissez ce que vous souhaitez faire des images de ce dossier.
+				</p>
+				<div class="mt-4 grid gap-2">
+					<button
+						type="button"
+						class="flex w-full items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-3 text-left transition hover:bg-blue-100/70 disabled:opacity-60"
+						disabled={folderDeleting}
+						onclick={() => confirmDeleteFolder(false)}
+					>
+						<Icon name="folder" size={16} class="mt-0.5 shrink-0 text-blue-700" />
+						<span>
+							<span class="block text-xs font-semibold text-blue-900">Conserver les images</span>
+							<span class="mt-0.5 block text-[0.68rem] leading-4 text-blue-700">
+								Elles seront déplacées vers « {folderMap.get(folderDeleteTarget.parent_id)?.name || 'Galeries'} ».
+							</span>
+						</span>
+					</button>
+					<button
+						type="button"
+						class="flex w-full items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/70 px-3.5 py-3 text-left transition hover:bg-red-100/70 disabled:opacity-60"
+						disabled={folderDeleting}
+						onclick={() => confirmDeleteFolder(true)}
+					>
+						<Icon name="trash" size={16} class="mt-0.5 shrink-0 text-red-700" />
+						<span>
+							<span class="block text-xs font-semibold text-red-900">Supprimer les images</span>
+							<span class="mt-0.5 block text-[0.68rem] leading-4 text-red-700">
+								Les images de ce dossier seront définitivement supprimées.
+							</span>
+						</span>
+					</button>
+				</div>
+				<div class="mt-4 flex justify-end">
+					<button
+						type="button"
+						class="rounded-full bg-gray-100 px-4 py-2 text-xs font-medium text-gray-800 hover:bg-gray-200"
+						disabled={folderDeleting}
+						onclick={() => (folderDeleteTarget = null)}
+					>
+						Annuler
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+{/if}
+
 {#if galleryEditing}
 	<div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm">
-		<div class="my-auto w-full max-w-6xl rounded-2xl bg-white shadow-2xl">
-			<header class="flex items-center justify-between border-b border-black/10 px-5 py-4">
+		<div class="my-auto flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+			<header class="flex shrink-0 items-center justify-between border-b border-black/10 px-5 py-4">
 				<div>
 					<p class="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-black-500">Galeries</p>
 					<h2 class="!m-0 text-lg font-semibold text-black-950" style="font-size:1.15rem;line-height:1.2">
@@ -1460,19 +1305,63 @@
 					<Icon name="x" size={18} />
 				</button>
 			</header>
-			<form class="max-h-[82vh] overflow-y-auto p-5" onsubmit={saveGallery}>
-				<div class="grid gap-4 sm:grid-cols-2">
-					<label class="block">
-						<span class="mb-1 block text-xs font-medium text-black-700">Titre de la galerie *</span>
-						<input
-							type="text"
-							required
-							class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
-							placeholder="Ex. Réalisations des élèves"
-							bind:value={galleryEditing.title}
-						/>
-					</label>
-					<label class="block">
+			<form class="flex min-h-0 flex-1 flex-col gap-3 p-5" onsubmit={saveGallery}>
+				<div class="shrink-0">
+					<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+						<label class="flex min-w-[220px] flex-1 items-center gap-2">
+							<span class="shrink-0 text-xs font-medium text-black-700">Titre *</span>
+							<input
+								type="text"
+								required
+								class="min-w-0 flex-1 rounded-xl border border-black/10 px-3 py-1.5 text-sm outline-none focus:border-blue-500"
+								placeholder="Ex. Réalisations des élèves"
+								bind:value={galleryEditing.title}
+							/>
+						</label>
+						<label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-black-800">
+							<span class="whitespace-nowrap">Lecture automatique</span>
+							<input type="checkbox" class="sr-only" bind:checked={galleryEditing.autoplay} />
+							<span class="cem-switch-mini"></span>
+						</label>
+						<label class="inline-flex items-center gap-1.5 text-xs font-medium text-black-800">
+							<span class="whitespace-nowrap">Intervalle</span>
+							<input
+								type="number"
+								min="1.5"
+								max="20"
+								step="0.5"
+								class="w-16 rounded-xl border border-black/10 px-2 py-1.5 text-sm outline-none focus:border-blue-500 disabled:opacity-50"
+								disabled={!galleryEditing.autoplay}
+								bind:value={galleryEditing.interval}
+							/>
+							<span class="text-black-500">s</span>
+						</label>
+						<label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-black-800">
+							<span class="whitespace-nowrap">Envoyer dans Réalisations</span>
+							<input type="checkbox" class="sr-only" bind:checked={galleryEditing.in_achievements} />
+							<span class="cem-switch-mini"></span>
+						</label>
+						{#if galleryEditing.in_achievements}
+							<label class="inline-flex items-center gap-1.5 text-xs font-medium text-black-800">
+								<span class="whitespace-nowrap">Titre</span>
+								<input
+									type="text"
+									class="w-36 rounded-xl border border-black/10 px-2.5 py-1.5 text-sm outline-none focus:border-blue-500"
+									placeholder={galleryEditing.title || 'Titre de la galerie'}
+									bind:value={galleryEditing.achievement_title}
+								/>
+							</label>
+							<label class="inline-flex items-center gap-1.5 text-xs font-medium text-black-800">
+								<span class="whitespace-nowrap">Date</span>
+								<input
+									type="date"
+									class="rounded-xl border border-black/10 px-2.5 py-1.5 text-sm outline-none focus:border-blue-500"
+									bind:value={galleryEditing.achievement_date}
+								/>
+							</label>
+						{/if}
+					</div>
+					<label class="mt-3 block">
 						<span class="mb-1 block text-xs font-medium text-black-700">Description (optionnelle)</span>
 						<input
 							type="text"
@@ -1481,165 +1370,60 @@
 							bind:value={galleryEditing.description}
 						/>
 					</label>
-					<label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-black/10 bg-black-50/40 px-3 py-2.5 text-xs font-medium text-black-800">
-						<span>Lecture automatique du diaporama</span>
-						<span class="inline-flex items-center gap-2">
-							<span class="text-[0.66rem] font-normal text-black-500">
-								{galleryEditing.autoplay ? 'Oui' : 'Non'}
-							</span>
-							<input type="checkbox" class="sr-only" bind:checked={galleryEditing.autoplay} />
-							<span class="cem-switch-mini"></span>
-						</span>
-					</label>
-					<label class="block">
-						<span class="mb-1 block text-xs font-medium text-black-700">Intervalle entre images (secondes)</span>
-						<input
-							type="number"
-							min="1.5"
-							max="20"
-							step="0.5"
-							class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:opacity-50"
-							disabled={!galleryEditing.autoplay}
-							bind:value={galleryEditing.interval}
-						/>
-					</label>
-					<label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-black/10 bg-black-50/40 px-3 py-2.5 text-xs font-medium text-black-800 sm:col-span-2">
-						<span>
-							Envoyer la galerie dans la grille <strong>Réalisations</strong> du menu principal
-						</span>
-						<span class="inline-flex items-center gap-2">
-							<span class="text-[0.66rem] font-normal text-black-500">
-								{galleryEditing.in_achievements ? 'Oui' : 'Non'}
-							</span>
-							<input type="checkbox" class="sr-only" bind:checked={galleryEditing.in_achievements} />
-							<span class="cem-switch-mini"></span>
-						</span>
-					</label>
-					{#if galleryEditing.in_achievements}
-						<label class="block">
-							<span class="mb-1 block text-xs font-medium text-black-700">Titre dans Réalisations (optionnel)</span>
-							<input
-								type="text"
-								class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
-								placeholder={galleryEditing.title || 'Titre de la galerie'}
-								bind:value={galleryEditing.achievement_title}
-							/>
-						</label>
-						<label class="block">
-							<span class="mb-1 block text-xs font-medium text-black-700">Date dans Réalisations</span>
-							<input
-								type="date"
-								class="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-blue-500"
-								bind:value={galleryEditing.achievement_date}
-							/>
-						</label>
-					{/if}
 				</div>
 
-				<div class="mt-5">
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<p class="text-xs font-semibold text-black-800">
-							Images sélectionnées ({galleryEditing.images.length})
-						</p>
-						<p class="text-[0.68rem] text-black-500">
-							Utilisez les flèches en haut à droite pour ordonner les images.
-						</p>
-					</div>
+				<div class="flex min-h-0 flex-1 flex-col rounded-2xl border border-black/10 p-3">
 					{#if galleryEditing.images.length === 0}
-						<p class="mt-2 rounded-xl border border-dashed border-black/15 px-3 py-4 text-center text-xs text-black-500">
-							Cliquez sur des images dans la médiathèque ci-dessous pour composer la galerie.
-						</p>
+						<p class="py-6 text-center text-xs text-black-500">Aucune image dans la galerie.</p>
 					{:else}
-						<div class="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
-							{#each galleryEditing.images as image, index (image.media_id || image.src)}
-								<div class="cem-media-gallery-select is-selected">
-									<div class="cem-media-gallery-thumb">
-										<img src={image.src} alt={image.alt || ''} class="h-full w-full object-cover" />
-										<div class="absolute right-1.5 top-1.5 z-10 flex gap-1">
+						<div class="min-h-0 flex-1 overflow-y-auto pr-1">
+							<div class="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+								{#each galleryEditing.images as image, index (image.media_id || image.src)}
+									<div class="cem-media-gallery-select is-selected">
+										<div class="cem-media-gallery-thumb">
+											<img src={image.src} alt={image.alt || ''} class="h-full w-full object-cover" />
+											<div class="absolute right-1.5 top-1.5 z-10 flex gap-1">
+												<button
+													type="button"
+													class="flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-[0.7rem] font-bold text-white hover:bg-blue-600 disabled:opacity-35"
+													title="Déplacer vers le début / avant"
+													aria-label="Déplacer l’image avant"
+													disabled={index === 0}
+													onclick={() => moveGalleryImage(index, -1)}
+												>
+													↑
+												</button>
+												<button
+													type="button"
+													class="flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-[0.7rem] font-bold text-white hover:bg-blue-600 disabled:opacity-35"
+													title="Déplacer vers la fin / après"
+													aria-label="Déplacer l’image après"
+													disabled={index === galleryEditing.images.length - 1}
+													onclick={() => moveGalleryImage(index, 1)}
+												>
+													↓
+												</button>
+											</div>
 											<button
 												type="button"
-												class="flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-[0.7rem] font-bold text-white hover:bg-blue-600 disabled:opacity-35"
-												title="Déplacer vers le début / avant"
-												aria-label="Déplacer l’image avant"
-												disabled={index === 0}
-												onclick={() => moveGalleryImage(index, -1)}
+												class="absolute left-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white hover:bg-red-600"
+												title="Retirer l’image"
+												aria-label="Retirer l’image"
+												onclick={() => removeGalleryImage(index)}
 											>
-												↑
-											</button>
-											<button
-												type="button"
-												class="flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-[0.7rem] font-bold text-white hover:bg-blue-600 disabled:opacity-35"
-												title="Déplacer vers la fin / après"
-												aria-label="Déplacer l’image après"
-												disabled={index === galleryEditing.images.length - 1}
-												onclick={() => moveGalleryImage(index, 1)}
-											>
-												↓
+												<Icon name="x" size={12} />
 											</button>
 										</div>
-										<button
-											type="button"
-											class="absolute left-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white hover:bg-red-600"
-											title="Retirer l’image"
-											aria-label="Retirer l’image"
-											onclick={() => removeGalleryImage(index)}
-										>
-											<Icon name="x" size={12} />
-										</button>
+										<span class="cem-media-gallery-title">{image.alt || 'Image'}</span>
+										<span class="cem-media-gallery-file">{image.file_name || `Position ${index + 1}`}</span>
 									</div>
-									<span class="cem-media-gallery-title">{image.alt || 'Image'}</span>
-									<span class="cem-media-gallery-file">{image.file_name || `Position ${index + 1}`}</span>
-								</div>
-							{/each}
+								{/each}
+							</div>
 						</div>
 					{/if}
 				</div>
 
-				<div class="mt-5 border-t border-black/10 pt-4">
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<p class="text-xs font-semibold text-black-800">Médiathèque</p>
-						<div class="relative min-w-[220px] flex-1 sm:max-w-xs">
-							<span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-black-400">
-								<Icon name="search" size={14} />
-							</span>
-							<input
-								type="search"
-								placeholder="Rechercher une image…"
-								class="w-full rounded-full border border-black/10 bg-white py-1.5 pl-8 pr-3 text-xs outline-none focus:border-blue-500"
-								bind:value={galleryMediaSearch}
-							/>
-						</div>
-					</div>
-					{#if galleryMediaItems.length === 0}
-						<p class="mt-3 rounded-xl border border-dashed border-black/15 px-3 py-5 text-center text-xs text-black-500">
-							Aucune image disponible. Téléversez des images dans la médiathèque.
-						</p>
-					{:else}
-						<div class="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
-							{#each galleryMediaItems as item (item.id)}
-								{@const src = mediaUrl(item)}
-								<button
-									type="button"
-									class="cem-media-gallery-select {galleryIsSelected(item) ? 'is-selected' : ''}"
-									onclick={() => toggleGalleryImage(item)}
-								>
-									<span class="cem-media-gallery-thumb">
-										{#if src}
-											<img src={src} alt={item.alt || item.name || ''} class="h-full w-full object-cover" loading="lazy" />
-										{/if}
-										{#if galleryIsSelected(item)}
-											<span class="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-[0.65rem] font-bold text-white">✓</span>
-										{/if}
-									</span>
-									<span class="cem-media-gallery-title">{mediaTitle(item)}</span>
-									<span class="cem-media-gallery-file">{mediaFilename(item)}</span>
-								</button>
-							{/each}
-						</div>
-					{/if}
-				</div>
-
-				<div class="mt-5 flex justify-end gap-2 border-t border-black/10 pt-4">
+				<div class="flex shrink-0 justify-end gap-2 border-t border-black/10 pt-3">
 					<button
 						type="button"
 						class="rounded-full bg-gray-100 px-4 py-2 text-xs font-medium text-gray-800 hover:bg-gray-200"

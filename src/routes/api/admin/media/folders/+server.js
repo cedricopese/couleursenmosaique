@@ -55,7 +55,8 @@ export async function DELETE({ request }) {
 		const url = new URL(request.url);
 		const id = body?.id || url.searchParams.get('id') || '';
 		if (!id) return json({ message: 'Dossier introuvable.' }, { status: 400 });
-		const result = await deleteMediaFolder({ id });
+		const deleteImages = Boolean(body?.delete_images ?? url.searchParams.get('delete_images') === '1');
+		const result = await deleteMediaFolder({ id, delete_images: deleteImages });
 		return json({ ok: true, ...result });
 	} catch (error) {
 		return apiError(error);

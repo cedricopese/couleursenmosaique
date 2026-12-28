@@ -10809,6 +10809,26 @@ input:checked + .cem-switch-mini::after {
 	transform: translateX(14px);
 }
 
+.cem-media-bulk-actions {
+	display: flex;
+	flex: 1 1 auto;
+	min-width: 0;
+	align-items: center;
+	gap: 6px;
+	margin-right: auto;
+	overflow-x: auto;
+	white-space: nowrap;
+}
+
+.cem-media-bulk-actions > * {
+	flex: 0 0 auto;
+}
+
+.cem-media-bulk-select {
+	width: auto !important;
+	max-width: 130px;
+}
+
 .cem-media-folder-tree {
 	display: flex;
 	flex-direction: column;
@@ -10851,6 +10871,76 @@ input:checked + .cem-switch-mini::after {
 	background: rgba(0, 0, 0, 0.06);
 	font-size: 0.6rem;
 	font-weight: 600;
+	transition: opacity 0.12s ease;
+}
+
+.cem-media-folder-card .cem-folder-icon-filled {
+	fill: currentColor;
+}
+
+.cem-media-folder-row {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
+.cem-media-folder-actions {
+	position: absolute;
+	right: 5px;
+	top: 50%;
+	transform: translateY(-50%);
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.14s ease;
+}
+
+.cem-media-folder-row:hover .cem-media-folder-actions,
+.cem-media-folder-row:focus-within .cem-media-folder-actions {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.cem-media-folder-row:hover .cem-media-folder-count,
+.cem-media-folder-row:focus-within .cem-media-folder-count {
+	opacity: 0;
+}
+
+.cem-folder-action {
+	display: inline-flex;
+	width: 24px;
+	height: 24px;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.cem-folder-action.is-edit {
+	border-color: #bfdbfe;
+	background: #eff6ff;
+	color: #2563eb;
+}
+
+.cem-folder-action.is-edit:hover {
+	border-color: #93c5fd;
+	background: #dbeafe;
+	color: #1d4ed8;
+}
+
+.cem-folder-action.is-delete {
+	border-color: #fecaca;
+	background: #fef2f2;
+	color: #dc2626;
+}
+
+.cem-folder-action.is-delete:hover {
+	border-color: #fca5a5;
+	background: #fee2e2;
+	color: #b91c1c;
 }
 
 .cem-media-card.is-selected {
