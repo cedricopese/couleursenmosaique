@@ -199,6 +199,7 @@ function handleTopicEvent(eventName, payload) {
 			key === 'ai' ||
 			key === 'admin_mfa' ||
 			key === 'admin_users' ||
+			key === 'role_permissions' ||
 			key === 'editor_ai_history'
 		) {
 			return;

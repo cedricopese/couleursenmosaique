@@ -81,7 +81,7 @@
 		shopOrderTemplate
 	} from '$lib/email-templates.js';
 
-	let { site = null } = $props();
+	let { site = null, canUseAi = true } = $props();
 
 	let tab = $state('themes');
 	let panelView = $state('menu');
@@ -4784,6 +4784,7 @@
 				</button>
 			</footer>
 
+			{#if canUseAi}
 			<section class="cem-ai-editor" aria-label="Assistant IA de l’éditeur">
 				<header class="cem-ai-editor-head">
 					<div>
@@ -4850,6 +4851,7 @@
 					</form>
 				{/if}
 			</section>
+			{/if}
 		</aside>
 	</div>
 

@@ -18,7 +18,7 @@
 	import SettingsPanel from './SettingsPanel.svelte';
 	import MediaPicker from './MediaPicker.svelte';
 
-	let { user = null, site } = $props();
+	let { user = null, site, canUseAi = true } = $props();
 
 	const slug = $derived.by(() => {
 		let pathname = page.url.pathname || '/';
@@ -149,7 +149,7 @@
 	{/if}
 
 	{#if editor.active}
-		<SettingsPanel {site} />
+		<SettingsPanel {site} {canUseAi} />
 	{/if}
 	{#if editor.mediaOpen}
 		<MediaPicker />

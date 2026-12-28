@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { env } from '$env/dynamic/private';
 import { pbCreate, pbGetOne, pbList, pbUpdate } from './pb.js';
 import { normalizeMemberRoles, hasStaffRole } from '$lib/member-roles.js';
 import {
@@ -152,9 +153,35 @@ export async function syncMemberAccountsFromClients() {
 				delivery_notes: item.delivery_notes || ''
 			});
 		}
+		const adminEmails = new Set();
+		const primaryAdminEmail = cleanEmail(env.PB_ADMIN_EMAIL || '');
+		if (primaryAdminEmail) adminEmails.add(primaryAdminEmail);
+		try {
+			const adminRows = await fetchAllCollection('site_data', {
+				filter: 'key = "admin_users"'
+			});
+			const published = adminRows?.[0]?.published;
+			const emails = Array.isArray(published)
+				? published
+				: Array.isArray(published?.emails)
+					? published.emails
+					: [];
+			for (const value of emails) {
+				const email = cleanEmail(value);
+				if (email) adminEmails.add(email);
+			}
+		} catch {
+			// réglage admin_users indisponible
+		}
+		for (const email of adminEmails) {
+			const key = cleanEmail(email);
+			if (!key || key.endsWith('@anonyme.invalid') || key.endsWith('@exemple.test')) continue;
+			remember(key, {});
+		}
 		for (const [email, profile] of candidates) {
 			if (existing.has(email)) continue;
 			const activityRoles = [];
+			if (adminEmails.has(email)) activityRoles.push('admin');
 			if (orderEmails.has(email)) activityRoles.push('client');
 			if (courseEmails.has(email)) activityRoles.push('eleve');
 			try {

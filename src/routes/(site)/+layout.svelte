@@ -167,8 +167,8 @@
 	let stopLinkFx = null;
 	let stopFormFocusFx = null;
 	let pageExit = null;
-	// L'éditeur (et ses panneaux) n'est chargé que pour un administrateur
-	// connecté : les visiteurs publics n'ont pas à télécharger ces modules.
+	// L'éditeur (et ses panneaux) n'est chargé que pour un membre de l'équipe
+	// autorisé à modifier le site : les visiteurs publics n'ont pas à télécharger ces modules.
 	let EditorLayer = $state(null);
 
 	afterNavigate((navigation) => {
@@ -262,5 +262,5 @@
 <SiteIntro site={introSite} />
 <MosaicLogoView site={introSite} />
 {#if EditorLayer}
-	<EditorLayer user={data.user} site={currentSite} />
+	<EditorLayer user={data.user} site={currentSite} canUseAi={Boolean(data.canUseEditorAi)} />
 {/if}

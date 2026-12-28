@@ -85,32 +85,3 @@ export function primaryStaffRole(roles) {
 	const normalized = normalizeMemberRoles(roles, []);
 	return STAFF_ROLE_IDS.find((role) => normalized.includes(role)) || '';
 }
-
-/** Sections d'administration autorisées selon les rôles du membre. */
-export const ADMIN_SECTION_ROLES = {
-	stats: STAFF_ROLE_IDS,
-	appointments: ['admin', 'support'],
-	messages: ['admin', 'support'],
-	catalog: ['admin', 'boutique'],
-	accounts: ['admin', 'support'],
-	shop: ['admin', 'boutique'],
-	payment: ['admin'],
-	creations: ['admin', 'support', 'editorial'],
-	media: ['admin', 'editorial', 'boutique'],
-	security: ['admin'],
-	ai: ['admin', 'support']
-};
-
-export function adminCanAccessSection(roles, section) {
-	const normalized = normalizeMemberRoles(roles, []);
-	if (normalized.includes('admin')) return true;
-	const allowed = ADMIN_SECTION_ROLES[section];
-	if (!allowed) return true;
-	return normalized.some((role) => allowed.includes(role));
-}
-
-export function adminSectionsForRoles(roles) {
-	const normalized = normalizeMemberRoles(roles, []);
-	if (normalized.includes('admin')) return Object.keys(ADMIN_SECTION_ROLES);
-	return Object.keys(ADMIN_SECTION_ROLES).filter((section) => adminCanAccessSection(normalized, section));
-}

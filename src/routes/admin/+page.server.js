@@ -4,7 +4,9 @@ import { getPaymentConfig, isStripeConfigured } from '$server/payments.js';
 import { isAiConfigured } from '$server/ai.js';
 import { ensureLegacyMigrated, isMailboxConfigured } from '$server/mail.js';
 import { listMemberAccounts, syncMemberAccountsFromClients } from '$server/member-accounts.js';
-import { adminCanAccessSection, adminSectionsForRoles, normalizeMemberRoles } from '$lib/member-roles.js';
+import { getRolePermissions } from '$server/role-permissions.js';
+import { normalizeMemberRoles } from '$lib/member-roles.js';
+import { roleHasPermission, sectionsForPermissions } from '$lib/role-permissions.js';
 
 async function fetchAll(collection, query = {}) {
 	const items = [];
@@ -81,9 +83,11 @@ export async function load({ locals }) {
 	const roles = Array.isArray(user?.roles) && user.roles.length
 		? normalizeMemberRoles(user.roles, [])
 		: normalizeMemberRoles([user?.role || 'client'], []);
-	const allowedSections = adminSectionsForRoles(roles);
+	const rolePermissions = await getRolePermissions();
+	const allowedSections = sectionsForPermissions(roles, rolePermissions);
 	const isAdmin = roles.includes('admin');
-	if (adminCanAccessSection(roles, 'accounts')) {
+	const canManageAccounts = roleHasPermission(roles, 'accounts_manage', rolePermissions);
+	if (allowedSections.includes('accounts') || canManageAccounts) {
 		try {
 			await syncMemberAccountsFromClients();
 			memberAccounts = await listMemberAccounts();
@@ -108,6 +112,8 @@ export async function load({ locals }) {
 	return {
 		user,
 		isAdmin,
+		canManageAccounts,
+		rolePermissions: isAdmin ? rolePermissions : null,
 		allowedSections,
 		memberAccounts,
 		appointments,

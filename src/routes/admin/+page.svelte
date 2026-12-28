@@ -24,6 +24,7 @@
 	import StatsPanel from '$lib/components/admin/StatsPanel.svelte';
 	import SecuritySettings from '$lib/components/admin/SecuritySettings.svelte';
 	import AccountsManager from '$lib/components/admin/AccountsManager.svelte';
+	import RolePermissionsManager from '$lib/components/admin/RolePermissionsManager.svelte';
 	import AppointmentAiBlock from '$lib/components/admin/AppointmentAiBlock.svelte';
 	import AdminMailbox from '$lib/components/admin/AdminMailbox.svelte';
 	import AdminTabulator from '$lib/components/admin/AdminTabulator.svelte';
@@ -72,6 +73,7 @@
 		'messages',
 		'catalog',
 		'accounts',
+		'roles',
 		'shop',
 		'payment',
 		'creations',
@@ -2054,6 +2056,7 @@
 		catalog: 'Cours et créneaux',
 		messages: 'Messagerie',
 		accounts: 'Gestion des comptes',
+		roles: 'Gestion des rôles et des API',
 		shop: 'Boutique',
 		payment: 'Paiement et tarifs',
 		creations: 'Réalisations des élèves',
@@ -2067,6 +2070,7 @@
 		catalog: 'Cours et créneaux',
 		messages: 'Messagerie',
 		accounts: 'Comptes',
+		roles: 'Rôles',
 		shop: 'Boutique',
 		payment: 'Paiement',
 		creations: 'Réalisations',
@@ -2138,6 +2142,15 @@
 					onclick={() => setSection('accounts')}
 				>
 					<Icon name="users" size={16} /> Comptes
+				</button>
+				<button
+					type="button"
+					class="cem-admin-nav-button {section === 'roles' ? 'is-active' : ''}"
+					style={allowedSections.includes('roles') ? '' : 'display:none'}
+					aria-current={section === 'roles' ? 'page' : undefined}
+					onclick={() => setSection('roles')}
+				>
+					<Icon name="lock" size={16} /> Rôles
 				</button>
 				<button
 					type="button"
@@ -2946,8 +2959,13 @@
 				accounts={data.memberAccounts || []}
 				{members}
 				orders={data.shopOrders || []}
-				canManage={Boolean(data.isAdmin)}
+				canManage={Boolean(data.canManageAccounts)}
 				currentEmail={data.user?.email || ''}
+				onupdate={() => invalidateAll().catch(() => {})}
+			/>
+		{:else if section === 'roles'}
+			<RolePermissionsManager
+				permissions={data.rolePermissions || null}
 				onupdate={() => invalidateAll().catch(() => {})}
 			/>
 		{:else if section === 'shop'}

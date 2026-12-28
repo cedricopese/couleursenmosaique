@@ -17,12 +17,9 @@ import {
 	sendWelcomeEmailForMember
 } from '$server/member-welcome.js';
 import { withBase } from '$lib/base.js';
-import {
-	adminCanAccessSection,
-	hasStaffRole,
-	isAdminMember,
-	normalizeMemberRoles
-} from '$lib/member-roles.js';
+import { hasStaffRole, isAdminMember, normalizeMemberRoles } from '$lib/member-roles.js';
+import { roleHasPermission } from '$lib/role-permissions.js';
+import { getRolePermissions } from '$server/role-permissions.js';
 
 function actorRoles(locals) {
 	const user = locals?.user;
@@ -31,9 +28,21 @@ function actorRoles(locals) {
 	return normalizeMemberRoles([user.role || 'client'], []);
 }
 
+async function actorCan(locals, permissionId) {
+	const roles = actorRoles(locals);
+	const permissions = await getRolePermissions();
+	if (permissionId === 'accounts_read') {
+		return (
+			roleHasPermission(roles, 'accounts_read', permissions) ||
+			roleHasPermission(roles, 'accounts_manage', permissions)
+		);
+	}
+	return roleHasPermission(roles, permissionId, permissions);
+}
+
 export async function GET({ locals }) {
 	try {
-		if (!adminCanAccessSection(actorRoles(locals), 'accounts')) {
+		if (!(await actorCan(locals, 'accounts_read'))) {
 			return json({ message: 'Accès non autorisé pour votre rôle.' }, { status: 403 });
 		}
 		const members = await listMemberAccounts();
@@ -45,12 +54,21 @@ export async function GET({ locals }) {
 
 export async function POST({ request, locals }) {
 	try {
-		if (!isAdminMember(actorRoles(locals))) {
-			return json({ message: 'Accès réservé aux administrateurs.' }, { status: 403 });
+		if (!(await actorCan(locals, 'accounts_manage'))) {
+			return json({ message: 'Accès non autorisé pour votre rôle.' }, { status: 403 });
 		}
 		const body = await request.json().catch(() => null);
 		if (!body || typeof body !== 'object') {
 			return json({ message: 'Requête invalide.' }, { status: 400 });
+		}
+		if (
+			!isAdminMember(actorRoles(locals)) &&
+			normalizeMemberRoles(body.roles, []).includes('admin')
+		) {
+			return json(
+				{ message: 'Seul un administrateur peut attribuer le rôle Administrateur.' },
+				{ status: 403 }
+			);
 		}
 		const welcomeInput = normalizeWelcomePayload(body.welcome);
 		const member = await createMemberAccount(body);
@@ -100,11 +118,31 @@ export async function POST({ request, locals }) {
 
 export async function PATCH({ request, locals, url }) {
 	try {
-		if (!isAdminMember(actorRoles(locals))) {
-			return json({ message: 'Accès réservé aux administrateurs.' }, { status: 403 });
+		if (!(await actorCan(locals, 'accounts_manage'))) {
+			return json({ message: 'Accès non autorisé pour votre rôle.' }, { status: 403 });
 		}
 		const body = await request.json().catch(() => null);
 		if (!body || !body.id) return json({ message: 'Compte introuvable.' }, { status: 400 });
+
+		if (!isAdminMember(actorRoles(locals))) {
+			const target = await getMemberById(body.id);
+			if (target?.roles?.includes('admin')) {
+				return json(
+					{ message: 'Seul un administrateur peut modifier un compte administrateur.' },
+					{ status: 403 }
+				);
+			}
+			if (
+				body.action !== 'magic_link' &&
+				body.action !== 'profile' &&
+				normalizeMemberRoles(body.roles, []).includes('admin')
+			) {
+				return json(
+					{ message: 'Seul un administrateur peut attribuer le rôle Administrateur.' },
+					{ status: 403 }
+				);
+			}
+		}
 
 		if (body.action === 'magic_link') {
 			const member = await getMemberById(body.id);

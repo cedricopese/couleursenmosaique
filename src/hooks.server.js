@@ -1,7 +1,9 @@
 import { redirect, json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { getSessionUser, getClientSession } from '$server/auth.js';
-import { adminCanAccessSection, hasStaffRole, normalizeMemberRoles, primaryStaffRole } from '$lib/member-roles.js';
+import { hasStaffRole, normalizeMemberRoles, primaryStaffRole } from '$lib/member-roles.js';
+import { permissionIdForApi, roleHasPermission } from '$lib/role-permissions.js';
+import { getRolePermissions } from '$server/role-permissions.js';
 import { initRealtime } from '$server/realtime.js';
 import appCss from './app.css?inline';
 import splideCss from '@splidejs/splide/dist/css/splide.min.css?inline';
@@ -237,29 +239,23 @@ export async function handle({ event, resolve }) {
 			? normalizeMemberRoles(user.roles, [])
 			: normalizeMemberRoles([user.role || 'client'], []);
 		if (!roles.includes('admin')) {
-			let section = '';
-			if (pathname.startsWith('/api/admin/members')) section = 'accounts';
-			else if (pathname.startsWith('/api/admin/security')) section = 'security';
-			else if (pathname.startsWith('/api/admin/payment')) section = 'payment';
-			else if (pathname.startsWith('/api/admin/shop')) section = 'shop';
-			else if (pathname.startsWith('/api/admin/catalog')) section = 'catalog';
-			else if (pathname.startsWith('/api/admin/appointments')) section = 'appointments';
-			else if (pathname.startsWith('/api/admin/creations')) section = 'creations';
-			else if (pathname.startsWith('/api/admin/galleries')) section = 'media';
-			else if (pathname.startsWith('/api/admin/media')) section = 'media';
-			else if (pathname.startsWith('/api/admin/ai')) section = 'ai';
-			else if (pathname.startsWith('/api/admin/messages')) section = 'messages';
-			else if (pathname.startsWith('/api/admin/mail')) section = 'messages';
-			else if (pathname.startsWith('/api/admin/replies')) section = 'messages';
-			else if (pathname.startsWith('/api/edit/ai')) section = 'ai';
-			else if (pathname.startsWith('/api/edit')) {
-				if (!roles.includes('editorial')) {
-					return json({ message: 'Accès réservé à l’équipe éditoriale.' }, { status: 403 });
+			const permissionId = permissionIdForApi(pathname, event.request.method);
+			let allowed = false;
+			if (permissionId && permissionId !== 'admin_only') {
+				const rolePermissions = await getRolePermissions();
+				if (permissionId === 'accounts_read') {
+					allowed =
+						roleHasPermission(roles, 'accounts_read', rolePermissions) ||
+						roleHasPermission(roles, 'accounts_manage', rolePermissions);
+				} else {
+					allowed = roleHasPermission(roles, permissionId, rolePermissions);
 				}
-				section = '';
 			}
-			if (section && !adminCanAccessSection(roles, section)) {
-				return json({ message: 'Accès non autorisé pour votre rôle.' }, { status: 403 });
+			if (!allowed) {
+				return json(
+					{ message: 'Accès non autorisé pour votre rôle.' },
+					{ status: 403 }
+				);
 			}
 		}
 	}

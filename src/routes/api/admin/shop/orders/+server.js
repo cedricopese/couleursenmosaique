@@ -2,6 +2,8 @@ import { json } from '@sveltejs/kit';
 import { apiError } from '$server/api.js';
 import { listShopOrders, updateShopOrderFulfillment } from '$server/shop.js';
 import { normalizeMemberRoles } from '$lib/member-roles.js';
+import { roleHasPermission } from '$lib/role-permissions.js';
+import { getRolePermissions } from '$server/role-permissions.js';
 
 function actorRoles(locals) {
 	const user = locals?.user;
@@ -22,8 +24,8 @@ export async function GET() {
 export async function PATCH({ request, locals }) {
 	try {
 		const roles = actorRoles(locals);
-		if (!roles.includes('admin') && !roles.includes('boutique')) {
-			return json({ message: 'Accès réservé à l’équipe boutique.' }, { status: 403 });
+		if (!roleHasPermission(roles, 'shop', await getRolePermissions())) {
+			return json({ message: 'Accès non autorisé pour votre rôle.' }, { status: 403 });
 		}
 		const body = await request.json().catch(() => null);
 		if (!body?.id) return json({ message: 'Commande introuvable.' }, { status: 400 });

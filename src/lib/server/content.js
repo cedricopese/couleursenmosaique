@@ -88,11 +88,12 @@ async function loadAllData() {
 
 		for (const row of siteRows.items) {
 			recordIds.site.set(row.key, row.id);
-			// La configuration de l'IA, la sécurité, les comptes administrateurs et
-			// la mémoire de l'assistant de l'éditeur restent privés.
+			// La configuration de l'IA, la sécurité, les comptes administrateurs, les
+			// autorisations des rôles et la mémoire de l'assistant de l'éditeur restent privés.
 			if (
 				row.key === 'admin_mfa' ||
 				row.key === 'admin_users' ||
+				row.key === 'role_permissions' ||
 				row.key === 'editor_ai_history'
 			) {
 				continue;
@@ -201,6 +202,7 @@ export async function getEditorState(slug) {
 			item.key === 'ai' ||
 			item.key === 'admin_mfa' ||
 			item.key === 'admin_users' ||
+			item.key === 'role_permissions' ||
 			item.key === 'editor_ai_history'
 		) {
 			continue;
