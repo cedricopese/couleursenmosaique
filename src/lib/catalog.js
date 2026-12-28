@@ -272,6 +272,34 @@ export function getSlotSurchargeCents(catalog, slotId) {
 	return 0;
 }
 
+/**
+ * Prix de départ du catalogue (cours actif le moins cher). Utilisé comme
+ * affichage par défaut des formulaires de réservation tant qu'aucun cours
+ * n'est sélectionné, afin de ne jamais retomber sur un ancien tarif codé en dur.
+ */
+export function getStartingCoursePriceCents(catalog, fallback = DEFAULT_COURSE_PRICE_CENTS) {
+	const prices = getActiveCourses(catalog)
+		.map((course) => Math.round(Number(course?.price_cents)))
+		.filter((price) => Number.isFinite(price) && price > 0)
+		.map((price) => Math.max(100, Math.min(1000000, price)));
+	if (prices.length) return Math.min(...prices);
+	const fallbackPrice = Math.round(Number(fallback));
+	return Number.isFinite(fallbackPrice) && fallbackPrice > 0
+		? Math.max(100, Math.min(1000000, fallbackPrice))
+		: DEFAULT_COURSE_PRICE_CENTS;
+}
+
+export function getActiveCoursePriceRange(catalog) {
+	const prices = getActiveCourses(catalog)
+		.map((course) => Math.round(Number(course?.price_cents)))
+		.filter((price) => Number.isFinite(price) && price > 0)
+		.map((price) => Math.max(100, Math.min(1000000, price)));
+	if (!prices.length) return { min: 0, max: 0, varies: false };
+	const min = Math.min(...prices);
+	const max = Math.max(...prices);
+	return { min, max, varies: min !== max };
+}
+
 export function resolveBookingPrice(
 	catalog,
 	{ course = '', slot = '', gift = false, fallbackCoursePriceCents = DEFAULT_COURSE_PRICE_CENTS } = {}

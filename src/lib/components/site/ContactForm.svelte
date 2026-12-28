@@ -7,9 +7,11 @@
 	import {
 		DEFAULT_CATALOG,
 		getActiveCourses,
+		getActiveCoursePriceRange,
 		getCourse,
 		getSlotById,
 		getSlotsForCourse,
+		getStartingCoursePriceCents,
 		normalizeCatalog
 	} from '$lib/catalog.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
@@ -90,12 +92,14 @@
 	const activeCourses = $derived(getActiveCourses(catalog));
 	const availableSlots = $derived(getSlotsForCourse(catalog, course));
 	const currency = $derived(paymentConfig.currency || 'eur');
+	const selectedCourse = $derived(course ? getCourse(catalog, course) : null);
+	const coursePriceRange = $derived(getActiveCoursePriceRange(catalog));
 	const basePriceCents = $derived.by(() => {
-		const selectedCourse = course ? getCourse(catalog, course) : null;
 		const price = Math.round(Number(selectedCourse?.price_cents));
 		if (selectedCourse && Number.isFinite(price) && price > 0) return price;
-		return Number(paymentConfig.price_cents) || 2800;
+		return getStartingCoursePriceCents(catalog, paymentConfig.price_cents);
 	});
+	const priceIsStarting = $derived(!selectedCourse && coursePriceRange.varies);
 	const slotSurchargeCents = $derived.by(() => {
 		if (gift || !slot) return 0;
 		const selectedSlot = getSlotById(catalog, slot);
@@ -484,12 +488,13 @@
 		<div id="contact-envoyer">
 			{#if isBooking}
 				<p class="cem-price-summary">
-					Prix : {formatPrice(basePriceCents, currency)} par personne
+					Prix : {priceIsStarting ? 'à partir de ' : ''}{formatPrice(basePriceCents, currency)}
+					par personne
 					{#if slotSurchargeCents > 0}
 						+ supplément créneau {formatPrice(slotSurchargeCents, currency)}
 					{/if}
 					— Total à régler après confirmation :
-					<strong>{formatPrice(totalPriceCents, currency)}</strong>
+					<strong>{priceIsStarting ? 'à partir de ' : ''}{formatPrice(totalPriceCents, currency)}</strong>
 				</p>
 			{/if}
 			{#if turnstileSiteKey}
