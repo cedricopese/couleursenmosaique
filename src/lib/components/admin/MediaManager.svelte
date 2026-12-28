@@ -878,7 +878,7 @@
 									<div class="relative">
 										<button
 											type="button"
-											class="group relative block aspect-[4/3] w-full overflow-hidden bg-black-100"
+											class="group relative block aspect-[4/3] w-full overflow-hidden bg-black-100 p-0"
 											title={selectionMode ? 'Sélectionner' : 'Agrandir l’image'}
 											onclick={() => (selectionMode ? toggleSelected(item.id) : preview(item))}
 										>
@@ -894,18 +894,13 @@
 												<img
 													src={src}
 													alt={item.alt || item.name || ''}
-													class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+													class="h-full w-full object-cover"
 													loading="lazy"
 													decoding="async"
 												/>
 											{:else}
 												<span class="flex h-full w-full items-center justify-center text-black-400">
 													<Icon name="image" size={28} />
-												</span>
-											{/if}
-											{#if !selectionMode}
-												<span class="pointer-events-none absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[0.62rem] font-medium text-white opacity-0 transition group-hover:opacity-100">
-													Agrandir
 												</span>
 											{/if}
 										</button>
@@ -921,44 +916,38 @@
 											<p class="mt-0.5 truncate text-[0.66rem] text-black-400" title={mediaFilename(item)}>
 												{mediaFilename(item)}
 											</p>
-											{#if item.caption}
-												<p class="mt-1 line-clamp-2 text-[0.68rem] leading-4 text-black-500">
-													{item.caption}
-												</p>
-											{/if}
 										</div>
 										<div class="flex flex-wrap items-center gap-1.5 text-[0.62rem] text-black-500">
-											<span class="rounded-full bg-black-100 px-2 py-0.5">{folderName(item.folder || 'galeries')}</span>
+											<span class="inline-flex items-center gap-1 rounded-full bg-black-100 px-2 py-0.5">
+												<Icon name="folder" size={11} />
+												{folderName(item.folder || 'galeries')}
+											</span>
 											<span class="rounded-full bg-black-100 px-2 py-0.5">{formatSize(item.size)}</span>
 											{#if item.width && item.height}
 												<span class="rounded-full bg-black-100 px-2 py-0.5">{item.width}×{item.height}</span>
 											{/if}
 										</div>
-										<div class="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
+										<div class="mt-auto flex items-center gap-1.5 pt-1">
 											<button
 												type="button"
-												class="rounded-full bg-gray-100 px-2.5 py-1.5 text-[0.68rem] font-medium text-gray-800 hover:bg-gray-200"
+												title="Modifier"
+												aria-label="Modifier"
+												class="rounded-full bg-gray-100 p-1.5 text-gray-700 hover:bg-gray-200"
 												onclick={() => openEdit(item)}
 											>
-												Modifier
+												<Icon name="edit" size={13} />
 											</button>
 											<button
 												type="button"
-												class="rounded-full bg-gray-100 px-2.5 py-1.5 text-[0.68rem] font-medium text-gray-800 hover:bg-gray-200"
+												title="Copier l’URL"
+												aria-label="Copier l’URL"
+												class="rounded-full bg-gray-100 p-1.5 text-gray-700 hover:bg-gray-200"
 												onclick={() => copyUrl(item)}
 											>
-												Copier l’URL
-											</button>
-											<button
-												type="button"
-												title="Agrandir"
-												class="rounded-full bg-gray-100 p-1.5 text-gray-700 hover:bg-gray-200"
-												onclick={() => preview(item)}
-											>
-												<Icon name="eye" size={13} />
+												<Icon name="link" size={13} />
 											</button>
 											<label
-												class="inline-flex cursor-pointer items-center gap-1.5 text-[0.64rem] font-medium text-gray-700"
+												class="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-[0.64rem] font-medium text-gray-700"
 												title="Afficher ce média dans la grille Réalisations"
 											>
 												<input
@@ -975,7 +964,8 @@
 											<button
 												type="button"
 												title="Supprimer"
-												class="ml-auto rounded-full bg-red-50 p-1.5 text-red-700 hover:bg-red-100 disabled:opacity-40"
+												aria-label="Supprimer"
+												class="rounded-full bg-red-50 p-1.5 text-red-700 hover:bg-red-100 disabled:opacity-40"
 												disabled={deletingId === item.id}
 												onclick={() => removeItem(item)}
 											>

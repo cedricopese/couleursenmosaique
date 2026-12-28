@@ -11026,6 +11026,7 @@ input:checked + .cem-switch-mini::after {
 	color: #fff;
 	font-size: 0.7rem;
 	font-weight: 700;
+	pointer-events: none;
 }
 
 .cem-media-card.is-selected .cem-media-select-box {
