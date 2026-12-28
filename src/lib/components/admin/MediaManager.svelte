@@ -765,15 +765,18 @@
 					<div class="cem-media-bulk-actions">
 						<label class="cem-media-bulk-folder">
 							<span class="cem-media-bulk-folder-label">Dossier sélectionné</span>
-							<select
-								class="cem-media-bulk-select rounded-full border border-black/10 bg-white outline-none focus:border-blue-500"
-								bind:value={moveTarget}
-								aria-label="Dossier sélectionné"
-							>
-								{#each folderTree as { folder } (folder.id)}
-									<option value={folder.id}>{folder.name}</option>
-								{/each}
-							</select>
+							<span class="cem-media-bulk-select-wrap">
+								<Icon name="folder" size={13} class="cem-media-bulk-select-icon" />
+								<select
+									class="cem-media-bulk-select rounded-full border border-black/10 bg-white outline-none focus:border-blue-500"
+									bind:value={moveTarget}
+									aria-label="Dossier sélectionné"
+								>
+									{#each folderTree as { folder } (folder.id)}
+										<option value={folder.id}>{folder.name}</option>
+									{/each}
+								</select>
+							</span>
 						</label>
 						<button
 							type="button"

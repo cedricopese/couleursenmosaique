@@ -10815,7 +10815,7 @@ input:checked + .cem-switch-mini::after {
 .cem-media-selection-card .cem-media-bulk-select {
 	box-sizing: border-box;
 	height: 32.4px;
-	padding: 0 9px;
+	padding: 0 6px;
 	font-size: 0.69rem;
 	line-height: 1.2;
 	white-space: nowrap;
@@ -10826,7 +10826,7 @@ input:checked + .cem-switch-mini::after {
 	flex: 1 1 auto;
 	min-width: 0;
 	align-items: center;
-	gap: 4px;
+	gap: 3px;
 	margin-right: auto;
 	overflow-x: auto;
 	white-space: nowrap;
@@ -10839,7 +10839,7 @@ input:checked + .cem-switch-mini::after {
 .cem-media-bulk-folder {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+	gap: 3px;
 	height: 32.4px;
 }
 
@@ -10851,13 +10851,31 @@ input:checked + .cem-switch-mini::after {
 	white-space: nowrap;
 }
 
+.cem-media-bulk-select-wrap {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+}
+
+.cem-media-bulk-select-icon {
+	position: absolute;
+	z-index: 1;
+	left: 6px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: #6b7280;
+	pointer-events: none;
+}
+
 .cem-media-bulk-select {
 	width: auto !important;
-	max-width: 120px;
+	max-width: 130px;
 }
 
 .cem-media-bulk-folder .cem-media-bulk-select {
-	padding: 0 5px;
+	width: 130px !important;
+	max-width: 130px;
+	padding: 0 5px 0 23px;
 }
 
 .cem-media-folder-tree {
