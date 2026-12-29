@@ -8275,6 +8275,10 @@ img.cem-account-avatar {
 		opacity 0.2s ease;
 }
 
+.cem-site .cem-slideshow .splide__arrow {
+	transform: translateY(-50%) !important;
+}
+
 .cem-slideshow .splide__arrow svg {
 	width: 16px;
 	height: 16px;
