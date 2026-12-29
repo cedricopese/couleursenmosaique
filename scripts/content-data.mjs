@@ -475,7 +475,8 @@ export const PAGES = [
 						{ src: '/images/realisation-1.jpg', alt: 'Réalisation élève 1' },
 						{ src: '/images/realisation-2.jpg', alt: 'Réalisation élève 2' },
 						{ src: '/images/realisation-3.jpg', alt: 'Réalisation élève 3' }
-					]
+					],
+					cta: { label: "Voir d'autres réalisations", href: '/realisations' }
 				},
 				{
 					id: 'faq',

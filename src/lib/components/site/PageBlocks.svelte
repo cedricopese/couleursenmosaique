@@ -551,6 +551,55 @@
 				{#if editor.active}
 					<div class="cem-edit-controls">
 						<button type="button" onclick={() => addImage(block)}>+ Image</button>
+						{#if !block.cta}
+							<button
+								type="button"
+								onclick={() => {
+									block.cta = { label: "Voir d'autres réalisations", href: '/realisations' };
+									touch();
+								}}>+ Bouton</button
+							>
+						{:else}
+							<button
+								type="button"
+								class="danger"
+								onclick={() => {
+									block.cta = null;
+									touch();
+								}}>Supprimer le bouton</button
+							>
+						{/if}
+					</div>
+				{/if}
+				{#if block.cta}
+					{#if editor.active}
+						<div class="cem-edit-controls">
+							<label class="cem-inline-label">
+								Lien du bouton
+								<input
+									class="cem-inline-input"
+									value={block.cta.href}
+									oninput={(event) => {
+										block.cta.href = event.currentTarget.value;
+										touch();
+									}}
+								/>
+							</label>
+						</div>
+					{/if}
+					<div class="wp-block-buttons is-layout-flex wp-block-buttons-is-layout-flex">
+						<div class="wp-block-button has-custom-font-size has-small-font-size">
+							<a
+								class="wp-block-button__link wp-element-button cem-btn-with-icon"
+								href={editor.active ? '#' : block.cta.href}
+								onclick={(event) => {
+									if (editor.active) event.preventDefault();
+								}}
+							>
+								<Icon name={ctaIconData(block.cta)} size={18} stroke={1.7} />
+								<EditableText as="span" bind:value={block.cta.label} placeholder="Libellé" />
+							</a>
+						</div>
 					</div>
 				{/if}
 			</div>

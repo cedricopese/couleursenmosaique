@@ -1162,7 +1162,14 @@ function cleanBlock(block) {
 			return {
 				...base,
 				heading: cleanString(block.heading, 300),
-				images: cleanImages(block.images, 60)
+				images: cleanImages(block.images, 60),
+				cta:
+					block.cta && typeof block.cta === 'object'
+						? {
+								label: cleanString(block.cta.label, 120),
+								href: cleanUrl(block.cta.href, '#')
+							}
+						: null
 			};
 		case 'slideshow':
 			return {
