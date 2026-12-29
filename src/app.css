@@ -10841,6 +10841,28 @@ input:checked + .cem-switch-mini::after {
 	white-space: nowrap;
 }
 
+.cem-media-selection-actions {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+}
+
+.cem-media-selection-actions > * {
+	flex: 0 0 auto;
+}
+
+.cem-media-selection-card .cem-media-new-gallery-btn {
+	border-color: #2563eb;
+	background: #2563eb;
+	color: #fff;
+}
+
+.cem-media-selection-card .cem-media-new-gallery-btn:hover:not(:disabled) {
+	border-color: #1d4ed8;
+	background: #1d4ed8;
+}
+
 .cem-media-bulk-actions {
 	display: flex;
 	flex: 1 1 auto;

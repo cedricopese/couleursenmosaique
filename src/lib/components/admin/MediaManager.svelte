@@ -762,22 +762,24 @@
 
 			<div class="cem-media-selection-card mt-3 flex items-center justify-end gap-2 rounded-2xl border border-black/10 bg-white p-3">
 				{#if selectionMode}
-					<div class="cem-media-bulk-actions">
-						<label class="cem-media-bulk-folder">
-							<span class="cem-media-bulk-folder-label">Dossier sélectionné</span>
-							<span class="cem-media-bulk-select-wrap">
-								<Icon name="folder" size={13} class="cem-media-bulk-select-icon" />
-								<select
-									class="cem-media-bulk-select rounded-full border border-black/10 bg-white outline-none focus:border-blue-500"
-									bind:value={moveTarget}
-									aria-label="Dossier sélectionné"
-								>
-									{#each folderTree as { folder } (folder.id)}
-										<option value={folder.id}>{folder.name}</option>
-									{/each}
-								</select>
-							</span>
-						</label>
+					<label class="cem-media-bulk-folder mr-auto">
+						<span class="cem-media-bulk-folder-label">Dossier sélectionné</span>
+						<span class="cem-media-bulk-select-wrap">
+							<Icon name="folder" size={13} class="cem-media-bulk-select-icon" />
+							<select
+								class="cem-media-bulk-select rounded-full border border-black/10 bg-white outline-none focus:border-blue-500"
+								bind:value={moveTarget}
+								aria-label="Dossier sélectionné"
+							>
+								{#each folderTree as { folder } (folder.id)}
+									<option value={folder.id}>{folder.name}</option>
+								{/each}
+							</select>
+						</span>
+					</label>
+				{/if}
+				<div class="cem-media-selection-actions">
+					{#if selectionMode}
 						<button
 							type="button"
 							class="cem-admin-btn"
@@ -802,14 +804,6 @@
 						>
 							<Icon name="trash" size={13} /> Supprimer
 						</button>
-						<button
-							type="button"
-							class="cem-admin-btn is-primary"
-							disabled={!selectedImageIds.length}
-							onclick={openNewGalleryFromSelection}
-						>
-							<Icon name="plus" size={13} /> Nouvelle galerie
-						</button>
 						<button type="button" class="cem-admin-btn" onclick={selectCurrentPage}>
 							Tout sélectionner
 						</button>
@@ -820,18 +814,26 @@
 						>
 							Désélectionner
 						</button>
-					</div>
-				{/if}
-				<button
-					type="button"
-					class="cem-media-select-toggle shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border font-medium transition {selectionMode
-						? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
-						: 'border-black/10 bg-white text-black-700 hover:bg-black-50'}"
-					aria-pressed={selectionMode}
-					onclick={toggleSelectionMode}
-				>
-					<Icon name="check" size={14} /> Sélectionner
-				</button>
+						<button
+							type="button"
+							class="cem-admin-btn cem-media-new-gallery-btn"
+							disabled={!selectedImageIds.length}
+							onclick={openNewGalleryFromSelection}
+						>
+							<Icon name="plus" size={13} /> Nouvelle galerie
+						</button>
+					{/if}
+					<button
+						type="button"
+						class="cem-media-select-toggle shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border font-medium transition {selectionMode
+							? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
+							: 'border-black/10 bg-white text-black-700 hover:bg-black-50'}"
+						aria-pressed={selectionMode}
+						onclick={toggleSelectionMode}
+					>
+						<Icon name="check" size={14} /> Sélectionner
+					</button>
+				</div>
 			</div>
 
 			<div class="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -1293,7 +1295,7 @@
 
 {#if galleryEditing}
 	<div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm">
-		<div class="my-auto flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+		<div class="my-auto flex h-[min(900px,94vh)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
 			<header class="flex shrink-0 items-center justify-between border-b border-black/10 px-5 py-4">
 				<div>
 					<p class="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-black-500">Galeries</p>
