@@ -10852,6 +10852,27 @@ input:checked + .cem-switch-mini::after {
 	flex: 0 0 auto;
 }
 
+.cem-media-selection-card .cem-media-icon-btn {
+	justify-content: center;
+	width: 32.4px;
+	min-width: 32.4px;
+	padding: 0;
+}
+
+.cem-media-select-all {
+	display: inline-flex;
+	align-items: center;
+}
+
+.cem-media-select-all > .cem-admin-btn + .cem-admin-btn {
+	margin-left: -1px;
+}
+
+.cem-media-selection-card .cem-media-select-all .cem-media-icon-btn-sm {
+	width: 23px;
+	min-width: 23px;
+}
+
 .cem-media-selection-card .cem-media-new-gallery-btn {
 	border-color: #2563eb;
 	background: #2563eb;

@@ -37,6 +37,7 @@
 	let selectedIds = $state([]);
 	let bulkBusy = $state(false);
 	let moveTarget = $state('galeries');
+	let lastMove = $state(null);
 
 	let folderEditing = $state(null);
 	let folderSaving = $state(false);
@@ -435,6 +436,17 @@
 		selectedIds = Array.from(new Set([...selectedIds, ...ids]));
 	}
 
+	function selectWholeFolder() {
+		const folderIds =
+			selectedFolder === 'all'
+				? null
+				: new Set([selectedFolder, ...getDescendantFolderIds(folders, selectedFolder)]);
+		const ids = items
+			.filter((item) => !folderIds || folderIds.has(item.folder || 'galeries'))
+			.map((item) => item.id);
+		selectedIds = Array.from(new Set([...selectedIds, ...ids]));
+	}
+
 	async function bulkDelete() {
 		if (!selectedIds.length || bulkBusy) return;
 		if (!confirm(`Supprimer définitivement ${selectedIds.length} média(s) ?`)) return;
@@ -458,22 +470,64 @@
 	async function bulkMove() {
 		if (!selectedIds.length || bulkBusy || !folderMap.has(moveTarget)) return;
 		bulkBusy = true;
-		let done = 0;
+		const target = moveTarget;
+		const candidates = selectedIds
+			.map((id) => items.find((item) => item.id === id))
+			.filter(Boolean)
+			.map((item) => ({ id: item.id, folder: item.folder || 'galeries' }));
+		const movedEntries = [];
 		try {
-			for (const id of selectedIds) {
-				const res = await fetch(`/api/admin/media/${id}`, {
+			for (const entry of candidates) {
+				const res = await fetch(`/api/admin/media/${entry.id}`, {
 					method: 'PATCH',
 					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({ folder: moveTarget })
+					body: JSON.stringify({ folder: target })
 				}).catch(() => null);
-				if (res?.ok) done += 1;
+				if (res?.ok) movedEntries.push(entry);
 			}
+			const movedIds = new Set(movedEntries.map((entry) => entry.id));
 			items = items.map((item) =>
-				selectedIds.includes(item.id) ? { ...item, folder: moveTarget } : item
+				movedIds.has(item.id) ? { ...item, folder: target } : item
 			);
-			notify.success(`${done} média(s) déplacé(s) vers « ${folderName(moveTarget)} ».`);
+			if (movedEntries.length) lastMove = { entries: movedEntries, target };
+			notify.success(`${movedEntries.length} média(s) déplacé(s) vers « ${folderName(target)} ».`);
 			selectedIds = [];
 			selectionMode = false;
+		} finally {
+			bulkBusy = false;
+		}
+	}
+
+	async function undoMove() {
+		if (!lastMove?.entries?.length || bulkBusy) return;
+		bulkBusy = true;
+		const entries = lastMove.entries;
+		const restored = new Map();
+		const remaining = [];
+		let done = 0;
+		try {
+			for (const entry of entries) {
+				const res = await fetch(`/api/admin/media/${entry.id}`, {
+					method: 'PATCH',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ folder: entry.folder })
+				}).catch(() => null);
+				if (res?.ok) {
+					done += 1;
+					restored.set(entry.id, entry.folder);
+				} else {
+					remaining.push(entry);
+				}
+			}
+			if (restored.size) {
+				items = items.map((item) =>
+					restored.has(item.id) ? { ...item, folder: restored.get(item.id) } : item
+				);
+			}
+			lastMove = remaining.length ? { ...lastMove, entries: remaining } : null;
+			notify.success(
+				done > 1 ? `Déplacement annulé pour ${done} médias.` : 'Déplacement annulé.'
+			);
 		} finally {
 			bulkBusy = false;
 		}
@@ -782,37 +836,62 @@
 					{#if selectionMode}
 						<button
 							type="button"
-							class="cem-admin-btn"
+							class="cem-admin-btn cem-media-icon-btn"
+							title="Déplacer vers le dossier sélectionné"
+							aria-label="Déplacer"
 							disabled={!selectedIds.length || bulkBusy}
 							onclick={bulkMove}
 						>
-							Déplacer
+							<Icon name="route" size={14} />
 						</button>
 						<button
 							type="button"
-							class="cem-admin-btn"
+							class="cem-admin-btn cem-media-icon-btn"
+							title="Copier les URLs"
+							aria-label="Copier les URLs"
 							disabled={!selectedIds.length}
 							onclick={bulkCopyUrls}
 						>
-							Copier les URLs
+							<Icon name="link" size={14} />
 						</button>
 						<button
 							type="button"
-							class="cem-admin-btn is-danger"
+							class="cem-admin-btn is-danger cem-media-icon-btn"
+							title="Supprimer"
+							aria-label="Supprimer"
 							disabled={!selectedIds.length || bulkBusy}
 							onclick={bulkDelete}
 						>
-							<Icon name="trash" size={13} /> Supprimer
+							<Icon name="trash" size={14} />
 						</button>
-						<button type="button" class="cem-admin-btn" onclick={selectCurrentPage}>
-							Tout sélectionner
-						</button>
+						<div class="cem-media-select-all">
+							<button
+								type="button"
+								class="cem-admin-btn cem-media-icon-btn"
+								title="Tout sélectionner sur la page"
+								aria-label="Tout sélectionner sur la page"
+								onclick={selectCurrentPage}
+							>
+								<Icon name="check-circle" size={14} />
+							</button>
+							<button
+								type="button"
+								class="cem-admin-btn cem-media-icon-btn cem-media-icon-btn-sm"
+								title="Sélectionner tout le dossier"
+								aria-label="Sélectionner tout le dossier"
+								onclick={selectWholeFolder}
+							>
+								<Icon name="chevron-down" size={13} />
+							</button>
+						</div>
 						<button
 							type="button"
-							class="cem-admin-btn"
+							class="cem-admin-btn cem-media-icon-btn"
+							title="Désélectionner"
+							aria-label="Désélectionner"
 							onclick={() => (selectedIds = [])}
 						>
-							Désélectionner
+							<Icon name="x" size={14} />
 						</button>
 						<button
 							type="button"
@@ -821,6 +900,16 @@
 							onclick={openNewGalleryFromSelection}
 						>
 							<Icon name="plus" size={13} /> Nouvelle galerie
+						</button>
+					{/if}
+					{#if lastMove}
+						<button
+							type="button"
+							class="cem-admin-btn"
+							disabled={bulkBusy}
+							onclick={undoMove}
+						>
+							Annuler le déplacement
 						</button>
 					{/if}
 					<button
