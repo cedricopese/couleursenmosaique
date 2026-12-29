@@ -8266,7 +8266,8 @@ img.cem-account-avatar {
 .cem-slideshow .splide__arrow {
 	width: 42px;
 	height: 42px;
-	border: 1px solid color-mix(in srgb, var(--cem-text, #000) 16%, transparent);
+	padding: 0;
+	border: 0;
 	background: color-mix(in srgb, var(--cem-bg, #fff) 90%, transparent);
 	opacity: 0.92;
 	transition:
@@ -8293,7 +8294,17 @@ img.cem-account-avatar {
 }
 
 .cem-slideshow .splide__pagination__page {
+	box-sizing: border-box;
+	width: 10px;
+	height: 10px;
+	min-width: 0;
+	margin: 0 3px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
 	background: color-mix(in srgb, var(--cem-text, #000) 32%, transparent);
+	font-size: 0;
+	line-height: 0;
 }
 
 .cem-slideshow .splide__pagination__page.is-active {
@@ -10456,9 +10467,13 @@ img.cem-account-avatar {
 	background: #161616;
 }
 
+.cem-ach-item.is-gallery .cem-ach-media {
+	background: transparent;
+}
+
 .cem-ach-gallery-embed {
 	position: absolute;
-	inset: 0;
+	inset: -1px;
 	pointer-events: none;
 }
 
@@ -10480,6 +10495,7 @@ img.cem-account-avatar {
 	width: 28px;
 	height: 28px;
 	padding: 0;
+	border: 0;
 	font-size: 12px;
 	opacity: 0;
 	pointer-events: auto;
@@ -10506,23 +10522,39 @@ img.cem-account-avatar {
 	left: auto;
 	right: 10px;
 	bottom: 8px;
-	gap: 4px;
+	width: auto;
+	height: auto;
+	padding: 0;
+	gap: 5px;
+	align-items: center;
 	justify-content: flex-end;
 	pointer-events: auto;
 }
 
-.cem-slideshow.is-tile .splide__pagination__page {
-	width: 6px;
-	height: 6px;
+.cem-slideshow.is-tile .splide__pagination li {
 	margin: 0;
+	line-height: 0;
+}
+
+.cem-slideshow.is-tile .splide__pagination__page {
+	box-sizing: border-box;
+	width: 7px;
+	height: 7px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
 	background: rgba(255, 255, 255, 0.65);
-	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 	opacity: 1;
+	font-size: 0;
+	line-height: 0;
 }
 
 .cem-slideshow.is-tile .splide__pagination__page.is-active {
 	background: #fff;
-	transform: scale(1.15);
+	transform: scale(1.2);
 }
 
 .cem-slideshow.is-tile .splide__track,
