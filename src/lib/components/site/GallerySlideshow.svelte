@@ -1,7 +1,7 @@
 <script>
 	import { browser } from '$app/environment';
 
-	let { gallery = null, editable = false } = $props();
+	let { gallery = null, editable = false, variant = 'default' } = $props();
 
 	let root = $state(null);
 	let splide = null;
@@ -46,6 +46,7 @@
 					splide = null;
 				}
 				const multi = images.length > 1;
+				const isTile = variant === 'tile';
 				const auto = multi && gallery?.autoplay !== false;
 				const effect = gallery?.effect === 'fade' ? 'fade' : 'slide';
 				const transitionDuration = Math.max(
@@ -55,17 +56,18 @@
 				const looping = effect === 'fade' ? false : auto;
 				splide = new Splide(el, {
 					type: effect === 'fade' ? 'fade' : looping ? 'loop' : 'slide',
-					arrows: multi,
-					pagination: multi,
+					arrows: isTile ? false : multi,
+					pagination: isTile ? false : multi,
 					autoplay: auto,
 					interval: Math.max(1500, (Number(gallery?.interval) || 4) * 1000),
 					speed: transitionDuration,
 					easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-					pauseOnHover: true,
-					pauseOnFocus: true,
+					pauseOnHover: isTile ? false : true,
+					pauseOnFocus: isTile ? false : true,
 					rewind: effect === 'fade' || !looping,
 					waitForTransition: false,
-					keyboard: 'focused',
+					drag: !isTile,
+					keyboard: isTile ? false : 'focused',
 					ariaLabel: gallery?.title || 'Diaporama'
 				});
 				splide.mount();
@@ -91,7 +93,12 @@
 </script>
 
 {#if images.length}
-	<div class="splide cem-slideshow" bind:this={root} aria-label={title} data-cem-slideshow>
+	<div
+		class="splide cem-slideshow {variant === 'tile' ? 'is-tile' : ''}"
+		bind:this={root}
+		aria-label={title}
+		data-cem-slideshow
+	>
 		<div class="splide__track">
 			<ul class="splide__list">
 				{#each images as image, index (image.src + index)}

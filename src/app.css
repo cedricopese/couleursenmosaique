@@ -10456,6 +10456,43 @@ img.cem-account-avatar {
 	background: #161616;
 }
 
+.cem-ach-gallery-embed {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+.cem-ach-gallery-embed .cem-slideshow.is-tile {
+	width: 100%;
+	height: 100%;
+	margin: 0;
+}
+
+.cem-slideshow.is-tile .splide__track,
+.cem-slideshow.is-tile .splide__list,
+.cem-slideshow.is-tile .splide__slide {
+	height: 100%;
+}
+
+.cem-slideshow.is-tile .cem-slideshow-figure {
+	width: 100%;
+	height: 100%;
+	margin: 0 !important;
+	border-radius: 0;
+}
+
+.cem-site .cem-slideshow.is-tile .cem-slideshow-figure img {
+	width: 100%;
+	height: 100%;
+	aspect-ratio: auto;
+	object-fit: cover;
+	border-radius: 0;
+}
+
+.cem-slideshow.is-tile .cem-slideshow-caption {
+	display: none;
+}
+
 .cem-ach-visual {
 	position: absolute;
 	inset: 0;

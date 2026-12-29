@@ -195,7 +195,11 @@
 		data-ach-id={item.id}
 	>
 		<div class="cem-ach-media">
-			{#if item.kind === 'video'}
+			{#if item.kind === 'gallery' && item.gallery && item.imageCount > 0}
+				<div class="cem-ach-gallery-embed" aria-hidden="true">
+					<GallerySlideshow gallery={item.gallery} variant="tile" />
+				</div>
+			{:else if item.kind === 'video'}
 				<video
 					class="cem-ach-visual"
 					src={item.src}
