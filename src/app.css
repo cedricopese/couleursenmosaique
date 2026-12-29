@@ -10859,18 +10859,30 @@ input:checked + .cem-switch-mini::after {
 	padding: 0;
 }
 
-.cem-media-select-all {
-	display: inline-flex;
-	align-items: center;
+.cem-media-select-folder-line {
+	display: flex;
+	justify-content: center;
+	margin-top: 8px;
 }
 
-.cem-media-select-all > .cem-admin-btn + .cem-admin-btn {
-	margin-left: -1px;
+.cem-media-select-folder-link {
+	padding: 2px 4px;
+	border: 0;
+	background: transparent;
+	color: #2563eb;
+	font-family: inherit;
+	font-size: 0.7rem;
+	font-weight: 500;
+	line-height: 1.3;
+	text-align: center;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
 }
 
-.cem-media-selection-card .cem-media-select-all .cem-media-icon-btn-sm {
-	width: 23px;
-	min-width: 23px;
+.cem-media-select-folder-link:hover {
+	color: #1d4ed8;
+	background: transparent;
 }
 
 .cem-media-selection-card .cem-media-new-gallery-btn {

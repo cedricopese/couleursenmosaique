@@ -9,7 +9,7 @@
 	} from '$lib/role-permissions.js';
 	import { notify } from '$lib/ui/toast.svelte.js';
 	import { formatDateTime } from '$lib/utils.js';
-	import Icon from '$lib/components/ui/Icon.svelte';
+	import Icon from '$lib/components/ui/AdminIcon.svelte';
 
 	let { permissions = null, audit = [], onupdate = null } = $props();
 

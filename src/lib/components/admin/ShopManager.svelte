@@ -1,6 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
-	import Icon from '$lib/components/ui/Icon.svelte';
+	import Icon from '$lib/components/ui/AdminIcon.svelte';
 	import { notify } from '$lib/ui/toast.svelte.js';
 	import { formatDateTime, formatPrice } from '$lib/utils.js';
 	import { getUiPreference, setUiPreference } from '$lib/ui/preferences.js';

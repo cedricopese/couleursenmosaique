@@ -8,7 +8,7 @@
 		orderPaymentLabel
 	} from '$lib/shop/order-status.js';
 	import { onMount } from 'svelte';
-	import Icon from '$lib/components/ui/Icon.svelte';
+	import Icon from '$lib/components/ui/AdminIcon.svelte';
 	import AdminTabulator from '$lib/components/admin/AdminTabulator.svelte';
 	import {
 		DEFAULT_WELCOME_BODY,

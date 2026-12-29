@@ -1,7 +1,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import Icon from '$lib/components/ui/Icon.svelte';
+	import Icon from '$lib/components/ui/AdminIcon.svelte';
 	import { notify } from '$lib/ui/toast.svelte.js';
 	import { live } from '$lib/live/live.svelte.js';
 	import { formatDateTime } from '$lib/utils.js';
@@ -139,6 +139,13 @@
 			const item = items.find((entry) => entry.id === id);
 			return item && !isVideo(item);
 		})
+	);
+	const viewIds = $derived(filteredItems.map((item) => item.id));
+	const allViewSelected = $derived(
+		viewIds.length > 0 && viewIds.every((id) => selectedIdSet.has(id))
+	);
+	const currentFolderTotal = $derived(
+		selectedFolder === 'all' ? items.length : folderImageCount(selectedFolder)
 	);
 
 	$effect(() => {
@@ -431,12 +438,15 @@
 		}
 	}
 
-	function selectCurrentPage() {
-		const ids = pagedItems.map((item) => item.id);
-		selectedIds = Array.from(new Set([...selectedIds, ...ids]));
+	function toggleSelectView() {
+		if (allViewSelected) {
+			selectedIds = [];
+			return;
+		}
+		selectedIds = Array.from(new Set([...selectedIds, ...viewIds]));
 	}
 
-	function selectWholeFolder() {
+	function selectAllFolderImages() {
 		const folderIds =
 			selectedFolder === 'all'
 				? null
@@ -864,34 +874,14 @@
 						>
 							<Icon name="trash" size={14} />
 						</button>
-						<div class="cem-media-select-all">
-							<button
-								type="button"
-								class="cem-admin-btn cem-media-icon-btn"
-								title="Tout sélectionner sur la page"
-								aria-label="Tout sélectionner sur la page"
-								onclick={selectCurrentPage}
-							>
-								<Icon name="check-circle" size={14} />
-							</button>
-							<button
-								type="button"
-								class="cem-admin-btn cem-media-icon-btn cem-media-icon-btn-sm"
-								title="Sélectionner tout le dossier"
-								aria-label="Sélectionner tout le dossier"
-								onclick={selectWholeFolder}
-							>
-								<Icon name="chevron-down" size={13} />
-							</button>
-						</div>
 						<button
 							type="button"
-							class="cem-admin-btn cem-media-icon-btn"
-							title="Désélectionner"
-							aria-label="Désélectionner"
-							onclick={() => (selectedIds = [])}
+							class="cem-admin-btn"
+							disabled={!filteredItems.length}
+							onclick={toggleSelectView}
 						>
-							<Icon name="x" size={14} />
+							<Icon name={allViewSelected ? 'x' : 'check-circle'} size={13} />
+							{allViewSelected ? 'Désélectionner' : 'Tout sélectionner'}
 						</button>
 						<button
 							type="button"
@@ -924,6 +914,14 @@
 					</button>
 				</div>
 			</div>
+			{#if allViewSelected}
+				<div class="cem-media-select-folder-line">
+					<button type="button" class="cem-media-select-folder-link" onclick={selectAllFolderImages}>
+						Sélectionner les {currentFolderTotal} image{currentFolderTotal > 1 ? 's' : ''}
+						{currentFolder ? `du dossier ${currentFolder.name}` : 'du site'}
+					</button>
+				</div>
+			{/if}
 
 			<div class="mt-4 flex flex-wrap items-center justify-between gap-2">
 				<p class="text-[0.68rem] text-black-500">
@@ -1462,7 +1460,7 @@
 						<p class="py-6 text-center text-xs text-black-500">Aucune image dans la galerie.</p>
 					{:else}
 						<div class="min-h-0 flex-1 overflow-y-auto pr-1">
-							<div class="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+							<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
 								{#each galleryEditing.images as image, index (image.media_id || image.src)}
 									<div class="cem-media-gallery-select is-selected">
 										<div class="cem-media-gallery-thumb">

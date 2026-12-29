@@ -15,7 +15,7 @@
 		getSlotsForCourse,
 		normalizeCatalog
 	} from '$lib/catalog.js';
-	import Icon from '$lib/components/ui/Icon.svelte';
+	import Icon from '$lib/components/ui/AdminIcon.svelte';
 	import MediaManager from '$lib/components/admin/MediaManager.svelte';
 	import AiSettingsPanel from '$lib/components/admin/AiSettingsPanel.svelte';
 	import CatalogSettings from '$lib/components/admin/CatalogSettings.svelte';
