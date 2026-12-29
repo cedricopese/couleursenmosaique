@@ -65,11 +65,11 @@ export function normalizeGalleries(input) {
 		const intervalRaw = Number(item.interval);
 		const interval = Number.isFinite(intervalRaw)
 			? Math.max(1.5, Math.min(20, intervalRaw))
-			: 4;
+			: 2.5;
 		const durationRaw = Number(item.transition_duration ?? item.speed);
 		const transitionDuration = Number.isFinite(durationRaw)
 			? Math.round(Math.max(150, Math.min(5000, durationRaw)))
-			: 650;
+			: 1500;
 		const achievementDate = cleanText(item.achievement_date, 30).slice(0, 10);
 		galleries.push({
 			id,
@@ -77,7 +77,7 @@ export function normalizeGalleries(input) {
 			description: cleanText(item.description, 2000),
 			autoplay: item.autoplay !== false,
 			interval,
-			effect: item.effect === 'fade' ? 'fade' : 'slide',
+			effect: item.effect === 'slide' ? 'slide' : 'fade',
 			transition_duration: transitionDuration,
 			images,
 			in_achievements: Boolean(item.in_achievements),

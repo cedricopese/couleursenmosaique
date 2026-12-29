@@ -15,11 +15,11 @@
 		JSON.stringify({
 			srcs: images.map((image) => image.src),
 			autoplay: gallery?.autoplay !== false,
-			interval: Number(gallery?.interval) || 4,
-			effect: gallery?.effect === 'fade' ? 'fade' : 'slide',
+			interval: Number(gallery?.interval) || 2.5,
+			effect: gallery?.effect === 'slide' ? 'slide' : 'fade',
 			transition_duration: Math.max(
 				150,
-				Math.min(5000, Number(gallery?.transition_duration) || 650)
+				Math.min(5000, Number(gallery?.transition_duration) || 1500)
 			)
 		})
 	);
@@ -48,18 +48,18 @@
 				const multi = images.length > 1;
 				const isTile = variant === 'tile';
 				const auto = multi && gallery?.autoplay !== false;
-				const effect = gallery?.effect === 'fade' ? 'fade' : 'slide';
+				const effect = gallery?.effect === 'slide' ? 'slide' : 'fade';
 				const transitionDuration = Math.max(
 					150,
-					Math.min(5000, Number(gallery?.transition_duration) || 650)
+					Math.min(5000, Number(gallery?.transition_duration) || 1500)
 				);
 				const looping = effect === 'fade' ? false : auto;
 				splide = new Splide(el, {
 					type: effect === 'fade' ? 'fade' : looping ? 'loop' : 'slide',
-					arrows: isTile ? false : multi,
-					pagination: isTile ? false : multi,
+					arrows: multi,
+					pagination: multi,
 					autoplay: auto,
-					interval: Math.max(1500, (Number(gallery?.interval) || 4) * 1000),
+					interval: Math.max(1500, (Number(gallery?.interval) || 2.5) * 1000),
 					speed: transitionDuration,
 					easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
 					pauseOnHover: isTile ? false : true,

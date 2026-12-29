@@ -674,9 +674,9 @@
 			title: '',
 			description: '',
 			autoplay: true,
-			interval: 4,
-			effect: 'slide',
-			transition_duration: 650,
+			interval: 2.5,
+			effect: 'fade',
+			transition_duration: 1500,
 			in_achievements: false,
 			achievement_title: '',
 			achievement_date: today,
@@ -739,11 +739,11 @@
 				title: galleryEditing.title.trim(),
 				description: galleryEditing.description.trim(),
 				autoplay: Boolean(galleryEditing.autoplay),
-				interval: Number(galleryEditing.interval) || 4,
-				effect: galleryEditing.effect === 'fade' ? 'fade' : 'slide',
+				interval: Number(galleryEditing.interval) || 2.5,
+				effect: galleryEditing.effect === 'slide' ? 'slide' : 'fade',
 				transition_duration: Math.max(
 					150,
-					Math.min(5000, Math.round(Number(galleryEditing.transition_duration) || 650))
+					Math.min(5000, Math.round(Number(galleryEditing.transition_duration) || 1500))
 				),
 				in_achievements: Boolean(galleryEditing.in_achievements),
 				achievement_title: galleryEditing.achievement_title.trim(),

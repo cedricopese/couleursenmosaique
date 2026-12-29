@@ -218,12 +218,6 @@
 				/>
 			{/if}
 
-			{#if item.kind === 'gallery' && item.imageCount > 1}
-				<span class="cem-ach-count">
-					<Icon name="image" size={12} /> {item.imageCount}
-				</span>
-			{/if}
-
 			{#if !editing}
 				<button
 					type="button"
