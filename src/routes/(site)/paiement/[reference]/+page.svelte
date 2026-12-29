@@ -234,8 +234,8 @@
 		</div>
 	{:else if appointment.status === 'pending'}
 		<div class="cem-payment-alert is-neutral cem-payment-anim">
-			Votre demande a bien été reçue. Elle doit d’abord être confirmée par l’atelier : vous recevrez
-			alors un lien de paiement par e-mail.
+			Votre demande a bien été reçue. Elle doit d’abord être confirmée par l’atelier : après
+			confirmation, vous serez contacté pour les modalités de paiement.
 		</div>
 	{:else if appointment.status === 'cancelled'}
 		<div class="cem-payment-alert is-danger cem-payment-anim">

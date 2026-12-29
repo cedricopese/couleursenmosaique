@@ -221,8 +221,8 @@
 			feedbackType = 'sent';
 			if (data?.reference) {
 				feedback = gift
-					? `Votre demande de bon cadeau est enregistrée sous la référence ${data.reference}. Nous vous confirmerons la demande par e-mail ; vous recevrez alors le lien de paiement pour valider le cadeau.`
-					: `Votre demande de rendez-vous est enregistrée sous la référence ${data.reference}. Nous vous confirmerons le créneau rapidement. Si elle est confirmée, vous recevrez un lien de paiement pour valider votre réservation.`;
+					? `Votre demande de bon cadeau est enregistrée sous la référence ${data.reference}. Nous vous confirmerons la demande par e-mail. Après confirmation, vous serez contacté pour les modalités de paiement.`
+					: `Votre demande de rendez-vous est enregistrée sous la référence ${data.reference}. Nous vous confirmerons le créneau rapidement. Après confirmation, vous serez contacté pour les modalités de paiement.`;
 			} else {
 				feedback = 'Votre message a bien été envoyé. Nous vous répondrons dans les plus brefs délais.';
 			}
@@ -461,7 +461,7 @@
 							/>
 						</div>
 					</div>
-					<p class="form-help cem-gift-info">La date et le créneau seront convenus directement avec la personne à qui vous offrez le cours. Le lien de paiement vous sera envoyé après confirmation de votre demande.</p>
+					<p class="form-help cem-gift-info">La date et le créneau seront convenus directement avec la personne à qui vous offrez le cours. Après confirmation, vous serez contacté pour les modalités de paiement.</p>
 				{/if}
 			</div>
 		{:else}

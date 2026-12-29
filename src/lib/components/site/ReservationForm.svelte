@@ -196,8 +196,8 @@
 			reference = data?.reference || '';
 			feedbackType = 'sent';
 			feedback = gift
-				? `Votre demande de bon cadeau est enregistrée sous la référence ${reference}. Nous vous confirmerons la demande par e-mail ; vous recevrez alors le lien de paiement pour valider le cadeau.`
-				: `Votre demande de rendez-vous est enregistrée sous la référence ${reference}. Nous vous confirmerons le créneau par e-mail ou par téléphone. Si elle est confirmée, vous recevrez un lien de paiement pour valider votre réservation.`;
+				? `Votre demande de bon cadeau est enregistrée sous la référence ${reference}. Nous vous confirmerons la demande par e-mail. Après confirmation, vous serez contacté pour les modalités de paiement.`
+				: `Votre demande de rendez-vous est enregistrée sous la référence ${reference}. Nous vous confirmerons le créneau par e-mail ou par téléphone. Après confirmation, vous serez contacté pour les modalités de paiement.`;
 			name = '';
 			firstname = '';
 			email = '';
@@ -409,7 +409,7 @@
 					/>
 				</div>
 			</div>
-			<p class="form-help cem-gift-info">La date et le créneau seront convenus directement avec la personne à qui vous offrez le cours. Le lien de paiement vous sera envoyé après confirmation de votre demande.</p>
+			<p class="form-help cem-gift-info">La date et le créneau seront convenus directement avec la personne à qui vous offrez le cours. Après confirmation, vous serez contacté pour les modalités de paiement.</p>
 		{/if}
 	</div>
 	<p class="cem-price-summary">

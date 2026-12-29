@@ -384,7 +384,7 @@ export const DEFAULT_EMAIL_TEMPLATES = {
 		greeting: 'Bonjour {{prenom}},',
 		intro:
 			'Nous avons bien reçu votre demande de rendez-vous et vous répondrons dans les plus brefs délais pour vous confirmer le créneau.',
-		info: 'Votre demande n’est pas encore confirmée : nous vous recontacterons pour valider le créneau. Si elle est confirmée, vous recevrez un lien de paiement sécurisé pour valider définitivement votre réservation. Pour toute question, répondez à cet e-mail ou appelez le {{telephone}}.',
+		info: 'Votre demande n’est pas encore confirmée : nous vous recontacterons pour valider le créneau. Après confirmation, vous serez contacté pour les modalités de paiement. Pour toute question, répondez à cet e-mail ou appelez le {{telephone}}.',
 		cta_label: 'Voir le site',
 		cta_url: '{{site}}',
 		secondary1_label: '{{email_site}}',
