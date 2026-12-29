@@ -1,4 +1,5 @@
 <script>
+	import { onMount } from 'svelte';
 	import { page as pageState } from '$app/state';
 	import { editor, touch } from '$lib/edit/editor.svelte.js';
 	import { live } from '$lib/live/live.svelte.js';
@@ -9,6 +10,7 @@
 		ratioToCss
 	} from '$lib/achievements.js';
 	import { getGalleryById, normalizeGalleries } from '$lib/galleries.js';
+	import { openImageViewer } from '$lib/navigation/image-viewer.js';
 	import EditableText from './EditableText.svelte';
 	import GallerySlideshow from './GallerySlideshow.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
@@ -22,6 +24,18 @@
 	const achievements = $derived(normalizeAchievements(site.achievements || {}));
 	const layout = $derived(achievements.layout);
 	const editing = $derived(Boolean(editor.active && !editor.settingsOpen));
+
+	let isMobile = $state(false);
+
+	onMount(() => {
+		const mq = window.matchMedia('(max-width: 760px)');
+		const update = () => {
+			isMobile = mq.matches;
+		};
+		update();
+		mq.addEventListener('change', update);
+		return () => mq.removeEventListener('change', update);
+	});
 
 	const resolvedItems = $derived.by(() => {
 		const out = [];
@@ -52,6 +66,38 @@
 			}
 		}
 		return out;
+	});
+
+	const effectiveColumns = $derived.by(() => {
+		const requested = Math.max(1, Math.min(6, Math.round(Number(layout.columns) || 3)));
+		const mobileCap = isMobile ? Math.min(2, requested) : requested;
+		return Math.max(1, Math.min(requested, mobileCap, Math.max(1, resolvedItems.length)));
+	});
+
+	function ratioHeightFactor(ratio) {
+		const match = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(String(ratio || '').trim());
+		if (!match) return 0.75;
+		const width = Number(match[1]) || 1;
+		const height = Number(match[2]) || 1;
+		return height / width;
+	}
+
+	const masonryColumns = $derived.by(() => {
+		if (layout.masonry !== 'masonry' || !resolvedItems.length) return [];
+		const count = effectiveColumns;
+		const columns = Array.from({ length: count }, () => []);
+		const heights = new Array(count).fill(0);
+		const gapWeight = Math.max(0, Number(layout.gap) || 0) / 400;
+		const captionWeight = layout.title_position === 'below' ? 0.16 : 0;
+		for (const item of resolvedItems) {
+			let best = 0;
+			for (let columnIndex = 1; columnIndex < count; columnIndex += 1) {
+				if (heights[columnIndex] < heights[best] - 0.0001) best = columnIndex;
+			}
+			columns[best].push(item);
+			heights[best] += ratioHeightFactor(item.ratio) + captionWeight + gapWeight;
+		}
+		return columns;
 	});
 
 	let viewer = $state(null);
@@ -87,6 +133,25 @@
 
 	function openViewer(item) {
 		if (editing) return;
+		if (item.kind === 'image') {
+			const imageItems = resolvedItems.filter(
+				(entry) => entry.kind === 'image' && (entry.src || entry.cover)
+			);
+			if (!imageItems.length) return;
+			const startIndex = Math.max(
+				0,
+				imageItems.findIndex((entry) => entry.id === item.id)
+			);
+			void openImageViewer(
+				imageItems.map((entry) => ({
+					src: entry.src || entry.cover,
+					title: entry.title || '',
+					alt: entry.title || ''
+				})),
+				startIndex
+			);
+			return;
+		}
 		viewer = {
 			kind: item.kind,
 			title: item.title || '',
@@ -102,7 +167,7 @@
 	}
 
 	function itemStyle(item) {
-		const columns = Math.max(1, Number(layout.columns) || 3);
+		const columns = effectiveColumns;
 		const offset = Math.max(0, Number(layout.offset) || 0);
 		let marginTop = 0;
 		if (layout.masonry === 'staggered') {
@@ -123,9 +188,136 @@
 	}
 </script>
 
+{#snippet achItem(item)}
+	<article
+		class="cem-ach-item is-{item.kind}"
+		style={itemStyle(item)}
+		data-ach-id={item.id}
+	>
+		<div class="cem-ach-media">
+			{#if item.kind === 'video'}
+				<video
+					class="cem-ach-visual"
+					src={item.src}
+					poster={item.poster || undefined}
+					muted
+					playsinline
+					preload="metadata"
+				></video>
+			{:else if item.cover}
+				<img
+					class="cem-ach-visual"
+					src={item.cover}
+					alt={item.title || item.gallery?.title || 'Réalisation'}
+					loading={item.index < 6 ? 'eager' : 'lazy'}
+					decoding="async"
+				/>
+			{/if}
+
+			{#if item.kind === 'gallery' && item.imageCount > 1}
+				<span class="cem-ach-count">
+					<Icon name="image" size={12} /> {item.imageCount}
+				</span>
+			{/if}
+
+			{#if !editing}
+				<button
+					type="button"
+					class="cem-ach-open"
+					aria-label={`Ouvrir ${item.title || 'la réalisation'}`}
+					onclick={() => openViewer(item)}
+				></button>
+			{/if}
+
+			{#if editing}
+				<div class="cem-ach-controls" data-mosa-chrome>
+					<button
+						type="button"
+						class="cem-ach-arrow"
+						title="Monter"
+						aria-label="Monter"
+						disabled={item.index === 0}
+						onclick={() => moveItem(item.id, -1)}>↑</button
+					>
+					<button
+						type="button"
+						class="cem-ach-arrow"
+						title="Descendre"
+						aria-label="Descendre"
+						disabled={item.index === resolvedItems.length - 1}
+						onclick={() => moveItem(item.id, 1)}>↓</button
+					>
+				</div>
+			{/if}
+
+			{#if layout.show_overlay && layout.title_position !== 'below'}
+				<div class={captionClass(item)}>
+					{#if layout.show_title}
+						{#if editing}
+							<EditableText
+								as="span"
+								class="cem-ach-title"
+								value={item.title}
+								oninput={(value) => updateItem(item.id, { title: value })}
+								placeholder="Titre"
+							/>
+						{:else}
+							<span class="cem-ach-title">{item.title}</span>
+						{/if}
+					{/if}
+					{#if layout.show_date}
+						{#if editing}
+							<input
+								class="cem-ach-date-input"
+								type="date"
+								value={item.date || ''}
+								aria-label="Date de la réalisation"
+								oninput={(event) => updateItem(item.id, { date: event.currentTarget.value })}
+							/>
+						{:else if item.date}
+							<span class="cem-ach-date">{formatAchievementDate(item.date)}</span>
+						{/if}
+					{/if}
+				</div>
+			{/if}
+		</div>
+
+		{#if !layout.show_overlay || layout.title_position === 'below'}
+			<div class={captionClass(item)}>
+				{#if layout.show_title}
+					{#if editing}
+						<EditableText
+							as="span"
+							class="cem-ach-title"
+							value={item.title}
+							oninput={(value) => updateItem(item.id, { title: value })}
+							placeholder="Titre"
+						/>
+					{:else}
+						<span class="cem-ach-title">{item.title}</span>
+					{/if}
+				{/if}
+				{#if layout.show_date}
+					{#if editing}
+						<input
+							class="cem-ach-date-input"
+							type="date"
+							value={item.date || ''}
+							aria-label="Date de la réalisation"
+							oninput={(event) => updateItem(item.id, { date: event.currentTarget.value })}
+						/>
+					{:else if item.date}
+						<span class="cem-ach-date">{formatAchievementDate(item.date)}</span>
+					{/if}
+				{/if}
+			</div>
+		{/if}
+	</article>
+{/snippet}
+
 <div
 	class="cem-achievements-block"
-	style={`--cem-ach-cols:${Math.max(1, Number(layout.columns) || 3)};--cem-ach-cols-mobile:${Math.min(2, Math.max(1, Number(layout.columns) || 3))};--cem-ach-gap:${Math.max(0, Number(layout.gap) || 0)}px;`}
+	style={`--cem-ach-cols:${effectiveColumns};--cem-ach-gap:${Math.max(0, Number(layout.gap) || 0)}px;`}
 >
 	{#if block?.heading || editing}
 		<EditableText
@@ -154,133 +346,20 @@
 				Aucune réalisation à afficher pour le moment.
 			{/if}
 		</p>
+	{:else if layout.masonry === 'masonry'}
+		<div class="cem-ach-grid is-masonry">
+			{#each masonryColumns as column, columnIndex (columnIndex)}
+				<div class="cem-ach-masonry-col">
+					{#each column as item (item.id)}
+						{@render achItem(item)}
+					{/each}
+				</div>
+			{/each}
+		</div>
 	{:else}
 		<div class="cem-ach-grid is-{layout.masonry}">
 			{#each resolvedItems as item (item.id)}
-				<article
-					class="cem-ach-item is-{item.kind}"
-					style={itemStyle(item)}
-					data-ach-id={item.id}
-				>
-					<div class="cem-ach-media">
-						{#if item.kind === 'video'}
-							<video
-								class="cem-ach-visual"
-								src={item.src}
-								poster={item.poster || undefined}
-								muted
-								playsinline
-								preload="metadata"
-							></video>
-						{:else if item.cover}
-							<img
-								class="cem-ach-visual"
-								src={item.cover}
-								alt={item.title || item.gallery?.title || 'Réalisation'}
-								loading={item.index < 6 ? 'eager' : 'lazy'}
-								decoding="async"
-							/>
-						{/if}
-
-						{#if item.kind === 'gallery' && item.imageCount > 1}
-							<span class="cem-ach-count">
-								<Icon name="image" size={12} /> {item.imageCount}
-							</span>
-						{/if}
-
-						{#if !editing}
-							<button
-								type="button"
-								class="cem-ach-open"
-								aria-label={`Ouvrir ${item.title || 'la réalisation'}`}
-								onclick={() => openViewer(item)}
-							></button>
-						{/if}
-
-						{#if editing}
-							<div class="cem-ach-controls" data-mosa-chrome>
-								<button
-									type="button"
-									class="cem-ach-arrow"
-									title="Monter"
-									aria-label="Monter"
-									disabled={item.index === 0}
-									onclick={() => moveItem(item.id, -1)}>↑</button
-								>
-								<button
-									type="button"
-									class="cem-ach-arrow"
-									title="Descendre"
-									aria-label="Descendre"
-									disabled={item.index === resolvedItems.length - 1}
-									onclick={() => moveItem(item.id, 1)}>↓</button
-								>
-							</div>
-						{/if}
-
-						{#if layout.show_overlay && layout.title_position !== 'below'}
-							<div class={captionClass(item)}>
-								{#if layout.show_title}
-									{#if editing}
-										<EditableText
-											as="span"
-											class="cem-ach-title"
-											value={item.title}
-											oninput={(value) => updateItem(item.id, { title: value })}
-											placeholder="Titre"
-										/>
-									{:else}
-										<span class="cem-ach-title">{item.title}</span>
-									{/if}
-								{/if}
-								{#if layout.show_date}
-									{#if editing}
-										<input
-											class="cem-ach-date-input"
-											type="date"
-											value={item.date || ''}
-											aria-label="Date de la réalisation"
-											oninput={(event) => updateItem(item.id, { date: event.currentTarget.value })}
-										/>
-									{:else if item.date}
-										<span class="cem-ach-date">{formatAchievementDate(item.date)}</span>
-									{/if}
-								{/if}
-							</div>
-						{/if}
-					</div>
-
-					{#if !layout.show_overlay || layout.title_position === 'below'}
-						<div class={captionClass(item)}>
-							{#if layout.show_title}
-								{#if editing}
-									<EditableText
-										as="span"
-										class="cem-ach-title"
-										value={item.title}
-										oninput={(value) => updateItem(item.id, { title: value })}
-										placeholder="Titre"
-									/>
-								{:else}
-									<span class="cem-ach-title">{item.title}</span>
-								{/if}
-							{/if}
-							{#if layout.show_date}
-								{#if editing}
-									<input
-										class="cem-ach-date-input"
-										type="date"
-										value={item.date || ''}
-										aria-label="Date de la réalisation"
-										oninput={(event) => updateItem(item.id, { date: event.currentTarget.value })}
-									/>
-								{:else if item.date}
-									<span class="cem-ach-date">{formatAchievementDate(item.date)}</span>
-								{/if}
-							{/if}
-						</div>
-					{/if}
-				</article>
+				{@render achItem(item)}
 			{/each}
 		</div>
 	{/if}

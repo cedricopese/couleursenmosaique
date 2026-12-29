@@ -15,7 +15,12 @@
 		JSON.stringify({
 			srcs: images.map((image) => image.src),
 			autoplay: gallery?.autoplay !== false,
-			interval: Number(gallery?.interval) || 4
+			interval: Number(gallery?.interval) || 4,
+			effect: gallery?.effect === 'fade' ? 'fade' : 'slide',
+			transition_duration: Math.max(
+				150,
+				Math.min(5000, Number(gallery?.transition_duration) || 650)
+			)
 		})
 	);
 
@@ -42,16 +47,23 @@
 				}
 				const multi = images.length > 1;
 				const auto = multi && gallery?.autoplay !== false;
+				const effect = gallery?.effect === 'fade' ? 'fade' : 'slide';
+				const transitionDuration = Math.max(
+					150,
+					Math.min(5000, Number(gallery?.transition_duration) || 650)
+				);
+				const looping = effect === 'fade' ? false : auto;
 				splide = new Splide(el, {
-					type: auto ? 'loop' : 'slide',
+					type: effect === 'fade' ? 'fade' : looping ? 'loop' : 'slide',
 					arrows: multi,
 					pagination: multi,
 					autoplay: auto,
 					interval: Math.max(1500, (Number(gallery?.interval) || 4) * 1000),
-					speed: 650,
+					speed: transitionDuration,
+					easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
 					pauseOnHover: true,
 					pauseOnFocus: true,
-					rewind: true,
+					rewind: effect === 'fade' || !looping,
 					waitForTransition: false,
 					keyboard: 'focused',
 					ariaLabel: gallery?.title || 'Diaporama'

@@ -10412,18 +10412,23 @@ img.cem-account-avatar {
 }
 
 .cem-ach-grid.is-masonry {
-	column-count: var(--cem-ach-cols, 3);
-	column-gap: var(--cem-ach-gap, 18px);
-	column-fill: balance;
+	display: grid;
+	grid-template-columns: repeat(var(--cem-ach-cols, 3), minmax(0, 1fr));
+	gap: var(--cem-ach-gap, 18px);
+	align-items: start;
+}
+
+.cem-ach-masonry-col {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: var(--cem-ach-gap, 18px);
 }
 
 .cem-ach-grid.is-masonry .cem-ach-item {
-	display: inline-block;
+	display: block;
 	width: 100%;
-	margin-bottom: var(--cem-ach-gap, 18px);
-	break-inside: avoid;
-	-webkit-column-break-inside: avoid;
-	page-break-inside: avoid;
+	margin-bottom: 0;
 }
 
 .cem-ach-grid.is-staggered,
@@ -10652,13 +10657,9 @@ img.cem-account-avatar {
 }
 
 @media (max-width: 760px) {
-	.cem-ach-grid.is-masonry {
-		column-count: var(--cem-ach-cols-mobile, 2);
-	}
-
 	.cem-ach-grid.is-staggered,
 	.cem-ach-grid.is-grid {
-		grid-template-columns: repeat(var(--cem-ach-cols-mobile, 2), minmax(0, 1fr));
+		grid-template-columns: repeat(var(--cem-ach-cols, 2), minmax(0, 1fr));
 	}
 }
 

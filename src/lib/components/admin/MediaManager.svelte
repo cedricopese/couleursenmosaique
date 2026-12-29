@@ -675,6 +675,8 @@
 			description: '',
 			autoplay: true,
 			interval: 4,
+			effect: 'slide',
+			transition_duration: 650,
 			in_achievements: false,
 			achievement_title: '',
 			achievement_date: today,
@@ -738,6 +740,11 @@
 				description: galleryEditing.description.trim(),
 				autoplay: Boolean(galleryEditing.autoplay),
 				interval: Number(galleryEditing.interval) || 4,
+				effect: galleryEditing.effect === 'fade' ? 'fade' : 'slide',
+				transition_duration: Math.max(
+					150,
+					Math.min(5000, Math.round(Number(galleryEditing.transition_duration) || 650))
+				),
 				in_achievements: Boolean(galleryEditing.in_achievements),
 				achievement_title: galleryEditing.achievement_title.trim(),
 				achievement_date: galleryEditing.achievement_date || '',
@@ -1451,6 +1458,28 @@
 							<span class="whitespace-nowrap">Réalisations</span>
 							<input type="checkbox" class="sr-only" bind:checked={galleryEditing.in_achievements} />
 							<span class="cem-switch-mini"></span>
+						</label>
+						<label class="inline-flex items-center gap-1.5 text-xs font-medium text-black-800">
+							<span class="whitespace-nowrap">Effet</span>
+							<select
+								class="rounded-lg border border-black/10 bg-white px-2 py-1.5 text-xs outline-none focus:border-blue-500"
+								bind:value={galleryEditing.effect}
+							>
+								<option value="slide">Slide</option>
+								<option value="fade">Fondu</option>
+							</select>
+						</label>
+						<label class="inline-flex items-center gap-1.5 text-xs font-medium text-black-800">
+							<span class="whitespace-nowrap">Durée transition</span>
+							<input
+								type="number"
+								min="150"
+								max="5000"
+								step="50"
+								class="w-20 rounded-xl border border-black/10 px-2 py-1.5 text-sm outline-none focus:border-blue-500"
+								bind:value={galleryEditing.transition_duration}
+							/>
+							<span class="text-black-500">ms</span>
 						</label>
 					</div>
 				</div>
