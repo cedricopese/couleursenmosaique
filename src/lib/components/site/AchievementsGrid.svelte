@@ -134,22 +134,30 @@
 	function openViewer(item) {
 		if (editing) return;
 		if (item.kind === 'image') {
-			const imageItems = resolvedItems.filter(
-				(entry) => entry.kind === 'image' && (entry.src || entry.cover)
-			);
-			if (!imageItems.length) return;
-			const startIndex = Math.max(
-				0,
-				imageItems.findIndex((entry) => entry.id === item.id)
-			);
-			void openImageViewer(
-				imageItems.map((entry) => ({
-					src: entry.src || entry.cover,
-					title: entry.title || '',
-					alt: entry.title || ''
-				})),
-				startIndex
-			);
+			const slides = [];
+			let startIndex = 0;
+			for (const entry of resolvedItems) {
+				if (entry.kind === 'image' && (entry.src || entry.cover)) {
+					if (entry.id === item.id) startIndex = slides.length;
+					slides.push({
+						src: entry.src || entry.cover,
+						title: entry.title || '',
+						alt: entry.title || ''
+					});
+				} else if (entry.kind === 'gallery' && entry.gallery) {
+					for (const image of entry.gallery.images || []) {
+						if (!image?.src) continue;
+						const label = image.alt || image.caption || entry.title || entry.gallery.title || '';
+						slides.push({
+							src: image.src,
+							title: label,
+							alt: label
+						});
+					}
+				}
+			}
+			if (!slides.length) return;
+			void openImageViewer(slides, startIndex);
 			return;
 		}
 		viewer = {
