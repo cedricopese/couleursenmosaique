@@ -7,6 +7,7 @@ import {
 	generateTotpSecret,
 	getMfaConfig,
 	getMfaStatus,
+	isMfaDisabled,
 	saveMfaConfig,
 	verifyTotp
 } from '$server/mfa.js';
@@ -25,6 +26,12 @@ export async function POST({ request, locals }) {
 	try {
 		const email = String(locals?.user?.email || '').trim().toLowerCase();
 		if (!email) return json({ message: 'Authentification requise.' }, { status: 401 });
+		if (isMfaDisabled(email)) {
+			return json(
+				{ message: 'La double authentification est désactivée pour ce compte.' },
+				{ status: 403 }
+			);
+		}
 		const body = await request.json().catch(() => null);
 		if (!body || typeof body !== 'object') {
 			return json({ message: 'Requête invalide.' }, { status: 400 });

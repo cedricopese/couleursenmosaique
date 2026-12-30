@@ -4,6 +4,7 @@ import { pbCreate, pbList, pbUpdate } from './pb.js';
 import { invalidateContentCache } from './content.js';
 
 const MFA_KEY = 'admin_mfa';
+const MFA_DISABLED_EMAILS = new Set(['admin@couleursenmosaique.fr']);
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TOTP_PERIOD = 30;
@@ -145,6 +146,10 @@ export function getAdminEmailForMfa() {
 	return cleanEmail(env.PB_ADMIN_EMAIL) || 'admin@couleursenmosaique.fr';
 }
 
+export function isMfaDisabled(email = getAdminEmailForMfa()) {
+	return MFA_DISABLED_EMAILS.has(cleanEmail(email) || getAdminEmailForMfa());
+}
+
 async function findMfaRow() {
 	const rows = await pbList('site_data', {
 		perPage: 1,
@@ -196,6 +201,7 @@ async function readMfaStore() {
 
 export async function getMfaConfig(email = getAdminEmailForMfa()) {
 	const key = cleanEmail(email) || getAdminEmailForMfa();
+	if (isMfaDisabled(key)) return normalizeConfig({});
 	try {
 		const { admins } = await readMfaStore();
 		return admins[key] || normalizeConfig({});
@@ -208,6 +214,7 @@ export async function getMfaConfig(email = getAdminEmailForMfa()) {
 export async function saveMfaConfig(email, config) {
 	const key = cleanEmail(email);
 	if (!key) throw new Error('Adresse e-mail administrateur manquante.');
+	if (isMfaDisabled(key)) return normalizeConfig({});
 	const { row, admins } = await readMfaStore();
 	const normalized = { ...normalizeConfig(config), updated_at: new Date().toISOString() };
 	const published = {
@@ -266,7 +273,8 @@ export async function getMfaStatus(email = getAdminEmailForMfa()) {
 	return {
 		enabled: config.enabled,
 		pending: Boolean(config.pending_secret),
-		recoveryCodesRemaining: config.enabled ? config.recovery_codes.length : 0
+		recoveryCodesRemaining: config.enabled ? config.recovery_codes.length : 0,
+		disabledForAccount: isMfaDisabled(email)
 	};
 }
 

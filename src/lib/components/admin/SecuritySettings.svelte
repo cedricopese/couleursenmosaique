@@ -5,7 +5,12 @@
 
 	let loading = $state(true);
 	let busyAction = $state('');
-	let status = $state({ enabled: false, pending: false, recoveryCodesRemaining: 0 });
+	let status = $state({
+		enabled: false,
+		pending: false,
+		recoveryCodesRemaining: 0,
+		disabledForAccount: false
+	});
 	let setupData = $state(null);
 	let code = $state('');
 	let enableCode = $state('');
@@ -21,7 +26,8 @@
 			status = {
 				enabled: Boolean(result?.enabled),
 				pending: Boolean(result?.pending),
-				recoveryCodesRemaining: Number(result?.recoveryCodesRemaining) || 0
+				recoveryCodesRemaining: Number(result?.recoveryCodesRemaining) || 0,
+				disabledForAccount: Boolean(result?.disabledForAccount)
 			};
 		} catch (err) {
 			error = err.message || 'Chargement impossible.';
@@ -184,12 +190,16 @@
 				</div>
 				<div>
 					<p class="cem-admin-security-status-title">
-						{status.enabled
-							? 'Double authentification activée'
-							: 'Double authentification désactivée'}
+						{status.disabledForAccount
+							? 'Double authentification retirée'
+							: status.enabled
+								? 'Double authentification activée'
+								: 'Double authentification désactivée'}
 					</p>
 					<p class="cem-admin-security-status-desc">
-						{#if status.enabled}
+						{#if status.disabledForAccount}
+							Ce compte se connecte uniquement avec son adresse e-mail et son mot de passe.
+						{:else if status.enabled}
 							La connexion à l’administration demande maintenant le mot de passe puis un code à 6
 							chiffres généré par votre application d’authentification (Google Authenticator, Authy,
 							1Password, Microsoft Authenticator…).
@@ -268,17 +278,19 @@
 					</form>
 				</div>
 			{:else if !status.enabled}
-				<div class="cem-admin-detail-actions mt-4">
-					<button
-						type="button"
-						class="cem-admin-btn is-primary"
-						disabled={busyAction === 'setup'}
-						onclick={startSetup}
-					>
-						<Icon name="shield" size={14} />
-						{busyAction === 'setup' ? 'Préparation…' : 'Configurer la double authentification'}
-					</button>
-				</div>
+				{#if !status.disabledForAccount}
+					<div class="cem-admin-detail-actions mt-4">
+						<button
+							type="button"
+							class="cem-admin-btn is-primary"
+							disabled={busyAction === 'setup'}
+							onclick={startSetup}
+						>
+							<Icon name="shield" size={14} />
+							{busyAction === 'setup' ? 'Préparation…' : 'Configurer la double authentification'}
+						</button>
+					</div>
+				{/if}
 			{:else}
 				<div class="cem-admin-mfa-enabled-actions">
 					<div class="cem-admin-mfa-recovery-count">
