@@ -133,7 +133,7 @@
 
 	function openViewer(item) {
 		if (editing) return;
-		if (item.kind === 'image') {
+		if (item.kind === 'image' || item.kind === 'gallery') {
 			const slides = [];
 			let startIndex = 0;
 			for (const entry of resolvedItems) {
@@ -144,14 +144,20 @@
 						title: entry.title || '',
 						alt: entry.title || ''
 					});
-				} else if (entry.kind === 'gallery' && entry.gallery) {
-					for (const image of entry.gallery.images || []) {
-						if (!image?.src) continue;
-						const label = image.alt || image.caption || entry.title || entry.gallery.title || '';
+				} else if (entry.kind === 'gallery') {
+					if (entry.id === item.id) startIndex = slides.length;
+					const images = (entry.gallery?.images || []).filter((image) => image?.src);
+					if (images.length) {
+						for (const image of images) {
+							const label =
+								image.alt || image.caption || entry.title || entry.gallery?.title || '';
+							slides.push({ src: image.src, title: label, alt: label });
+						}
+					} else if (entry.src || entry.cover) {
 						slides.push({
-							src: image.src,
-							title: label,
-							alt: label
+							src: entry.src || entry.cover,
+							title: entry.title || '',
+							alt: entry.title || ''
 						});
 					}
 				}
@@ -165,8 +171,7 @@
 			title: item.title || '',
 			date: item.date || '',
 			src: item.src || item.cover || '',
-			poster: item.poster || '',
-			gallery: item.gallery
+			poster: item.poster || ''
 		};
 	}
 
@@ -403,9 +408,7 @@
 				</button>
 			</header>
 			<div class="cem-ach-viewer-body">
-				{#if viewer.kind === 'gallery' && viewer.gallery}
-					<GallerySlideshow gallery={viewer.gallery} />
-				{:else if viewer.kind === 'video'}
+				{#if viewer.kind === 'video'}
 					<video
 						class="cem-ach-viewer-media"
 						src={viewer.src}
