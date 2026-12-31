@@ -199,8 +199,8 @@
 			achievements: () => ({
 				id,
 				type: 'achievements',
-				heading: 'Réalisations des élèves',
-				text: 'Découvrez les créations réalisées pendant les cours et stages.'
+				heading: 'Au fil des cours et des stages',
+				text: 'Des premières mosaïques aux pièces plus ambitieuses, découvrez les créations imaginées et réalisées à l’atelier pendant les cours et les stages. Objets décoratifs, tableaux ou compositions plus personnelles : chaque œuvre reflète une envie de couleurs et un savoir-faire qui se construit pièce après pièce.'
 			})
 		};
 		doc.blocks.push(blocks[type]());
