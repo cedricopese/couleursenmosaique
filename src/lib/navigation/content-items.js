@@ -19,7 +19,8 @@ export const CONTENT_ITEM_SELECTOR = [
 	'.cem-gift-toggle',
 	'.cem-payment-anim',
 	'.cem-slideshow',
-	'.cem-ach-item',
+	'.cem-ach-media',
+	'.cem-ach-caption',
 	'.cem-shop-card',
 	'.cem-shop-pagination',
 	'.cem-shop-summary',
@@ -33,11 +34,12 @@ export const CONTENT_ITEM_SELECTOR = [
 	'.cem-error-visual'
 ].join(', ');
 
-// Unités dynamiques (boutique, panier) : le contenu varie selon les données,
-// mais chaque unité complète est animée d'un seul tenant, sans dépendre du
-// nombre ou du type de ses enfants.
+// Unités atomiques (médias de réalisations, diaporamas, boutique, panier) :
+// chaque unité est animée d'un seul tenant, sans dépendre de ses enfants
+// internes ; les légendes des réalisations restent des unités distinctes.
 const DYNAMIC_ITEM_UNITS = [
-	'.cem-ach-item',
+	'.cem-slideshow',
+	'.cem-ach-media',
 	'.cem-shop-card',
 	'.cem-shop-pagination',
 	'.cem-shop-summary',
@@ -64,8 +66,11 @@ export function collectContentItems(main) {
 		if (el.matches('p') && el.closest('.wpcf7-response-output')) return false;
 		if (el.matches('figure.wp-block-image') && el.closest('.wp-block-gallery')) return false;
 		if (!el.matches(DYNAMIC_ITEM_UNITS) && el.closest(DYNAMIC_ITEM_UNITS)) {
-			return false;
+			// Les légendes (titres, dates) des réalisations sont animées séparément
+			// même lorsqu'elles sont superposées au média (galerie ou image).
+			if (!el.matches('.cem-ach-caption')) return false;
 		}
+		if (el.matches('.cem-ach-caption') && !el.children.length) return false;
 		if (el.matches('.wp-block-gallery') && el.closest('figure.wp-block-image')) return false;
 		if (el.matches('.cem-booking-cell, .cem-booking-date') && el.closest('.cem-faq-item')) {
 			return false;
