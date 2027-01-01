@@ -73,6 +73,7 @@ export function normalizeGalleries(input) {
 		const achievementDate = cleanText(item.achievement_date, 30).slice(0, 10);
 		galleries.push({
 			id,
+			folder: cleanText(item.folder, 80) || 'galeries',
 			title,
 			description: cleanText(item.description, 2000),
 			autoplay: item.autoplay !== false,

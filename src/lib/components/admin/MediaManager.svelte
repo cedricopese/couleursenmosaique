@@ -123,6 +123,22 @@
 		});
 	});
 
+	const showGalleries = $derived(selectedFolder === 'all' || selectedFolder === 'galeries');
+	const filteredGalleries = $derived.by(() => {
+		if (!showGalleries) return [];
+		const query = search.trim().toLowerCase();
+		return galleries.filter((gallery) => {
+			const folderId = gallery.folder || 'galeries';
+			if (selectedFolder === 'galeries' && folderId !== 'galeries') return false;
+			if (!query) return true;
+			return [gallery.title, gallery.description, gallery.achievement_title, folderMap.get(folderId)?.name]
+				.filter(Boolean)
+				.join(' ')
+				.toLowerCase()
+				.includes(query);
+		});
+	});
+
 	const totalPages = $derived(Math.max(1, Math.ceil(filteredItems.length / PER_PAGE)));
 	const safePage = $derived(Math.min(page, totalPages));
 	const pagedItems = $derived(
@@ -155,6 +171,14 @@
 	function folderImageCount(folderId) {
 		const ids = new Set([folderId, ...getDescendantFolderIds(folders, folderId)]);
 		return items.filter((item) => ids.has(item.folder || 'galeries')).length;
+	}
+
+	function folderTotalCount(folderId) {
+		const ids = new Set([folderId, ...getDescendantFolderIds(folders, folderId)]);
+		const galleryCount = galleries.filter((gallery) =>
+			ids.has(gallery.folder || 'galeries')
+		).length;
+		return folderImageCount(folderId) + galleryCount;
 	}
 
 	function mediaUrl(item) {
@@ -671,6 +695,7 @@
 		}
 		galleryEditing = {
 			id: `galerie-${Date.now().toString(36)}`,
+			folder: 'galeries',
 			title: '',
 			description: '',
 			autoplay: true,
@@ -687,6 +712,23 @@
 				caption: item.caption || '',
 				file_name: mediaFilename(item)
 			}))
+		};
+	}
+
+	function openGalleryEdit(gallery) {
+		galleryEditing = {
+			id: gallery.id,
+			folder: gallery.folder || 'galeries',
+			title: gallery.title || '',
+			description: gallery.description || '',
+			autoplay: gallery.autoplay !== false,
+			interval: Number(gallery.interval) || 2.5,
+			effect: gallery.effect === 'slide' ? 'slide' : 'fade',
+			transition_duration: Number(gallery.transition_duration) || 1500,
+			in_achievements: Boolean(gallery.in_achievements),
+			achievement_title: gallery.achievement_title || '',
+			achievement_date: gallery.achievement_date || '',
+			images: (gallery.images || []).map((image) => ({ ...image }))
 		};
 	}
 
@@ -736,6 +778,7 @@
 		try {
 			const payload = {
 				id: galleryEditing.id,
+				folder: galleryEditing.folder || 'galeries',
 				title: galleryEditing.title.trim(),
 				description: galleryEditing.description.trim(),
 				autoplay: Boolean(galleryEditing.autoplay),
@@ -761,11 +804,54 @@
 				: [...galleries, payload];
 			await persistGalleries(next);
 			galleryEditing = null;
-			notify.success(exists ? 'Galerie mise à jour.' : 'Galerie créée.');
+			notify.success(exists ? 'Galerie mise à jour.' : 'Galerie créée dans le dossier Galeries.');
 		} catch (error) {
 			notify.error(error.message);
 		} finally {
 			gallerySaving = false;
+		}
+	}
+
+	async function removeGallery(gallery) {
+		if (
+			!confirm(
+				`Supprimer la galerie « ${gallery.title} » ? Les diaporamas qui l’utilisent n’afficheront plus d’images.`
+			)
+		) {
+			return;
+		}
+		try {
+			await persistGalleries(galleries.filter((item) => item.id !== gallery.id));
+			notify.success('Galerie supprimée.');
+		} catch (error) {
+			notify.error(error.message);
+		}
+	}
+
+	async function toggleGalleryAchievement(gallery, enabled) {
+		if (bulkBusy) return;
+		bulkBusy = true;
+		try {
+			const next = galleries.map((item) =>
+				item.id === gallery.id
+					? {
+							...item,
+							in_achievements: enabled,
+							achievement_title: item.achievement_title || '',
+							achievement_date: item.achievement_date || ''
+						}
+					: item
+			);
+			await persistGalleries(next);
+			notify.success(
+				enabled
+					? 'Galerie ajoutée à la grille Réalisations.'
+					: 'Galerie retirée de la grille Réalisations.'
+			);
+		} catch (error) {
+			notify.error(error.message);
+		} finally {
+			bulkBusy = false;
 		}
 	}
 
@@ -940,9 +1026,16 @@
 							<span class="mx-1">·</span>
 						{/if}
 					{/if}
-					<span class="font-semibold text-black-700">Médias</span>
-					· {filteredItems.length} média{filteredItems.length > 1 ? 's' : ''}
-					· {formatSize(currentSize)}
+					{#if filteredItems.length > 0 || !showGalleries}
+						<span class="font-semibold text-black-700">Médias</span>
+						· {filteredItems.length} média{filteredItems.length > 1 ? 's' : ''}
+						· {formatSize(currentSize)}
+					{/if}
+					{#if showGalleries}
+						{#if filteredItems.length > 0}<span class="mx-1">·</span>{/if}
+						<span class="font-semibold text-black-700">Galeries</span>
+						· {filteredGalleries.length} galerie{filteredGalleries.length > 1 ? 's' : ''}
+					{/if}
 				</p>
 				<p class="text-[0.68rem] font-medium text-black-500">
 					{selectedIds.length} sélectionné{selectedIds.length > 1 ? 's' : ''}
@@ -952,8 +1045,95 @@
 			{#if loading}
 				<p class="mt-6 text-center text-xs text-black-500">Chargement de la médiathèque…</p>
 			{:else}
+				{#if showGalleries && filteredGalleries.length > 0}
+					<section class="mt-4">
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<div>
+								<p class="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-black-500">
+									Galeries
+								</p>
+								<p class="mt-0.5 text-[0.68rem] text-black-500">
+									{filteredGalleries.length} galerie{filteredGalleries.length > 1 ? 's' : ''} · classées dans le dossier Galeries
+								</p>
+							</div>
+						</div>
+						<div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+							{#each filteredGalleries as gallery (gallery.id)}
+								<article class="cem-media-card flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white">
+									<div class="relative aspect-[16/10] bg-black-50">
+										{#if gallery.images?.[0]?.src}
+											<img
+												src={gallery.images[0].src}
+												alt={gallery.images[0].alt || gallery.title}
+												class="h-full w-full object-cover"
+												loading="lazy"
+												decoding="async"
+											/>
+										{:else}
+											<span class="flex h-full w-full items-center justify-center text-black-400">
+												<Icon name="image" size={26} />
+											</span>
+										{/if}
+										<span class="absolute right-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[0.62rem] font-medium text-white">
+											{gallery.images?.length || 0} image{(gallery.images?.length || 0) > 1 ? 's' : ''}
+										</span>
+									</div>
+									<div class="flex flex-1 flex-col gap-2 p-3">
+										<div>
+											<h3 class="!m-0 text-sm font-semibold text-black-950">{gallery.title}</h3>
+											{#if gallery.description}
+												<p class="mt-1 line-clamp-2 text-[0.68rem] leading-4 text-black-500">
+													{gallery.description}
+												</p>
+											{/if}
+											<p class="mt-1.5 text-[0.62rem] text-black-500">
+												{gallery.autoplay !== false
+													? `Lecture automatique toutes les ${Number(gallery.interval) || 2.5} s`
+													: 'Lecture manuelle'}
+											</p>
+										</div>
+										<div class="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
+											<button
+												type="button"
+												class="rounded-full bg-gray-100 px-2.5 py-1.5 text-[0.68rem] font-medium text-gray-800 hover:bg-gray-200"
+												onclick={() => openGalleryEdit(gallery)}
+											>
+												Modifier
+											</button>
+											<label
+												class="inline-flex cursor-pointer items-center gap-1.5 text-[0.64rem] font-medium text-gray-700"
+												title="Afficher la galerie dans la grille Réalisations"
+											>
+												<input
+													type="checkbox"
+													class="sr-only"
+													checked={Boolean(gallery.in_achievements)}
+													disabled={bulkBusy}
+													onchange={(event) =>
+														toggleGalleryAchievement(gallery, event.currentTarget.checked)}
+												/>
+												<span class="cem-switch-mini"></span>
+												Réalisations
+											</label>
+											<button
+												type="button"
+												class="ml-auto rounded-full bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
+												title="Supprimer la galerie"
+												aria-label="Supprimer la galerie"
+												onclick={() => removeGallery(gallery)}
+											>
+												<Icon name="trash" size={13} />
+											</button>
+										</div>
+									</div>
+								</article>
+							{/each}
+						</div>
+					</section>
+				{/if}
+
 				<section class="mt-4">
-					{#if filteredItems.length === 0}
+					{#if filteredItems.length === 0 && filteredGalleries.length === 0}
 						<div class="mt-3 flex flex-col items-center justify-center rounded-2xl border border-dashed border-black/15 bg-white/70 px-6 py-12 text-center">
 							<p class="text-sm font-medium text-black-700">Aucun média à afficher.</p>
 							<p class="mt-1 max-w-md text-xs leading-5 text-black-500">
@@ -964,7 +1144,7 @@
 								{/if}
 							</p>
 						</div>
-					{:else}
+					{:else if filteredItems.length > 0}
 						<div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
 							{#each pagedItems as item (item.id)}
 								{@const src = mediaUrl(item)}
@@ -1072,9 +1252,8 @@
 								</article>
 							{/each}
 						</div>
-					{/if}
 
-					<div class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-4 py-3">
+						<div class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-4 py-3">
 						<p class="text-[0.68rem] text-black-500">
 							Page {safePage} / {totalPages} · {filteredItems.length} média{filteredItems.length > 1 ? 's' : ''}
 						</p>
@@ -1096,7 +1275,8 @@
 								Suivant
 							</button>
 						</div>
-					</div>
+						</div>
+					{/if}
 				</section>
 			{/if}
 		</div>
@@ -1127,7 +1307,7 @@
 					>
 						<Icon name="grid" size={14} />
 						<span class="min-w-0 truncate">Toutes les images du site</span>
-						<span class="cem-media-folder-count">{items.length}</span>
+						<span class="cem-media-folder-count">{items.length + galleries.length}</span>
 					</button>
 					{#each folderTree as { folder, depth } (folder.id)}
 						<div
@@ -1141,7 +1321,7 @@
 							>
 								<Icon name="folder" size={14} class={folder.system ? 'cem-folder-icon-filled' : ''} />
 								<span class="min-w-0 flex-1 truncate" title={folder.name}>{folder.name}</span>
-								<span class="cem-media-folder-count">{folderImageCount(folder.id)}</span>
+								<span class="cem-media-folder-count">{folderTotalCount(folder.id)}</span>
 							</button>
 							{#if !folder.system}
 								<div class="cem-media-folder-actions">
